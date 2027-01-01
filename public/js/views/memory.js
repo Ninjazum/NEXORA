@@ -1,4 +1,4 @@
-// Jarvis › Памет: the structured memory — facts, decisions, procedures, experience, preferences and rules, each with
+// Nexora › Памет: the structured memory — facts, decisions, procedures, experience, preferences and rules, each with
 // scope, source, confidence and history. Rules that agents propose wait here (and in Решения) until you accept them.
 import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 

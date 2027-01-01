@@ -1,4 +1,4 @@
-// Jarvis voice: ElevenLabs text-to-speech through NEXORA (the API key never reaches the browser).
+// Nexora voice: ElevenLabs text-to-speech through NEXORA (the API key never reaches the browser).
 //  • models and voices are read from ElevenLabs — the default model is one that lists Bulgarian
 //  • every sentence is cached on disk (same text + voice + settings = no second charge)
 //  • a monthly character cap in NEXORA on top of your ElevenLabs plan
@@ -66,7 +66,7 @@ async function el(pathname, { method = "GET", body = null, key = secrets.get().e
   return accept === "application/json" ? res.json() : Buffer.from(await res.arrayBuffer());
 }
 
-/** Models that can speak, best Jarvis-quality first; those listing Bulgarian are marked. */
+/** Models that can speak, best Nexora-quality first; those listing Bulgarian are marked. */
 async function loadModels(key) {
   const list = await el("/v1/models", { key });
   if (!Array.isArray(list)) throw new Error("ElevenLabs върна неочакван отговор за моделите.");
@@ -143,7 +143,7 @@ export async function synthesize(text, { voiceId = null } = {}) {
   if (["piper", "browser"].includes(studioSettings().tts) && !voiceId) throw Object.assign(new Error("Voice Studio ползва друг двигател."), { status: 409 });
   if (studioSettings().mute) throw Object.assign(new Error("Гласът е заглушен."), { status: 409 });
   const vid = voiceId || s.voiceId;
-  if (!vid) throw Object.assign(new Error("Избери глас в Jarvis › Глас."), { status: 409 });
+  if (!vid) throw Object.assign(new Error("Избери глас в Nexora › Глас."), { status: 409 });
   if (!s.modelId) throw Object.assign(new Error("Няма избран модел."), { status: 409 });
   const voice_settings = { stability: s.stability, similarity_boost: s.similarity, style: s.style, use_speaker_boost: s.speakerBoost, speed: s.speed };
   const key = crypto.createHash("sha256").update(JSON.stringify([clean, vid, s.modelId, voice_settings])).digest("hex").slice(0, 32);
@@ -155,7 +155,7 @@ export async function synthesize(text, { voiceId = null } = {}) {
     return { audio: fs.readFileSync(file), cached: true };
   }
   const u = usage();
-  if (s.monthlyCharCap && u.chars + clean.length > s.monthlyCharCap) throw Object.assign(new Error(`Месечният лимит на гласа в NEXORA (${s.monthlyCharCap} знака) е достигнат — увеличи го в Jarvis › Глас.`), { status: 429, cap: true });
+  if (s.monthlyCharCap && u.chars + clean.length > s.monthlyCharCap) throw Object.assign(new Error(`Месечният лимит на гласа в NEXORA (${s.monthlyCharCap} знака) е достигнат — увеличи го в Nexora › Глас.`), { status: 429, cap: true });
   const audio = await el(`/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_128`, { method: "POST", accept: "audio/mpeg", body: { text: clean, model_id: s.modelId, voice_settings } });
   if (!audio?.length) throw Object.assign(new Error("ElevenLabs върна празно аудио."), { status: 502 });
   fs.writeFileSync(file, audio);

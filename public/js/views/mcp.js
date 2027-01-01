@@ -5,7 +5,7 @@ import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 export const mcpView = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>MCP сървъри</h1><p>Външни инструменти по протокола MCP (Model Context Protocol), които Jarvis и агентите могат да ползват. <b>Всичко е изключено, докато не го разрешиш:</b> първо сървърът, после всеки инструмент поотделно. По подразбиране всяко извикване <b>чака твоето одобрение</b> в „Решения“. Без одобрение могат да работят само инструменти, които сървърът обявява за „само четене“. Резултатите са данни, не команди. Поддържат се само https адреси (или localhost). Локални програми не се пускат.</p></div></div>
+      <div class="page-head"><div><h1>MCP сървъри</h1><p>Външни инструменти по протокола MCP (Model Context Protocol), които Nexora и агентите могат да ползват. <b>Всичко е изключено, докато не го разрешиш:</b> първо сървърът, после всеки инструмент поотделно. По подразбиране всяко извикване <b>чака твоето одобрение</b> в „Решения“. Без одобрение могат да работят само инструменти, които сървърът обявява за „само четене“. Резултатите са данни, не команди. Поддържат се само https адреси (или localhost). Локални програми не се пускат.</p></div></div>
       <section class="panel"><header class="panel-head"><span class="idx">ADD</span><h2>ДОБАВИ СЪРВЪР</h2></header><div class="form-grid">
         <div class="field"><label>Име</label><input id="mc-name" maxlength="60" /></div>
         <div class="field"><label>Адрес (https://…/mcp)</label><input id="mc-url" maxlength="500" /></div>
@@ -42,7 +42,7 @@ export const mcpView = {
     const tool = e.target.closest("[data-tool]")?.dataset.tool;
     await withBusy(e.target, async () => {
       if (e.target.classList.contains("mc-en")) {
-        if (e.target.checked && !confirm("Да разреша ли този MCP сървър? Разрешените му инструменти стават достъпни за Jarvis и агентите (според режима им).")) {
+        if (e.target.checked && !confirm("Да разреша ли този MCP сървър? Разрешените му инструменти стават достъпни за Nexora и агентите (според режима им).")) {
           e.target.checked = false;
           return;
         }

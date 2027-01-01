@@ -46,7 +46,7 @@ export const GATES = {
   trading: { label: "Трейдинг на демо (MT5 / FTMO)", areas: ["core", "trading"], configuredBy: ["mt5"] },
   shop: { label: "Магазин (Shopify + CJ)", areas: ["core", "commerce"], configuredBy: ["shopify", "cj"] },
   ads: { label: "Реклама с реални пари", areas: ["core", "commerce", "ads"], configuredBy: ["meta", "tiktok"] },
-  ai: { label: "AI (Jarvis, анализи, текстове)", areas: ["ai"], configuredBy: ["ai"] },
+  ai: { label: "AI (Nexora, анализи, текстове)", areas: ["ai"], configuredBy: ["ai"] },
   remote: { label: "Отдалечен достъп / VPS 24/7", areas: ["core", "security"], configuredBy: ["https"] },
   leadpilot: { label: "LeadPilot за реални клиенти", areas: ["core", "security", "leadpilot"], configuredBy: ["lp_tenants"] },
 };
@@ -173,14 +173,14 @@ export const CHECKS = [
   } },
   { id: "web", area: "ai", title: "Интернет проучване", run: () => {
     const w = webStatus();
-    if (!w.providers.length) return warn("няма разрешен доставчик за търсене", "Jarvis › Проучвания › Лимити.");
+    if (!w.providers.length) return warn("няма разрешен доставчик за търсене", "Nexora › Проучвания › Лимити.");
     const near = w.today.searches >= w.settings.searchesPerDay * 0.9;
-    return near ? warn(`${w.today.searches}/${w.settings.searchesPerDay} търсения днес — лимитът почти е достигнат`, "Jarvis › Проучвания › Лимити.") : pass(`доставчици: ${w.providers.join(" → ")} · днес ${w.today.searches} търсения, ${w.today.pages} страници`);
+    return near ? warn(`${w.today.searches}/${w.settings.searchesPerDay} търсения днес — лимитът почти е достигнат`, "Nexora › Проучвания › Лимити.") : pass(`доставчици: ${w.providers.join(" → ")} · днес ${w.today.searches} търсения, ${w.today.pages} страници`);
   } },
   { id: "voice", area: "ai", title: "Глас (ElevenLabs)", run: async (deps) => {
     const v = await deps.voiceStatus();
-    if (!v.connected) return skip("не е свързан", "Jarvis › Глас.");
-    if (v.error) return fail(v.error, "Провери ключа в Jarvis › Глас.");
+    if (!v.connected) return skip("не е свързан", "Nexora › Глас.");
+    if (v.error) return fail(v.error, "Провери ключа в Nexora › Глас.");
     const left = v.plan ? v.plan.limit - v.plan.used : null;
     return left != null && left < 2000 ? warn(`план ${v.plan.tier}: остават ${left} знака`, "Гласът скоро ще спре до следващия месец.") : pass(v.plan ? `план ${v.plan.tier} · ${v.plan.used}/${v.plan.limit} знака` : "свързан");
   } },

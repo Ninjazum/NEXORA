@@ -1,5 +1,5 @@
 // FTMO-style prop rules (EOD trailing max loss, daily limit of the initial balance, target, consistency, firm day)
-// and the rule part of Jarvis Market Watch (news, volatility, limits, dedup inputs).
+// and the rule part of Nexora Market Watch (news, volatility, limits, dedup inputs).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

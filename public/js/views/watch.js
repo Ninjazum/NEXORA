@@ -1,4 +1,4 @@
-// Trading › Jarvis Market Watch: the latest brief, alerts (news, volatility, limits, prop rules), upcoming news and settings.
+// Trading › Nexora Market Watch: the latest brief, alerts (news, volatility, limits, prop rules), upcoming news and settings.
 import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const LVL = { alert: ["ВАЖНО", "err"], warn: ["ВНИМАНИЕ", "warn"], info: ["инфо", ""] };
@@ -9,7 +9,7 @@ const hm = (t) => new Date(t).toTimeString().slice(0, 5);
 export const watch = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Jarvis Market Watch</h1><p>Jarvis следи пазарите, новините от икономическия календар и сметката ти. <b>Правилата</b> пускат сигналите (работят и без AI). <b>AI</b> пише кратък брифинг, ако има кредити. Jarvis само наблюдава: <b>не отваря и не затваря сделки</b>.</p></div>
+      <div class="page-head"><div><h1>Nexora Market Watch</h1><p>Nexora следи пазарите, новините от икономическия календар и сметката ти. <b>Правилата</b> пускат сигналите (работят и без AI). <b>AI</b> пише кратък брифинг, ако има кредити. Nexora само наблюдава: <b>не отваря и не затваря сделки</b>.</p></div>
         <div class="actions"><button class="btn small" id="mw-ack">✓ ПРОЧЕТЕНИ</button><button class="btn primary small" id="mw-run">◉ ПРОВЕРИ СЕГА</button></div></div>
       <div class="kpis" id="mw-kpis"></div>
       <div class="grid g3">
@@ -63,13 +63,13 @@ export const watch = {
 
     $("#mw-brief-note", el).textContent = brief ? `${brief.source === "ai" ? "AI" : "правила"} · ${fmt.dt(brief.at)}` : "";
     $("#mw-brief", el).innerHTML = brief
-      ? `<div class="mw-brief"><div class="mw-headline"><span class="tag ${RISK[brief.risk]?.[1] === "neg" ? "err" : RISK[brief.risk]?.[1] === "warnc" ? "warn" : "ok"}">риск: ${RISK[brief.risk]?.[0] ?? esc(brief.risk)}</span><b>${esc(brief.headline)}</b><button class="chip" id="mw-say" title="Jarvis прочита брифинга">♫ ПРОЧЕТИ</button></div>
+      ? `<div class="mw-brief"><div class="mw-headline"><span class="tag ${RISK[brief.risk]?.[1] === "neg" ? "err" : RISK[brief.risk]?.[1] === "warnc" ? "warn" : "ok"}">риск: ${RISK[brief.risk]?.[0] ?? esc(brief.risk)}</span><b>${esc(brief.headline)}</b><button class="chip" id="mw-say" title="Nexora прочита брифинга">♫ ПРОЧЕТИ</button></div>
           <ul class="mw-bullets">${brief.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
           ${brief.watch?.length ? `<div class="mw-watch">${brief.watch.map((w) => `<div><b>${esc(w.symbol)}</b><span>${esc(w.note)}</span></div>`).join("")}</div>` : ""}
           ${s.ai.lastError ? `<p class="note">AI брифингът не мина: ${esc(s.ai.lastError)} — показвам обобщение по правилата.</p>` : ""}</div>`
       : `<p class="note">Още няма брифинг. Натисни ПРОВЕРИ СЕГА.</p>`;
     $("#mw-say", el)?.addEventListener("click", () => {
-      const j = window.__nexoraJarvis;
+      const j = window.__nexoraVoice;
       const text = `${brief.headline} ${brief.bullets.slice(0, 3).join(". ")}`;
       if (j) j.speak(text).catch(() => toast("Гласът не е наличен.", "error"));
     });
@@ -81,13 +81,13 @@ export const watch = {
 
     $("#mw-alerts", el).innerHTML = s.alerts.length
       ? `<div class="mw-alerts">${s.alerts.map((a) => `<div class="mw-alert ${a.level} ${a.ack ? "ack" : ""}"><i>${KIND[a.kind] ?? "•"}</i><div><div><span class="tag ${LVL[a.level][1]}">${LVL[a.level][0]}</span> <b>${esc(a.title)}</b> <span class="note">${fmt.dt(a.at)}</span></div><div class="note">${esc(a.text)}</div></div></div>`).join("")}</div>`
-      : `<p class="note">Няма сигнали. Jarvis проверява на всеки 15 минути.</p>`;
+      : `<p class="note">Няма сигнали. Nexora проверява на всеки 15 минути.</p>`;
 
     if (!$("#mw-on", el)) {
       $("#mw-cfg", el).innerHTML = `
         <label class="switch"><input type="checkbox" id="mw-on" ${S.enabled ? "checked" : ""} /><i></i>Наблюдавай автоматично (на 15 мин.)</label>
         <label class="switch"><input type="checkbox" id="mw-ai" ${S.ai ? "checked" : ""} /><i></i>AI брифинг (харчи AI кредити)</label>
-        <label class="switch"><input type="checkbox" id="mw-speak" ${S.speak ? "checked" : ""} /><i></i>Jarvis казва сигналите на глас</label>
+        <label class="switch"><input type="checkbox" id="mw-speak" ${S.speak ? "checked" : ""} /><i></i>Nexora казва сигналите на глас</label>
         <label class="switch"><input type="checkbox" id="mw-notify" ${S.notify ? "checked" : ""} /><i></i>Важните сигнали — в Telegram / Discord</label>
         <label class="switch"><input type="checkbox" id="mw-veto" ${s.aiReview ? "checked" : ""} /><i></i>AI ревю на всеки сигнал за сделка (може само да откаже)</label>
         <div class="form-grid" style="margin-top:8px">

@@ -28,7 +28,7 @@ const Studio = z.object({
   chunkChars: z.number().int().min(60).max(400),
   lang: z.string().regex(/^(auto|[a-z]{2})$/),
   // VAD (ms): speech must last minSpeechMs to count, an utterance ends after endSilenceMs of silence, and the
-  // voice must last bargeInMs while Jarvis speaks to interrupt him (longer → his own echo does not cut him off)
+  // voice must last bargeInMs while Nexora speaks to interrupt him (longer → his own echo does not cut him off)
   vad: z.object({ minSpeechMs: z.number().int().min(100).max(2000), endSilenceMs: z.number().int().min(300).max(3000), bargeInMs: z.number().int().min(200).max(3000), sensitivity: z.number().min(1.2).max(8) }),
 });
 const DEFAULTS = { tts: "auto", stt: "auto", wakeWord: false, wakePhrase: "nexora", bargeIn: true, mute: false, chunkChars: 170, lang: "bg", vad: { minSpeechMs: 300, endSilenceMs: 700, bargeInMs: 900, sensitivity: 3 } };

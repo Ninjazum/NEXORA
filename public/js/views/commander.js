@@ -1,4 +1,4 @@
-// Jarvis › Business Commander: a goal → a plan you approve → steps over NEXORA's engines → KPIs and a report.
+// Nexora › Business Commander: a goal → a plan you approve → steps over NEXORA's engines → KPIs and a report.
 import { $, $$, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const STATUS = { draft: ["чака одобрение", "warn"], running: ["работи", "ok"], waiting: ["чака", "warn"], paused: ["на пауза", "warn"], done: ["приключи", ""], failed: ["спряна", "err"], cancelled: ["отказана", ""] };

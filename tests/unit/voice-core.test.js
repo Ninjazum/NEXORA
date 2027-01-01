@@ -25,7 +25,7 @@ test("VAD: speech starts after 300 ms of voice and ends after 700 ms of silence"
   assert.ok(end - 2550 >= 650 && end - 2550 <= 750, `ended ${end - 2550} ms after the voice stopped`);
 });
 
-test("VAD: while Jarvis speaks it takes 900 ms of voice to barge in", () => {
+test("VAD: while Nexora speaks it takes 900 ms of voice to barge in", () => {
   const v = new Vad({ minSpeechMs: 300, endSilenceMs: 700, bargeInMs: 900 });
   assert.deepEqual(run(v, [[0.001, 500], [0.2, 600], [0.001, 500]], { speaking: true }), [], "600 ms does not interrupt");
   const ev = run(v, [[0.2, 1000]], { speaking: true });
@@ -45,7 +45,7 @@ test("wake word: Latin and Cyrillic, with the command after it", () => {
   assert.equal(wakeMatch("next ora what's the time").woke, true);
   assert.equal(wakeMatch("кажи на нексора здрасти").woke, false, "only at the start");
   assert.equal(wakeMatch("нексорамин").woke, false, "not inside another word");
-  assert.equal(wakeMatch("джарвис статус", "джарвис").rest, "статус", "a custom phrase");
+  assert.equal(wakeMatch("асистент статус", "асистент").rest, "статус", "a custom phrase");
 });
 
 test("WAV: 16 kHz mono 16-bit, resampled from 48 kHz", () => {

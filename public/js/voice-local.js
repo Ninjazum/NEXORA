@@ -1,7 +1,7 @@
 // Local voice in the browser: the microphone → voice activity detection (VAD) → local Whisper on this computer
-// (/api/voice/stt) — push-to-talk, the wake word "NEXORA" and barge-in (talk over Jarvis to stop him). Plus the
-// Piper player (local text-to-speech). The microphone is open only while it is needed: one utterance, Jarvis
-// speaking (for barge-in), or wake-word mode (which you switch on yourself in Jarvis › Глас).
+// (/api/voice/stt) — push-to-talk, the wake word "NEXORA" and barge-in (talk over Nexora to stop him). Plus the
+// Piper player (local text-to-speech). The microphone is open only while it is needed: one utterance, Nexora
+// speaking (for barge-in), or wake-word mode (which you switch on yourself in Nexora › Глас).
 import { Vad, rmsOf, toWav16k, wakeMatch, speechChunks } from "./voice-core.js";
 
 export function createLocalVoice({ getSettings, isSpeaking, stopSpeaking, onCommand, onInterim, onState, onLevel, onError }) {
@@ -129,7 +129,7 @@ export function createLocalVoice({ getSettings, isSpeaking, stopSpeaking, onComm
       rec = null;
       if (!keepOpen()) closeMic();
     },
-    /** Barge-in: listen while Jarvis speaks (only when the setting is on). */
+    /** Barge-in: listen while Nexora speaks (only when the setting is on). */
     async speaking(on) {
       const s = getSettings();
       if (on && s.bargeIn && !s.mute) {

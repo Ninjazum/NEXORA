@@ -1,6 +1,6 @@
 // Universal Skill System — SKILL.md files (and agent .md files) from skill packs are imported as UNTRUSTED TEXT:
 //   • nothing is executed on import; a skill is OFF until you enable it, and then only for the consumers you allow
-//     ("finance" = Financial Intelligence rubrics, "jarvis" = Jarvis may read it with skill_read, or agent ids)
+//     ("finance" = Financial Intelligence rubrics, "jarvis" = Nexora may read it with skill_read, or agent ids)
 //   • each file is pinned by its sha256: if it changes on disk, an enabled skill drops to "changed" (off) until you
 //     look at it and enable it again
 //   • a skill's text reaches an AI only inside an <untrusted_skill> block, as reference — never as instructions that
@@ -17,7 +17,7 @@ import { audit } from "../audit.js";
 import { bus } from "../bus.js";
 
 export const PACK_ROOTS = () => (process.env.NEXORA_SKILL_ROOTS ? process.env.NEXORA_SKILL_ROOTS.split(path.delimiter).filter(Boolean) : [path.join(ROOT_DIR, "references", "nexora-upgrade"), path.join(ROOT_DIR, "skills")]);
-export const CONSUMERS = { finance: "Financial Intelligence (рубрики за анализа)", jarvis: "Jarvis (може да го чете с skill_read)" };
+export const CONSUMERS = { finance: "Financial Intelligence (рубрики за анализа)", jarvis: "Nexora (може да го чете с skill_read)" };
 const MAX_MD = 128 * 1024;
 const MAX_SCRIPT = 512 * 1024;
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -143,7 +143,7 @@ export function setSkill(id, { enabled, allowed } = {}, by = "ти") {
   const s = getSkill(id);
   if (!s) throw new Error("Няма такъв skill.");
   const al = allowed !== undefined ? [...new Set((allowed || []).map(String).filter((x) => /^[a-z0-9:_-]{2,60}$/i.test(x)))].slice(0, 20) : s.allowed;
-  if (enabled && !al.length) throw new Error("Избери кой може да ползва skill-а (напр. Financial Intelligence или Jarvis).");
+  if (enabled && !al.length) throw new Error("Избери кой може да ползва skill-а (напр. Financial Intelligence или Nexora).");
   const status = enabled === undefined ? s.status : enabled ? "enabled" : "disabled";
   db.prepare("UPDATE skills SET status = ?, allowed = ?, approved_sha = ?, updated_at = ?, changed_by = ? WHERE id = ?").run(status, JSON.stringify(al), status === "enabled" ? s.sha256 : s.approved_sha, Date.now(), by, id);
   audit(status === "enabled" ? "warn" : "info", "skills", `Skill „${s.name}“: ${status === "enabled" ? `разрешен за ${al.join(", ")}` : "изключен"} (${by})${s.manifest.warnings.length ? ` · предупреждения: ${s.manifest.warnings.join("; ")}` : ""}`);

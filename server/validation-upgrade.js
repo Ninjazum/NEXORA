@@ -24,7 +24,7 @@ export const UPGRADE_CHECKS = [
     if (!s.length) return skip("няма внесени skills");
     const changed = s.filter((x) => x.status === "changed");
     const staleScripts = sc.filter((x) => x.approved_sha && !x.approved);
-    if (changed.length || staleScripts.length) return warn(`${changed.length} променени skills (изключени), ${staleScripts.length} скрипта променени след одобрение`, "Jarvis › Skills — прегледай текста и разреши/одобри отново.");
+    if (changed.length || staleScripts.length) return warn(`${changed.length} променени skills (изключени), ${staleScripts.length} скрипта променени след одобрение`, "Nexora › Skills — прегледай текста и разреши/одобри отново.");
     const enabled = s.filter((x) => x.enabled).length;
     return pass(`${s.length} внесени · ${enabled} разрешени · ${sc.filter((x) => x.approved).length}/${sc.length} скрипта одобрени (по хеш)`);
   } },
@@ -32,7 +32,7 @@ export const UPGRADE_CHECKS = [
     const { listSkills } = await import("./skills/registry.js");
     const rub = listSkills().filter((x) => x.enabled && x.allowed.includes("finance")).length;
     const fails = db.prepare("SELECT COUNT(*) n FROM fin_reports WHERE status = 'failed' AND created_at > ?").get(Date.now() - 7 * 86400e3).n;
-    if (!rub) return warn("рубриките от skill пакетите не са разрешени — оценките работят, но AI прегледът е без тях", "Jarvis › Skills › „Разреши всички за Financial Intelligence“.");
+    if (!rub) return warn("рубриките от skill пакетите не са разрешени — оценките работят, но AI прегледът е без тях", "Nexora › Skills › „Разреши всички за Financial Intelligence“.");
     return fails > 5 ? warn(`${fails} неуспешни анализа за 7 дни`, "Трейдинг › Финансов анализ — виж грешките (често: източник недостъпен или SEC иска NEXORA_SEC_USER_AGENT).") : pass(`${rub} рубрики разрешени`);
   } },
   { id: "holo", area: "core", title: "HOLO и Knowledge Galaxy (без интернет)", run: async () => {
@@ -57,8 +57,8 @@ export const UPGRADE_CHECKS = [
       const { ollamaModels } = await import("./ai-ollama.js");
       models = await ollamaModels();
     } catch {}
-    if (!models) return s.privacy === "strict-offline" ? fail("строго офлайн, но Ollama не отговаря — AI не работи", "Пусни Ollama и инсталирай модел (Jarvis › Глас › Voice Studio).") : skip("Ollama не отговаря (не е нужен, освен за офлайн)");
-    if (!want) return s.privacy === "strict-offline" ? fail(`строго офлайн, но не е избран локален модел (${models.length} инсталирани)`, "Jarvis › AI Gateway › Ollama модел.") : warn(`Ollama работи (${models.length} модела), но не е избран модел`, "Инсталирай препоръчания (Voice Studio) и го избери в AI Gateway, за да работи AI и без интернет.");
+    if (!models) return s.privacy === "strict-offline" ? fail("строго офлайн, но Ollama не отговаря — AI не работи", "Пусни Ollama и инсталирай модел (Nexora › Глас › Voice Studio).") : skip("Ollama не отговаря (не е нужен, освен за офлайн)");
+    if (!want) return s.privacy === "strict-offline" ? fail(`строго офлайн, но не е избран локален модел (${models.length} инсталирани)`, "Nexora › AI Gateway › Ollama модел.") : warn(`Ollama работи (${models.length} модела), но не е избран модел`, "Инсталирай препоръчания (Voice Studio) и го избери в AI Gateway, за да работи AI и без интернет.");
     if (!models.some((m) => m === want || m.split(":")[0] === want)) return fail(`избраният модел ${want} не е инсталиран`, `ollama pull ${want}`);
     return isLocalUrl(s.ollamaUrl) ? pass(`Ollama · ${want} (на този компютър)`) : warn(`Ollama · ${want} на ${s.ollamaUrl} (не е на този компютър)`, "За офлайн сложи Ollama на този компютър.");
   } },

@@ -323,7 +323,7 @@ export async function runCommand(pack, command, args = {}) {
         try {
           const { startResearch } = await import("../research/deep.js");
           out.research = startResearch({ objective: `Кога е следващият финансов отчет на ${s} и какво очакват анализаторите (EPS, приходи)? Какви бяха последните резултати спрямо очакванията?`, depth: "quick", by: "Financial Intelligence" }).id;
-          out.researchNote = "Датата и очакванията се търсят в интернет с проверени цитати — резултатът е в Jarvis › Проучвания.";
+          out.researchNote = "Датата и очакванията се търсят в интернет с проверени цитати — резултатът е в Nexora › Проучвания.";
         } catch (err) {
           out.researchNote = `Проучването не тръгна: ${err.message}`;
         }

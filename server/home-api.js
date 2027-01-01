@@ -77,7 +77,7 @@ export function homeData() {
   if (qs.length) add(qs.some((d) => ["critical", "high"].includes(d.priority)) ? "alert" : "warn", "Решения", `${qs.length} ${qs.length === 1 ? "въпрос чака" : "въпроса чакат"} твоя отговор: ${qs[0].title}`, "#/decisions");
   const val = lastValidation();
   if (val?.totals.fail) add("warn", "Система", `Production Validation: ${val.totals.fail} ${val.totals.fail === 1 ? "проблем" : "проблема"} (${val.results.filter((x) => x.status === "fail").slice(0, 2).map((x) => x.title).join(", ")})`, "#/validation");
-  if (!aiEnabled()) add("info", "Jarvis", "AI ядрото е офлайн — добави ANTHROPIC_API_KEY в .env", "#/settings");
+  if (!aiEnabled()) add("info", "Nexora", "AI ядрото е офлайн — добави ANTHROPIC_API_KEY в .env", "#/settings");
   const urgent = listTasks().filter((x) => x.status !== "done" && x.priority === "high");
   if (urgent.length) add("warn", "Задачи", `${urgent.length} спешни задачи`, "#/tasks");
 

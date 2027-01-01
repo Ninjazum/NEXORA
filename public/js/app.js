@@ -1,6 +1,6 @@
 import { createCore, createBackground } from "./core.js";
 import { createVoice, sfx } from "./voice.js";
-import { createJarvisVoice, cleanForSpeech } from "./jarvis-voice.js";
+import { createNexoraVoice, cleanForSpeech } from "./nexora-voice.js";
 import { createLocalVoice, createPiperPlayer } from "./voice-local.js";
 import { emit as hubEmit, on as hubOn } from "./ui.js";
 import { store as appStore, loadAll } from "./store.js";
@@ -688,18 +688,18 @@ const piper = createPiperPlayer({ onSpeak: (on) => { store.speaking = on; update
 function applyWake() {
   const can = studio.wakeWord && !studio.mute && localVoiceInfo.stt?.ready;
   if (can !== localVoice.wake) localVoice.setWake(can).catch((err) => toast(`Микрофон: ${err.message}`, "error"));
-  setPill("pill-voice", can ? "ok" : jarvis.ready ? "ok" : voice.supported ? "" : "warn", can ? "WAKE" : jarvis.ready ? "JARVIS" : "READY");
+  setPill("pill-voice", can ? "ok" : nexoraVoice.ready ? "ok" : voice.supported ? "" : "warn", can ? "WAKE" : nexoraVoice.ready ? "NEXORA" : "READY");
 }
 hubOn("voice:studio", (s) => { studio = s; if (s.mute) stopSpeaking(); loadStudio(); });
-// Jarvis voice (ElevenLabs through NEXORA); the browser voice is the fallback
+// Nexora voice (ElevenLabs through NEXORA); the browser voice is the fallback
 let fallbackWarned = false;
-const jarvis = createJarvisVoice({
+const nexoraVoice = createNexoraVoice({
   onSpeak: (on) => { store.speaking = on; updateCoreState(); localVoice.speaking(on); },
   onLevel: (v) => core.setLevel(v),
-  onFallback: (err) => { if (!fallbackWarned) { fallbackWarned = true; toast(`Гласът на Jarvis: ${err.message} — ползвам гласа на браузъра.`, "info"); } },
+  onFallback: (err) => { if (!fallbackWarned) { fallbackWarned = true; toast(`Гласът на Nexora: ${err.message} — ползвам гласа на браузъра.`, "info"); } },
 });
-jarvis.refreshStatus().then(() => setPill("pill-voice", jarvis.ready ? "ok" : voice.supported ? "" : "warn", jarvis.ready ? "JARVIS" : voice.supported ? "READY" : "N/A"));
-hubOn("voice:changed", () => jarvis.refreshStatus());
+nexoraVoice.refreshStatus().then(() => setPill("pill-voice", nexoraVoice.ready ? "ok" : voice.supported ? "" : "warn", nexoraVoice.ready ? "NEXORA" : voice.supported ? "READY" : "N/A"));
+hubOn("voice:changed", () => nexoraVoice.refreshStatus());
 /** Speak a reply with the engine the Voice Studio picked; muted → silent; strict-offline → only local engines. */
 async function speakReply(text) {
   if (studio.mute) return;
@@ -707,15 +707,15 @@ async function speakReply(text) {
   const n = studio.chunkChars || 170;
   const engines = studio.tts === "auto" ? ["elevenlabs", "piper", "browser"] : [studio.tts];
   for (const e of engines) {
-    if (e === "elevenlabs" && !offline && (await jarvis.speak(text, { chunkChars: n }).catch(() => false))) return;
+    if (e === "elevenlabs" && !offline && (await nexoraVoice.speak(text, { chunkChars: n }).catch(() => false))) return;
     if (e === "piper" && localVoiceInfo.piper?.ready && (await piper.speak(cleanForSpeech(text), n))) return;
     if (e === "browser" && voice.ttsSupported && voice.speak(text, { localOnly: offline, chunkChars: n }) !== false) return;
   }
   if (offline) toast("Строго офлайн: няма локален глас (Piper или гласове на Windows).", "info");
 }
-function stopSpeaking() { jarvis.cancel(); voice.cancelSpeak(); piper.cancel(); }
+function stopSpeaking() { nexoraVoice.cancel(); voice.cancelSpeak(); piper.cancel(); }
 loadStudio();
-window.__nexoraJarvis = jarvis; // the Voice page uses the same player (one audio context)
+window.__nexoraVoice = nexoraVoice; // the Voice page uses the same player (one audio context)
 if (!voice.supported) {
   $("#mic").classList.add("unsupported");
   $("#mic").title = "Гласовото разпознаване работи в Chrome и Edge";
@@ -728,8 +728,8 @@ function listen() {
     return;
   }
   if (studio.stt !== "browser" && localVoiceInfo.stt?.ready) return localVoice.listenOnce().catch((err) => toast(`Микрофон: ${err.message}`, "error"));
-  if (studio.stt === "local") return toast(`Локалното разпознаване не е налично: ${localVoiceInfo.stt?.why || "?"} (Jarvis › Глас).`, "error");
-  if (localVoiceInfo.privacy === "strict-offline") return toast("Строго офлайн: разпознаването на браузъра праща звука в облака. Инсталирай локален Whisper (Jarvis › Глас).", "error");
+  if (studio.stt === "local") return toast(`Локалното разпознаване не е налично: ${localVoiceInfo.stt?.why || "?"} (Nexora › Глас).`, "error");
+  if (localVoiceInfo.privacy === "strict-offline") return toast("Строго офлайн: разпознаването на браузъра праща звука в облака. Инсталирай локален Whisper (Nexora › Глас).", "error");
   if (!voice.supported) return toast("Гласовото разпознаване работи в Chrome и Edge.", "error");
   voice.toggle();
 }

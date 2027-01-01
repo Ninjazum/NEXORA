@@ -5,7 +5,7 @@
 //          note → [[note]] links and tags · prospect → business · analysis → symbol · recall → what it mentions
 //   every node has `at` (when it appeared) and `until` (when it was archived / cancelled, if so) → the Time Machine
 //   shows the graph as it was on any date. "Fly to source": each node carries the NEXORA screen (route) or URL.
-// Total Recall: what you asked Jarvis and what it answered (HUD), plus moments you capture yourself, stored only on
+// Total Recall: what you asked Nexora and what it answered (HUD), plus moments you capture yourself, stored only on
 // this computer — searchable on a timeline together with everything else. You can switch the chat capture off and
 // forget any moment.
 import { db, uid, kvGet, kvSet } from "../core/db.js";

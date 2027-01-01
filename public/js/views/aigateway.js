@@ -1,4 +1,4 @@
-// Jarvis › AI Gateway: which AI may answer, in what order, paid or free, quotas and today's usage.
+// Nexora › AI Gateway: which AI may answer, in what order, paid or free, quotas and today's usage.
 import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const MODE = { auto: "Авто: Claude → Gemini → Ollama", "gemini-first": "Gemini първо (после Ollama, Claude ако е разрешен)", "gemini-only": "Само Gemini", "claude-only": "Само Claude", "ollama-only": "Само локален модел (Ollama)" };
@@ -25,7 +25,7 @@ export const aigateway = {
     $("#gw-run", el).addEventListener("click", (e) =>
       withBusy(e.currentTarget, async () => {
         const r = await api("/ai/command", { method: "POST", body: { text: $("#gw-cmd", el).value } });
-        toast(r.reply || "Това не е команда — питай Jarvis в чата.", r.reply ? "ok" : "info");
+        toast(r.reply || "Това не е команда — питай Nexora в чата.", r.reply ? "ok" : "info");
         this.refresh(el, true);
       }),
     );
@@ -75,7 +75,7 @@ export const aigateway = {
       <div class="field full"><label>Хумор</label><select id="pe-humor"><option value="0" ${P.humor === 0 ? "selected" : ""}>без</option><option value="1" ${P.humor === 1 ? "selected" : ""}>сух, рядко</option><option value="2" ${P.humor === 2 ? "selected" : ""}>повече</option></select></div>
       <label class="switch full"><input type="checkbox" id="pe-addr" ${P.address ? "checked" : ""} /><i></i>Може да ти казва „шефе“</label>
       <label class="switch full"><input type="checkbox" id="pe-voice" ${P.voiceFriendly ? "checked" : ""} /><i></i>Кратки изречения за гласа</label>
-    </div><p class="note">Личността сменя само <b>как</b> говори Jarvis. Правилата (истина, източници, одобрения, лимити) не се променят.</p>`;
+    </div><p class="note">Личността сменя само <b>как</b> говори Nexora. Правилата (истина, източници, одобрения, лимити) не се променят.</p>`;
   },
   render(el, s, form) {
     const S = s.settings;

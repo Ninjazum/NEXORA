@@ -1,6 +1,6 @@
-// Personality Engine — HOW Jarvis talks (style, length, humour, address), never WHAT it may do. The style text is
+// Personality Engine — HOW Nexora talks (style, length, humour, address), never WHAT it may do. The style text is
 // appended after the fixed system prompt and says explicitly that it cannot change any rule above it (truthfulness,
-// sources, safety, trading and money limits). Settings: Jarvis › AI Gateway › Личност, or by command ("стил кратко").
+// sources, safety, trading and money limits). Settings: Nexora › AI Gateway › Личност, or by command ("стил кратко").
 import { z } from "zod";
 import { kvGet, kvSet } from "./core/db.js";
 import { bus } from "./bus.js";

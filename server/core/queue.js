@@ -125,6 +125,8 @@ export function upsertSchedule(s) {
 }
 export const getSchedule = (id) => {
   const r = db.prepare("SELECT * FROM schedules WHERE id = ?").get(id);
+  // Present the former built-in label consistently without rewriting saved schedules.
+  if (r?.id === "sys:watch" && r.system && r.label === "Jarvis Market Watch") r.label = "Nexora Market Watch";
   return r && { ...r, payload: JSON.parse(r.payload), days: r.days ? JSON.parse(r.days) : null, enabled: Boolean(r.enabled), system: Boolean(r.system) };
 };
 export const listSchedules = () => db.prepare("SELECT id FROM schedules ORDER BY system, label").all().map((r) => getSchedule(r.id));

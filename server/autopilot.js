@@ -386,7 +386,7 @@ export function initAutopilot() {
   ensureSchedule({ id: "sys:portfolio", label: "Portfolio Manager и Health Monitor", engine: "trading", jobType: "trading.portfolio", kind: "interval", everyMin: 15, enabled: true, system: true });
   ensureSchedule({ id: "sys:validate", label: "Production Validation", engine: "core", jobType: "system.validate", kind: "daily", time: "06:40", enabled: true, system: true });
   ensureSchedule({ id: "sys:missions", label: "Business Commander (мисии)", engine: "core", jobType: "mission.advance", kind: "interval", everyMin: 10, enabled: true, system: true });
-  ensureSchedule({ id: "sys:watch", label: "Jarvis Market Watch", engine: "trading", jobType: "trading.watch", kind: "interval", everyMin: 15, enabled: true, system: true });
+  ensureSchedule({ id: "sys:watch", label: "Nexora Market Watch", engine: "trading", jobType: "trading.watch", kind: "interval", everyMin: 15, enabled: true, system: true });
   ensureSchedule({ id: "sys:fulfillment", label: "Сканиране на поръчки за изпълнение", engine: "fulfillment", jobType: "fulfillment.scan", kind: "interval", everyMin: 10, enabled: true, system: true });
   ensureSchedule({ id: "sys:discovery", label: "Strategy Discovery (изследване)", engine: "trading", jobType: "trading.discover", kind: "interval", everyMin: 240, enabled: true, system: true });
   ensureSchedule({ id: "sys:fx", label: "Валутни курсове (ЕЦБ)", engine: "core", jobType: "fx.refresh", kind: "interval", everyMin: 360, enabled: true, system: true });

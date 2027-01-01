@@ -8,7 +8,7 @@ const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀
 
 // ── actions available from the palette ──
 const ACTIONS = [
-  { id: "ask", icon: "◈", label: "Попитай Jarvis…", desc: "Изпраща текста към AI асистента", kw: "ai ask jarvis питай", run: (q) => emit("assistant:ask", q || "Какво е най-важното днес?") },
+  { id: "ask", icon: "◈", label: "Попитай Nexora…", desc: "Изпраща текста към AI асистента", kw: "ai ask nexora питай", run: (q) => emit("assistant:ask", q || "Какво е най-важното днес?") },
   { id: "broadcast", icon: "◐", label: "ЕФИР режим (скрий суми)", desc: "Ctrl+B — за споделяне на екрана", kw: "broadcast ефир скрий", run: () => document.getElementById("cell-broadcast")?.click() },
   { id: "fx", icon: "✧", label: "Анимации: пълни / леки / изкл.", desc: "Качество на ефектите (леки = по-малко натоварване)", kw: "animations анимации ефекти fx performance бързо", run: () => toast(`Анимации: ${FX_LABEL[fx.next()]}`, "ok") },
   { id: "backup", icon: "⤓", label: "Backup сега", desc: "Копие на всички данни", kw: "backup архив", run: async () => { await api("/system/backup", { method: "POST" }); toast("Backup-ът е в опашката.", "ok"); } },
@@ -29,7 +29,7 @@ function results(q) {
   const pages = ALL_PAGES.map((p) => ({ type: "page", ...p, s: score(p) })).filter((x) => x.s != null);
   const acts = ACTIONS.map((a) => ({ type: "action", ...a, s: score(a) })).filter((x) => x.s != null).map((x) => ({ ...x, s: x.s - 0.5 }));
   const out = [...pages, ...acts].sort((a, b) => b.s - a.s).slice(0, 12);
-  if (q.trim() && !out.some((x) => x.id === "ask")) out.push({ type: "action", ...ACTIONS[0], label: `Попитай Jarvis: „${q.trim()}“` });
+  if (q.trim() && !out.some((x) => x.id === "ask")) out.push({ type: "action", ...ACTIONS[0], label: `Попитай Nexora: „${q.trim()}“` });
   return q.trim() ? out : [...ALL_PAGES.filter((p) => ["home", "assistant", "approvals", "pipeline", "runner", "ads", "support"].includes(p.r)).map((p) => ({ type: "page", ...p })), ...ACTIONS.slice(1, 6).map((a) => ({ type: "action", ...a }))];
 }
 

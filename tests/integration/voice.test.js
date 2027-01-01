@@ -1,4 +1,4 @@
-// Jarvis voice: ElevenLabs key stays on the server (encrypted), Bulgarian-capable model chosen, cache, monthly cap.
+// Nexora voice: ElevenLabs key stays on the server (encrypted), Bulgarian-capable model chosen, cache, monthly cap.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

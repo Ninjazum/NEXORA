@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   NEXORA · premium shell (sidebar, palette, help, home) + refined Jarvis theme
+   NEXORA · premium shell (sidebar, palette, help, home) + refined Nexora theme
    Loaded last: overrides the older top-tab layout.
    ═══════════════════════════════════════════════════════════ */
 :root {
@@ -288,7 +288,7 @@ body.broadcast .hcard-big, body.broadcast .hcard-sub b { filter: blur(7px); }
 .dc-bar b { display: block; font-family: var(--f-mono); color: var(--arc); font-size: 15px; }
 .dc-bar span { font-size: 10.5px; color: var(--muted); }
 
-/* ── Jarvis Market Watch ── */
+/* ── Nexora Market Watch ── */
 .mw-headline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .mw-headline b { flex: 1; min-width: 200px; }
 .mw-bullets { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--text-2, #c6d3e6); }

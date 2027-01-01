@@ -81,7 +81,7 @@ export function mountTradingLabApi(api, broadcast) {
   api.put("/portfolio/settings", (req, res) => res.json(setPortfolioSettings(req.body || {})));
   api.post("/portfolio/run", (_req, res) => res.json({ jobId: enqueue("trading.portfolio", { trigger: "user" }, { source: "ръчно", maxAttempts: 1 }) }));
 
-  // ── Jarvis Market Watch ──
+  // ── Nexora Market Watch ──
   bus.on("watch.alert", (m) => broadcast({ type: "watch.alert", ...m }));
   bus.on("watch.brief", (m) => broadcast({ type: "watch.brief", ...m }));
   let tw;

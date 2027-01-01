@@ -1,4 +1,4 @@
-// Jarvis › Решения (Decision Center): questions, choices, consultations, warnings and approvals — one inbox.
+// Nexora › Решения (Decision Center): questions, choices, consultations, warnings and approvals — one inbox.
 import { $, $$, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const PRIO = { critical: ["СПЕШНО", "err"], high: ["важно", "warn"], normal: ["", ""], low: ["", ""] };

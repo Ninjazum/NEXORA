@@ -1,4 +1,4 @@
-// Jarvis Market Watch end to end (no AI key): calendar news → alerts once, louder with an exposed position,
+// Nexora Market Watch end to end (no AI key): calendar news → alerts once, louder with an exposed position,
 // rule brief, home attention; FTMO profile on the paper account and the new-challenge reset.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";

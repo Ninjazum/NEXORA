@@ -4,7 +4,7 @@
 // What an agent can NEVER do, whatever its config or prompt says: use a tool outside its autonomy level, use a provider
 // the AI Gateway does not allow (a preference only reorders), raise any limit, write rules (it can only propose them),
 // or act while the Autopilot emergency stop is on. Every action tool still goes through its own checks (Autopilot,
-// risk engine, approvals) exactly as when you ask Jarvis directly.
+// risk engine, approvals) exactly as when you ask Nexora directly.
 import { z } from "zod";
 import { db, uid } from "./db.js";
 import { bus, log } from "../bus.js";

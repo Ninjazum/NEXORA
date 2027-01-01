@@ -1,13 +1,13 @@
-// Jarvis › Глас: connect ElevenLabs, pick a voice (British, calm voices are suggested first), tune it, test it.
+// Nexora › Глас: connect ElevenLabs, pick a voice (British, calm voices are suggested first), tune it, test it.
 import { $, $$, esc, fmt, api, withBusy, toast, emit } from "../ui.js";
 
 const SAMPLE = "Добро утро, шефе. Всички системи работят нормално. Имате две одобрения в изчакване и една нова поръчка.";
-const player = () => window.__nexoraJarvis;
+const player = () => window.__nexoraVoice;
 
 export const voicePage = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Гласът на Jarvis</h1><p>Jarvis говори с глас от ElevenLabs — спокоен британски „асистентски“ тон с лек AI ефект. Ключът се пази криптиран и никога не стига до браузъра. Без него ползвам гласа на браузъра.</p></div></div>
+      <div class="page-head"><div><h1>Гласът на Nexora</h1><p>Nexora говори с глас от ElevenLabs — спокоен британски „асистентски“ тон с лек AI ефект. Ключът се пази криптиран и никога не стига до браузъра. Без него ползвам гласа на браузъра.</p></div></div>
       <div id="vs-body" style="margin-bottom:14px"><p class="note">Зареждам Voice Studio…</p></div>
       <div id="vc-body"><p class="note">Зареждам…</p></div>`;
     el.addEventListener("click", async (e) => {
@@ -35,7 +35,7 @@ export const voicePage = {
       }
       if (act === "pick") {
         await withBusy(b, () => api("/voice/settings", { method: "PUT", body: { voiceId: b.dataset.id, voiceName: b.dataset.name } }));
-        toast(`Гласът на Jarvis: ${b.dataset.name}`, "ok");
+        toast(`Гласът на Nexora: ${b.dataset.name}`, "ok");
         emit("voice:changed");
         return this.refresh(el);
       }
@@ -89,8 +89,8 @@ export const voicePage = {
           <div class="field"><label>Глас (говори)</label><select id="vs-tts">${[["auto", "Авто: ElevenLabs → Piper → браузъра"], ["elevenlabs", "ElevenLabs (облак)"], ["piper", "Piper (локален)"], ["browser", "Гласът на браузъра / Windows"]].map(([k, v]) => `<option value="${k}" ${S.tts === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <div class="field"><label>Разпознаване (слуша)</label><select id="vs-stt">${[["auto", "Авто: локален Whisper, ако е инсталиран"], ["local", "Само локален Whisper"], ["browser", "Браузъра (Chrome/Edge — облак)"]].map(([k, v]) => `<option value="${k}" ${S.stt === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <label class="switch full"><input type="checkbox" id="vs-wake" ${S.wakeWord ? "checked" : ""} /><i></i>Wake word — казваш „<input id="vs-phrase" value="${esc(S.wakePhrase)}" style="width:90px" />“ и командата ${ls.stt.ready ? "" : '<span class="warnc">(иска локален Whisper)</span>'}</label>
-          <label class="switch full"><input type="checkbox" id="vs-barge" ${S.bargeIn ? "checked" : ""} /><i></i>Прекъсване — заговориш ли, докато Jarvis говори, той спира</label>
-          <label class="switch full"><input type="checkbox" id="vs-mute" ${S.mute ? "checked" : ""} /><i></i>Тихо — Jarvis не говори (и команда „тихо“ / „говори пак“)</label>
+          <label class="switch full"><input type="checkbox" id="vs-barge" ${S.bargeIn ? "checked" : ""} /><i></i>Прекъсване — заговориш ли, докато Nexora говори, той спира</label>
+          <label class="switch full"><input type="checkbox" id="vs-mute" ${S.mute ? "checked" : ""} /><i></i>Тихо — Nexora не говори (и команда „тихо“ / „говори пак“)</label>
           <div class="field"><label>Език</label><select id="vs-lang">${["bg", "en", "de", "auto"].map((x) => `<option ${S.lang === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
           <div class="field"><label>Части за гласа (знака)</label><input id="vs-chunk" type="number" min="60" max="400" value="${S.chunkChars}" /></div>
           <div class="field"><label>Реч поне (ms)</label><input id="vs-min" type="number" min="100" max="2000" step="50" value="${S.vad.minSpeechMs}" /></div>
@@ -124,7 +124,7 @@ export const voicePage = {
             </ol></section>
           <section class="panel"><header class="panel-head"><span class="idx">?</span><h2>ЗА ГЛАСА</h2></header>
             <p class="note">Оригиналният глас на J.A.R.V.I.S. от филмите принадлежи на актьор и не може законно да се копира. Тук избираш британски, спокоен глас от библиотеката на ElevenLabs — същият „асистентски“ стил — и NEXORA добавя лек ефект (присъствие, малко пространство, фин „синтетичен“ слой).</p>
-            <p class="note">Текущо Jarvis говори с гласа на браузъра (безплатно, но роботизирано).</p></section>
+            <p class="note">Текущо Nexora говори с гласа на браузъра (безплатно, но роботизирано).</p></section>
         </div>`;
       return;
     }
@@ -134,13 +134,13 @@ export const voicePage = {
     body.innerHTML = `
       ${s.error ? `<div class="disclaimer">⚠ ${esc(s.error)}</div>` : ""}
       <div class="kpis">
-        <div class="kpi"><span>Глас на Jarvis</span><b>${esc(st.voiceName || "— избери —")}</b><small>${st.enabled ? "включен" : "изключен"}</small></div>
+        <div class="kpi"><span>Глас на Nexora</span><b>${esc(st.voiceName || "— избери —")}</b><small>${st.enabled ? "включен" : "изключен"}</small></div>
         <div class="kpi"><span>ElevenLabs план</span><b>${esc(plan?.tier || "—")}</b><small>${plan ? `${fmt.num(plan.used, 0)} / ${fmt.num(plan.limit, 0)} знака (${pct}%)` : ""}</small></div>
         <div class="kpi"><span>NEXORA този месец</span><b>${fmt.num(s.usage.chars, 0)}</b><small>лимит ${fmt.num(st.monthlyCharCap, 0)} · от кеша ${fmt.num(s.usage.cached, 0)} безплатно</small></div>
         <div class="kpi"><span>Модел</span><b style="font-size:15px">${esc(models.find((m) => m.id === st.modelId)?.name || st.modelId || "—")}</b><small>${models.find((m) => m.id === st.modelId)?.bulgarian ? "говори български ✓" : '<span class="warnc">без потвърден български</span>'}</small></div>
       </div>
       <div class="grid g3">
-        <section class="panel span2"><header class="panel-head"><span class="idx">VOX</span><h2>ГЛАСОВЕ</h2><span class="note">★ = британски, спокоен — най-близо до стила на Jarvis</span></header>
+        <section class="panel span2"><header class="panel-head"><span class="idx">VOX</span><h2>ГЛАСОВЕ</h2><span class="note">★ = британски, спокоен — най-близо до стила на Nexora</span></header>
           <div class="vc-grid">${(s.voices || []).map((v) => `<div class="vc-card ${v.id === st.voiceId ? "sel" : ""}">
               <div class="head"><b>${v.jarvis ? "★ " : ""}${esc(v.name)}</b>${v.id === st.voiceId ? '<span class="tag ok">ИЗБРАН</span>' : ""}</div>
               <div class="sub">${esc([v.gender, v.age, v.accent].filter(Boolean).join(" · "))}</div>
@@ -151,7 +151,7 @@ export const voicePage = {
         <div class="stack">
           <section class="panel"><header class="panel-head"><span class="idx">CFG</span><h2>НАСТРОЙКИ</h2></header>
             <div class="form-grid">
-              <label class="switch full"><input type="checkbox" id="vc-on" ${st.enabled ? "checked" : ""} /><i></i>Jarvis говори с този глас</label>
+              <label class="switch full"><input type="checkbox" id="vc-on" ${st.enabled ? "checked" : ""} /><i></i>Nexora говори с този глас</label>
               <div class="field full"><label>Модел</label><select id="vc-model">${models.map((m) => `<option value="${esc(m.id)}" ${m.id === st.modelId ? "selected" : ""}>${esc(m.name)}${m.bulgarian ? " · БГ ✓" : ""}</option>`).join("")}</select></div>
               ${[["vc-stab", "Стабилност", st.stability, 0, 1, 0.05], ["vc-sim", "Сходство с гласа", st.similarity, 0, 1, 0.05], ["vc-style", "Изразителност", st.style, 0, 1, 0.05], ["vc-speed", "Скорост", st.speed, 0.7, 1.2, 0.05], ["vc-fx", "AI ефект (в браузъра)", player()?.effectLevel() ?? 0.5, 0, 1, 0.05]]
                 .map(([id, l, val, min, max, step]) => `<div class="field full"><label>${l} <b data-out="${id}">${val}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" /></div>`).join("")}

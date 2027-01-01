@@ -47,10 +47,10 @@ See [deployment notes in Bulgarian](DEPLOY.md) for additional hosting configurat
 
 ## Container
 
-The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.2.0. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
+The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.2.1. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
 
 ~~~sh
-docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.2.0
+docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.2.1
 ~~~
 
 Keep the three volumes across upgrades. Back up the master key separately from data. Never reuse live data for a demo.

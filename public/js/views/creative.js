@@ -87,7 +87,7 @@ export const creative = {
     }
     $("#cs-product", el).innerHTML = d.products.length ? d.products.map((p) => `<option value="${p.id}" ${p.id === this.state.productId ? "selected" : ""}>${esc(p.name)}${p.photo ? "" : " · без снимка"}</option>`).join("") : `<option value="">няма продукти</option>`;
     const c = this.state.data.capabilities;
-    $("#cs-caps", el).innerHTML = [["Конструктор снимки и видео", true, "работи в браузъра"], ["AI текст", c.ai, c.ai ? "Claude / Gemini" : "няма AI ключ"], ["AI снимки", c.aiImages, c.aiImages ? "Gemini (нужен платен план)" : "няма GEMINI_API_KEY"], ["Глас", c.voice, c.voice ? "ElevenLabs" : "свържи в Jarvis › Глас"]].map(([l, ok, n]) => `<span class="cs-cap ${ok ? "on" : ""}"><i></i>${l}<small>${esc(n)}</small></span>`).join("");
+    $("#cs-caps", el).innerHTML = [["Конструктор снимки и видео", true, "работи в браузъра"], ["AI текст", c.ai, c.ai ? "Claude / Gemini" : "няма AI ключ"], ["AI снимки", c.aiImages, c.aiImages ? "Gemini (нужен платен план)" : "няма GEMINI_API_KEY"], ["Глас", c.voice, c.voice ? "ElevenLabs" : "свържи в Nexora › Глас"]].map(([l, ok, n]) => `<span class="cs-cap ${ok ? "on" : ""}"><i></i>${l}<small>${esc(n)}</small></span>`).join("");
     this.draw(el);
   },
   draw(el) {
@@ -283,7 +283,7 @@ export const creative = {
       <section class="panel"><header class="panel-head"><span class="idx">2</span><h2>ГЛАС</h2></header>
         <div class="form-grid"><div class="field full"><label>Сценарий</label><select id="vo-s">${scripts.map((s) => `<option value="${s.id}">${esc(s.content.title)}</option>`).join("")}</select></div>
         <button class="btn primary full" id="vo-go" ${d.capabilities.voice && scripts.length ? "" : "disabled"}>🎙 ОЗВУЧИ (ElevenLabs)</button></div>
-        ${d.capabilities.voice ? "" : '<p class="note">Свържи ElevenLabs в Jarvis › Глас.</p>'}
+        ${d.capabilities.voice ? "" : '<p class="note">Свържи ElevenLabs в Nexora › Глас.</p>'}
         <div class="cs-list">${voices.map((v) => `<div><b>${esc(v.title)}</b><audio controls preload="none" src="${v.url}"></audio></div>`).join("") || '<p class="note">Още няма озвучаване.</p>'}</div>
       </section>
       <section class="panel"><header class="panel-head"><span class="idx">3</span><h2>ВИДЕО 9:16</h2></header>

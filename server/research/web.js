@@ -50,7 +50,7 @@ export class SearchUnavailable extends Error {}
 function checkQuota(kind) {
   const s = researchSettings();
   const limit = kind === "search" ? s.searchesPerDay : s.pagesPerDay;
-  if (usedToday(kind) >= limit) throw new WebQuotaError(`дневният лимит от ${limit} ${kind === "search" ? "търсения" : "отворени страници"} е достигнат (Jarvis › Проучвания › Лимити)`);
+  if (usedToday(kind) >= limit) throw new WebQuotaError(`дневният лимит от ${limit} ${kind === "search" ? "търсения" : "отворени страници"} е достигнат (Nexora › Проучвания › Лимити)`);
 }
 export const webHistory = (limit = 50) => db.prepare("SELECT * FROM web_log ORDER BY at DESC LIMIT ?").all(limit);
 

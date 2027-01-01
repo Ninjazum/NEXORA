@@ -1,4 +1,4 @@
-// Business Commander: planning (AI or templates), REST routes, and the proposal Jarvis can make from a chat.
+// Business Commander: planning (AI or templates), REST routes, and the proposal Nexora can make from a chat.
 import { z } from "zod";
 import { bus, log } from "./bus.js";
 import { aiEnabled } from "./config.js";

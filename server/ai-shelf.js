@@ -116,7 +116,7 @@ export async function handleAiCommand(text, { canChange = true, by = "ти" } = 
     if (!canChange) return deny();
     if (mode === "paid") {
       // money: switching paid usage on is never done by a sentence — only on the AI Gateway screen
-      if (!s.allowPaid) return say("Платен режим не се включва с команда: платените доставчици харчат пари. Включи ги в Jarvis › AI Gateway, ако искаш.", "Paid mode is not switched on by a command — paid providers spend money. Enable them in Jarvis › AI Gateway.", "privacy-paid-refused");
+      if (!s.allowPaid) return say("Платен режим не се включва с команда: платените доставчици харчат пари. Включи ги в Nexora › AI Gateway, ако искаш.", "Paid mode is not switched on by a command — paid providers spend money. Enable them in Nexora › AI Gateway.", "privacy-paid-refused");
     }
     setGatewaySettings({ privacy: mode });
     audit(mode === "strict-offline" ? "warn" : "info", "ai", `Режим на поверителност: ${mode} (${by})`);

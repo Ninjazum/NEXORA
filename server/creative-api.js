@@ -79,7 +79,7 @@ export function mountCreativeApi(api) {
     res.json(await createScript(req.body || {}, generateVideoScript, checkCompliance));
   });
   api.post("/creative/voiceovers", async (req, res) => {
-    if (!elevenConnected()) throw new Error("Свържи ElevenLabs в Jarvis › Глас.");
+    if (!elevenConnected()) throw new Error("Свържи ElevenLabs в Nexora › Глас.");
     res.json(await createVoiceover(req.body || {}, (t) => synthesize(t)));
   });
   api.post("/creative/landing", async (req, res) => {

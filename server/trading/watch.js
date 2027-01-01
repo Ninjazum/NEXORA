@@ -1,4 +1,4 @@
-// Jarvis Market Watch: a read-only watcher over the scanner, the economic calendar and the account.
+// Nexora Market Watch: a read-only watcher over the scanner, the economic calendar and the account.
 // Rules raise the alerts (they work without AI); an optional AI brief summarises the picture in Bulgarian.
 // Nothing here places, changes or closes a trade — entries stay with the validated strategies and the Risk Manager.
 import crypto from "node:crypto";
@@ -21,7 +21,7 @@ export const WatchSettingsSchema = z.object({
   ai: z.boolean(),
   briefEveryMin: z.number().int().min(30).max(1440),
   maxAiPerDay: z.number().int().min(0).max(96),
-  speak: z.boolean(), // Jarvis says the alerts out loud in the HUD
+  speak: z.boolean(), // Nexora says the alerts out loud in the HUD
   speakMin: z.enum(["warn", "alert"]),
   notify: z.boolean(), // Telegram / Discord for the most serious alerts
   quietStart: hm,
@@ -217,7 +217,7 @@ export async function runWatch({ trigger = "schedule", forceBrief = false, aiBri
   const quiet = inQuiet(settings);
   for (const a of fresh) {
     bus.emit("watch.alert", { alert: a, speak: settings.speak && !quiet && RANK[a.level] >= RANK[settings.speakMin] });
-    if (a.level === "alert" && settings.notify && notify) notify(`🛰 Jarvis · ${a.title}`, a.text).catch?.(() => {});
+    if (a.level === "alert" && settings.notify && notify) notify(`🛰 Nexora · ${a.title}`, a.text).catch?.(() => {});
   }
 
   // brief: AI when allowed, otherwise the rule summary

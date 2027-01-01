@@ -3,7 +3,7 @@
 
 /**
  * Voice activity detection on frame energy. Feed it (rms, timeMs) per audio frame. An utterance STARTS after
- * minSpeechMs of voice, ENDS after endSilenceMs of silence; while Jarvis speaks, the voice must last bargeInMs to
+ * minSpeechMs of voice, ENDS after endSilenceMs of silence; while Nexora speaks, the voice must last bargeInMs to
  * interrupt him. The noise floor adapts while it is quiet; "voice" = rms above floor × sensitivity.
  */
 export class Vad {
@@ -16,7 +16,7 @@ export class Vad {
     this.voiceSince = null;
     this.quietSince = null;
   }
-  /** Returns an event: null | "start" | "end" | "bargein". speaking = Jarvis is talking right now. */
+  /** Returns an event: null | "start" | "end" | "bargein". speaking = Nexora is talking right now. */
   push(rms, t, { speaking = false } = {}) {
     // the first half second only listens to the room (fan, street) to learn its level
     this.t0 ??= t;

@@ -1,4 +1,4 @@
-// REST routes for the Web Research Engine and Deep Research (Jarvis › Проучвания).
+// REST routes for the Web Research Engine and Deep Research (Nexora › Проучвания).
 import { bus } from "./bus.js";
 import { webStatus, webHistory, setResearchSettings, webSearch } from "./research/web.js";
 import { startResearch, cancelResearch, getResearch, listResearch, reportMarkdown, DEPTH } from "./research/deep.js";
@@ -10,7 +10,7 @@ export function mountResearchApi(api, broadcast) {
     clearTimeout(t);
     t = setTimeout(() => broadcast({ type: "commerce.changed", what: "research" }), 400);
   });
-  bus.on("research.done", ({ title, by }) => pushFeed({ dept: "intel", from: "Deep Research", to: by === "ти" ? "Ти" : by, text: `Проучването „${title}“ е готово — Jarvis › Проучвания` }));
+  bus.on("research.done", ({ title, by }) => pushFeed({ dept: "intel", from: "Deep Research", to: by === "ти" ? "Ти" : by, text: `Проучването „${title}“ е готово — Nexora › Проучвания` }));
 
   api.get("/research", (_req, res) =>
     res.json({

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.
+
 ## 1.2.0
 
 - Redesigned the project site with eight local screenshots, an architecture diagram, a captioned walkthrough and a timestamped transcript.

@@ -4,7 +4,7 @@ export const AREAS = [
   { n: "01", id: "home", label: "Начало", icon: "◉", hint: "какво става днес", groups: [{ pages: [
     { r: "home", label: "Днес", icon: "◉", desc: "Какво иска внимание и как вървят всички бизнеси", kw: "начало табло dashboard today обзор" },
   ] }] },
-  { n: "02", id: "jarvis", label: "Jarvis", icon: "◈", hint: "AI асистент и агенти", groups: [{ pages: [
+  { n: "02", id: "nexora", label: "Nexora", icon: "◈", hint: "AI асистент и агенти", groups: [{ pages: [
     { r: "business", label: "Business Hub", icon: "▦", desc: "Всички бизнеси: бюджети, пари, валидиране на идеи, мисии", kw: "business hub бизнес бизнеси бюджет budget валидиране validation launch engine идея leadpilot saas финанси" },
     { r: "saas", label: "SaaS Manager", icon: "₪", desc: "Планове, абонаменти, плащания, MRR, здраве на клиентите", kw: "saas manager абонаменти subscriptions mrr arr churn планове plans плащания payments stripe клиенти health" },
     { r: "workflows", label: "Процеси", icon: "⇶", desc: "Automation Builder: процеси със стъпки, одобрения, тест, версии", kw: "automation builder процеси workflows webhook тригер стъпки одобрение n8n автоматизация" },
@@ -12,15 +12,15 @@ export const AREAS = [
     { r: "prospects", label: "Lead Intelligence", icon: "◎", desc: "Намери фирми, анализирай сайтовете им, предложения", kw: "lead intelligence leads фирми клиенти prospects website analyzer анализ сайт предложение b2b leadpilot" },
     { r: "decisions", label: "Решения", icon: "❓", desc: "Въпроси, избори и одобрения, които чакат теб", kw: "решения decisions въпроси избор consultation одобрения inbox", badge: "nav-decisions" },
     { r: "commander", label: "Business Commander", icon: "⚑", desc: "Цел с думи → план → одобрение → изпълнение от модулите", kw: "commander мисия цел план mission goal бизнес командир" },
-    { r: "assistant", label: "Асистент", icon: "◈", desc: "Говори или пиши на AI — той вижда всичко в NEXORA", kw: "ai chat глас voice jarvis асистент" },
+    { r: "assistant", label: "Асистент", icon: "◈", desc: "Говори или пиши на AI — той вижда всичко в NEXORA", kw: "ai chat глас voice nexora асистент" },
     { r: "aigateway", label: "AI Gateway", icon: "⇋", desc: "Кой AI отговаря: Claude / Gemini / Ollama, платено или безплатно, квоти", kw: "ai gateway gemini claude ollama квота quota free безплатно модели доставчик provider" },
-    { r: "voice", label: "Глас", icon: "♫", desc: "Гласът на Jarvis — ElevenLabs, избор на глас, ефект", kw: "voice глас elevenlabs tts говори" },
+    { r: "voice", label: "Глас", icon: "♫", desc: "Гласът на Nexora — ElevenLabs, избор на глас, ефект", kw: "voice глас elevenlabs tts говори" },
     { r: "network", label: "AI агенти", icon: "⬡", desc: "Отделите (трейдинг, магазин, маркетинг…) и какво правят", kw: "agents мрежа отдели playbooks" },
     { r: "research", label: "Проучвания", icon: "⌕", desc: "Интернет търсене и дълбоки проучвания с източници и дати", kw: "research проучване интернет web search търсене deep research източници sources citations google" },
     { r: "skills", label: "Skills", icon: "✧", desc: "Внесени skill пакети: изключени, докато не ги разрешиш; скриптове с одобрение", kw: "skills skill пакети SKILL.md рубрики trading crypto библиотека library скриптове scripts" },
     { r: "factory", label: "Agent Factory", icon: "⚙", desc: "Твои агенти: цел, инструменти, автономия, модел, лимити, график", kw: "agent factory агенти фабрика създай агент autonomy автономия график schedule custom agents" },
     { r: "tasks", label: "Задачи", icon: "☑", desc: "Задачите за днес — твои и на агентите", kw: "tasks todo задачи" },
-    { r: "vision", label: "Screen Vision", icon: "👁", desc: "Покажи на Jarvis екрана си — само когато ти решиш; снимката не се пази", kw: "screen vision екран снимка screenshot виж погледни зрение образ анализ картина ocr грешка" },
+    { r: "vision", label: "Screen Vision", icon: "👁", desc: "Покажи на Nexora екрана си — само когато ти решиш; снимката не се пази", kw: "screen vision екран снимка screenshot виж погледни зрение образ анализ картина ocr грешка" },
     { r: "galaxy", label: "Knowledge Galaxy", icon: "✺", desc: "Знанието като 3D галактика: Time Machine, полет до източника, Total Recall, HOLO с ръце", kw: "knowledge galaxy галактика граф graph знание 3d time machine машина на времето total recall история holo жестове ръце hands камера" },
     { r: "memory", label: "Памет", icon: "✎", desc: "Факти, решения, процедури, опит и правила — с източник и увереност", kw: "memory памет знания факти решения процедури опит правила rules knowledge brain" },
     { r: "brain", label: "Бележки", icon: "✍", desc: "Свободни Markdown бележки (business, people, ideas…)", kw: "brain мозък бележки notes markdown" },
@@ -28,7 +28,7 @@ export const AREAS = [
   ] }] },
   { n: "03", id: "trading", label: "Трейдинг", icon: "⌁", hint: "пазари, стратегии, сметка", groups: [
     { label: "Пазари", pages: [
-      { r: "watch", label: "Market Watch", icon: "◉", desc: "Jarvis следи пазарите, новините и лимитите — сигнали, глас и брифинг", kw: "watch наблюдение jarvis новини сигнали alerts брифинг market watch", badge: "nav-watch" },
+      { r: "watch", label: "Market Watch", icon: "◉", desc: "Nexora следи пазарите, новините и лимитите — сигнали, глас и брифинг", kw: "watch наблюдение nexora новини сигнали alerts брифинг market watch", badge: "nav-watch" },
       { r: "finintel", label: "Финансов анализ", icon: "Σ", desc: "/trade и /crypto: оценки A+…F от данни с източници, 10 агента, доклади", kw: "financial intelligence финансов анализ trade crypto акции stocks токени оценка grade fundamental technical sentiment portfolio options earnings sector screen" },
       { r: "market", label: "Пазари и анализ", icon: "▤", desc: "Графики, индикатори и AI анализ на пазар", kw: "market chart графика анализ" },
       { r: "scanner", label: "Скенер", icon: "⌕", desc: "Тренд/диапазон на 1h–1d и сигнали сега", kw: "scanner режим тренд adx" },

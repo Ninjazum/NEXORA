@@ -1,4 +1,4 @@
-// Screen Vision — Jarvis looks at your screen ONLY when you show it:
+// Screen Vision — Nexora looks at your screen ONLY when you show it:
 //   • the browser asks you which window / screen to share every time (getDisplayMedia); one frame is taken, you can
 //     black out parts of it, and only then is it sent — never continuous, never captured by the server itself
 //   • where it goes is your choice: a LOCAL vision model (Ollama, nothing leaves this computer) or the cloud

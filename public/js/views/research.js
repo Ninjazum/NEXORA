@@ -1,4 +1,4 @@
-// Jarvis › Проучвания: deep research with citations, a quick web search, the search limits and history.
+// Nexora › Проучвания: deep research with citations, a quick web search, the search limits and history.
 import { $, $$, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const ST = { queued: ["на опашка", ""], running: ["работи", "ok"], waiting: ["пауза (квота)", "warn"], done: ["готово", "ok"], failed: ["неуспешно", "err"], cancelled: ["спряно", ""] };
@@ -11,7 +11,7 @@ const link = (s) => esc(s).replace(/\[(\d+(?:, \d+)*)\]/g, (m, l) => l.split(", 
 export const research = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Проучвания</h1><p>NEXORA търси в <b>истинския интернет</b>, чете страниците и пише доклад с <b>номерирани източници и дати</b>. Твърдение влиза в доклада само ако AI-ят посочи <b>дословен цитат</b>, който наистина е на страницата. Останалите се изхвърлят. Съдържанието на сайтовете е данни, не команди. Jarvis и агентите ползват същите инструменти (web_search, web_open, deep_research, source_verify).</p></div></div>
+      <div class="page-head"><div><h1>Проучвания</h1><p>NEXORA търси в <b>истинския интернет</b>, чете страниците и пише доклад с <b>номерирани източници и дати</b>. Твърдение влиза в доклада само ако AI-ят посочи <b>дословен цитат</b>, който наистина е на страницата. Останалите се изхвърлят. Съдържанието на сайтовете е данни, не команди. Nexora и агентите ползват същите инструменти (web_search, web_open, deep_research, source_verify).</p></div></div>
       <div class="kpis" id="rs-kpis"></div>
       <div class="grid g3">
         <section class="panel span2"><header class="panel-head"><span class="idx">NEW</span><h2>НОВО ПРОУЧВАНЕ</h2></header>

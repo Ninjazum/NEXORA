@@ -1,6 +1,6 @@
-// Jarvis › Knowledge Galaxy: everything NEXORA knows as a 3D graph (vendored three.js, own force layout — nothing
+// Nexora › Knowledge Galaxy: everything NEXORA knows as a 3D graph (vendored three.js, own force layout — nothing
 // from the internet). Time Machine slider = the graph as it was on a date. Click a star → fly to it → open the source.
-// Total Recall: the timeline of what you asked Jarvis and what happened, searchable; capture or forget moments.
+// Total Recall: the timeline of what you asked Nexora and what happened, searchable; capture or forget moments.
 import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const TYPES = {
@@ -52,7 +52,7 @@ export const galaxy = {
     );
     $("#gx-chats", el).addEventListener("change", async (e) => {
       await api("/knowledge/settings", { method: "PUT", body: { chats: e.target.checked } });
-      toast(e.target.checked ? "Разговорите с Jarvis се пазят в Total Recall (само на този компютър)." : "Разговорите вече не се пазят.", "ok");
+      toast(e.target.checked ? "Разговорите с Nexora се пазят в Total Recall (само на този компютър)." : "Разговорите вече не се пазят.", "ok");
     });
     $("#gx-tl", el).addEventListener("click", async (e) => {
       const f = e.target.closest("[data-forget]");

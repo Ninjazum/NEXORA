@@ -2,7 +2,7 @@
 
 # NEXORA
 
-**v1.2.0** · [Explore all modules](docs/GUIDE.md) · [Interactive labs](https://ninjazum.github.io/NEXORA/#commerce) · [Watch the 2:08 tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Transcript](docs/TOUR.md)
+**v1.2.1** · [Explore all modules](docs/GUIDE.md) · [Interactive labs](https://ninjazum.github.io/NEXORA/#commerce) · [Watch the 2:08 tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Transcript](docs/TOUR.md)
 
 [Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
 

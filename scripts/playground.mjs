@@ -22,7 +22,7 @@ function load(){
   $("summary").textContent=selected.description;
   $("method").textContent=selected.code;
   $("install").textContent="npm install @xaozz/nexora-"+key;
-  $("source").href="https://github.com/Ninjazum/NEXORA/tree/v1.2.0/packages/"+key;
+  $("source").href="https://github.com/Ninjazum/NEXORA/tree/v1.2.1/packages/"+key;
   for(const a of $("tabs").children)a.setAttribute("aria-current",String(a.hash==="#"+key));
   reset();
 }

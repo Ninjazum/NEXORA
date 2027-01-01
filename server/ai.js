@@ -217,7 +217,7 @@ export async function askFromHud(text, emit) {
     const result = await agentTurn(hud.messages, { origin: "hud", emit, signal: hud.abort.signal, label: "HUD" });
     if (result === "refused") hud.messages.length = startLen; // keep history valid
     else {
-      // Total Recall: what you asked and what Jarvis answered (local only; switch off in Knowledge Galaxy)
+      // Total Recall: what you asked and what Nexora answered (local only; switch off in Knowledge Galaxy)
       const last = hud.messages.at(-1);
       const answer = Array.isArray(last?.content) ? last.content.filter((b) => b.type === "text").map((b) => b.text).join("") : typeof last?.content === "string" ? last.content : "";
       import("./knowledge/graph.js").then((k) => k.recordRecall({ kind: "chat", title: text, body: answer })).catch(() => {});
@@ -490,7 +490,7 @@ const MarketBrief = z.object({
 /** Market Watch brief. Advisory only: it never places trades and has no tools. */
 export function marketBrief(context) {
   return structured(
-    `You are Jarvis, the market watch of a trading desk. Summarise the situation for the trader from THIS data only: scanner regimes (ADX, ATR %, volRatio = 1h ATR vs its median), the economic calendar (high-impact events only, no headlines) and the account. You have no news articles, no order flow and no prices beyond what is given: never invent news, levels or forecasts. You cannot trade and must not recommend entries, exits or position sizes; point out risks and what deserves attention (upcoming events that touch open positions, unusual volatility, loss-limit usage, prop rules). Write in Bulgarian.
+    `You are Nexora, the market watch of a trading desk. Summarise the situation for the trader from THIS data only: scanner regimes (ADX, ATR %, volRatio = 1h ATR vs its median), the economic calendar (high-impact events only, no headlines) and the account. You have no news articles, no order flow and no prices beyond what is given: never invent news, levels or forecasts. You cannot trade and must not recommend entries, exits or position sizes; point out risks and what deserves attention (upcoming events that touch open positions, unusual volatility, loss-limit usage, prop rules). Write in Bulgarian.
 headline: one sentence, max 160 characters, natural to be spoken aloud.
 risk: low / medium / high for the account right now.
 bullets: 3 to 6 short lines.

@@ -26,7 +26,7 @@ export const home = {
           <div class="home-date" id="hm-date"></div>
           <h1 id="hm-greet">${greeting()}</h1>
           <p id="hm-summary">Зареждам…</p>
-          <form id="hm-ask" class="home-ask"><span>◈</span><input placeholder="Попитай Jarvis… (напр. „как върви денят?“, „намери продукт за тест“)" autocomplete="off" /><button class="btn primary">ПИТАЙ</button></form>
+          <form id="hm-ask" class="home-ask"><span>◈</span><input placeholder="Попитай Nexora… (напр. „как върви денят?“, „намери продукт за тест“)" autocomplete="off" /><button class="btn primary">ПИТАЙ</button></form>
         </div>
       </section>
       <div class="home-grid">
@@ -35,7 +35,7 @@ export const home = {
       </div>
       <div class="home-cards" id="hm-cards"></div>
       <div class="home-quick">
-        <a href="#/assistant"><span>◈</span>Говори с Jarvis</a>
+        <a href="#/assistant"><span>◈</span>Говори с Nexora</a>
         <a href="#/pipeline"><span>⇉</span>Продукти</a>
         <a href="#/runner"><span>▶</span>Стратегии на живо</a>
         <a href="#/support"><span>✉</span>Запитвания</a>
@@ -103,7 +103,7 @@ export const home = {
         ${a.capDay ? meter(a.spendToday, a.capDay) : ""}
       </a>
       <a class="hcard" href="#/assistant">
-        <div class="hcard-top"><span class="hcard-ico">◈</span><span>Jarvis</span><em class="tag ${ai.enabled ? "ok" : "warn"}">${ai.enabled ? "ОНЛАЙН" : "ОФЛАЙН"}</em></div>
+        <div class="hcard-top"><span class="hcard-ico">◈</span><span>Nexora</span><em class="tag ${ai.enabled ? "ok" : "warn"}">${ai.enabled ? "ОНЛАЙН" : "ОФЛАЙН"}</em></div>
         <div class="hcard-big">${ai.tasks.done} / ${ai.tasks.total}</div>
         <div class="hcard-sub">задачи днес · AI разход $${ai.spendToday} от $${ai.budgetDay}</div>
         ${meter(ai.spendToday, ai.budgetDay)}

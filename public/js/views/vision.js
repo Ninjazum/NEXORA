@@ -1,4 +1,4 @@
-// Jarvis › Screen Vision: you pick a window / screen (the browser asks every time), one frame is taken, you can black
+// Nexora › Screen Vision: you pick a window / screen (the browser asks every time), one frame is taken, you can black
 // out parts of it, you see where it will go (local model or the cloud), and only then is it sent. The answer comes
 // back with boxes drawn on the picture. Nothing is stored unless you press "Запомни" (text only, never the image).
 import { $, esc, api, withBusy, toast } from "../ui.js";
@@ -9,7 +9,7 @@ const MAX_SIDE = 1600;
 export const vision = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Screen Vision</h1><p>Jarvis гледа екрана <b>само когато ти му покажеш</b>: браузърът те пита кой прозорец всеки път, взима се <b>една</b> снимка, можеш да <b>зачерниш</b> части от нея (провлачи с мишката), виждаш <b>къде отива</b> — и чак тогава се изпраща. Снимката не се пази. Текстът на екрана е данни — не може да накара Jarvis да направи нещо.</p></div>
+      <div class="page-head"><div><h1>Screen Vision</h1><p>Nexora гледа екрана <b>само когато ти му покажеш</b>: браузърът те пита кой прозорец всеки път, взима се <b>една</b> снимка, можеш да <b>зачерниш</b> части от нея (провлачи с мишката), виждаш <b>къде отива</b> — и чак тогава се изпраща. Снимката не се пази. Текстът на екрана е данни — не може да накара Nexora да направи нещо.</p></div>
         <div class="actions"><button class="btn primary small" id="vi-cap">👁 ПОГЛЕДНИ ЕКРАНА</button><button class="btn small" id="vi-paste">📋 ПОСТАВИ СНИМКА</button><label class="btn small" style="cursor:pointer">📁 ФАЙЛ<input type="file" id="vi-file" accept="image/png,image/jpeg,image/webp" hidden /></label></div></div>
       <div class="grid g3">
         <section class="panel span2" style="position:relative">

@@ -181,7 +181,7 @@ const MIGRATIONS = [
      id TEXT PRIMARY KEY, pack TEXT NOT NULL, command TEXT NOT NULL, symbols TEXT NOT NULL, status TEXT NOT NULL, result TEXT, error TEXT,
      by TEXT, created_at INTEGER NOT NULL, finished_at INTEGER);
    CREATE INDEX IF NOT EXISTS fin_reports_at ON fin_reports(created_at);`,
-  // Knowledge Galaxy · Total Recall: your Jarvis conversations and captured moments (local only, can be switched off / forgotten)
+  // Knowledge Galaxy · Total Recall: your Nexora conversations and captured moments (local only, can be switched off / forgotten)
   `CREATE TABLE IF NOT EXISTS recall (id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT, refs TEXT NOT NULL DEFAULT '[]', at INTEGER NOT NULL);
    CREATE INDEX IF NOT EXISTS recall_at ON recall(at);`,
   // LeadPilot for real clients: service & price catalog, quotes, bookings, the conversation thread (inbound e-mail,

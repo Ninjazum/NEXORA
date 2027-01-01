@@ -1,6 +1,6 @@
 {
   "name": "nexora-command-center",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Self-hosted workspace for trading research, commerce and AI workflows",
   "type": "module",
   "main": "server/index.js",

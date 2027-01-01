@@ -38,7 +38,7 @@
 | P0-1 | Опис на източниците (всички файлове, хешове, лицензи, рискове) | D | `docs/upgrade/SOURCE-INVENTORY.md` | ✅ |
 | P0-2 | Матрица на проследимост | D | този файл | ✅ |
 | P0-3 | План по фази, критерии за приемане, changelog, известни ограничения | D | `docs/upgrade/*` | ✅ |
-| P0-4 | Шестте текстови пакета JARVIS | D | — | ❓ не са приложени (виж SOURCE-INVENTORY) |
+| P0-4 | Шестте текстови пакета NEXORA | D | — | ❓ не са приложени (виж SOURCE-INVENTORY) |
 | P0-5 | Файловете от архивите са недоверени; нищо не се изпълнява автоматично | D | `references/nexora-upgrade/` | ✅ проверени пътища; скриптовете не са пускани |
 
 ## Фаза 1 — Model Shelf, AI Gateway, личност, гласови команди, разписки, поверителност
@@ -57,21 +57,21 @@
 ## Фаза 2 — Knowledge Galaxy
 | ID | Изискване | Източник | Къде | Статус |
 |---|---|---|---|---|
-| P2-1 | 3D граф на знанието: памет, бележки, проучвания + цитирани сайтове, мисии, бизнеси, фирми, анализи, тагове, Total Recall | D, H | `server/knowledge/graph.js`, Jarvis › Knowledge Galaxy (`public/js/views/galaxy.js`) | ✅ `knowledge.test.js` + проверено в браузъра |
+| P2-1 | 3D граф на знанието: памет, бележки, проучвания + цитирани сайтове, мисии, бизнеси, фирми, анализи, тагове, Total Recall | D, H | `server/knowledge/graph.js`, Nexora › Knowledge Galaxy (`public/js/views/galaxy.js`) | ✅ `knowledge.test.js` + проверено в браузъра |
 | P2-2 | Индексиране на бележки (`data/brain`, `[[връзки]]`, #тагове) и „полет“ до източника (екран или сайт) | D, H | `buildGraph`, `select()` | ✅ |
-| P2-3 | Total Recall: въпросите към Jarvis и отговорите (HUD), отговорени решения, завършени проучвания, твои моменти; търсене по времева линия; изключване и „забрави“ | D | таблица `recall`, `/api/knowledge/*` | ✅ |
+| P2-3 | Total Recall: въпросите към Nexora и отговорите (HUD), отговорени решения, завършени проучвания, твои моменти; търсене по времева линия; изключване и „забрави“ | D | таблица `recall`, `/api/knowledge/*` | ✅ |
 | P2-4 | Time Machine: знанието към дата (появило се до тогава и неархивирано преди това) | D | `buildGraph({ asOf })`, плъзгач с ▶ | ✅ |
 | P2-5 | 3d-force-graph | D | собствен 3D force layout върху вградения three.js (3d-force-graph не е приложен и не е изтеглян) | 🟡 същата функция, друга библиотека |
 
 ## Фаза 3 — локален AI и глас
 | ID | Изискване | Източник | Къде | Статус |
 |---|---|---|---|---|
-| P3-1 | Откриване на хардуера (RAM, CPU, GPU/VRAM чрез nvidia-smi) и препоръка за модели (Ollama, Whisper, глас) | D | `server/voice/local.js` (`hardware`, `recommend`), Jarvis › Глас › Voice Studio | ✅ (тук: GTX 1070 8 GB → qwen3:8b, Whisper large-v3-turbo) |
+| P3-1 | Откриване на хардуера (RAM, CPU, GPU/VRAM чрез nvidia-smi) и препоръка за модели (Ollama, Whisper, глас) | D | `server/voice/local.js` (`hardware`, `recommend`), Nexora › Глас › Voice Studio | ✅ (тук: GTX 1070 8 GB → qwen3:8b, Whisper large-v3-turbo) |
 | P3-2 | Ollama: текст, JSON, инструменти; закачане; списък инсталирани | D | `ai-ollama.js`, Voice Studio | 🟢 + ✅ статус (Ollama отговаря, но още няма модел — инсталира се от теб) |
 | P3-3 | Локален Whisper работник | D | whisper.cpp (`NEXORA_WHISPER_CPP` + `NEXORA_WHISPER_MODEL`) или faster-whisper (`NEXORA_FW_MODEL_DIR`, без изтегляне); `POST /api/voice/stt`; временна папка, изтрива се | ✅ кодът (тест със заместител); ⛔ на този компютър още не е инсталиран |
 | P3-4 | VoiceStudio TTS: двигатели, кеш | D | ElevenLabs (облак) · Piper (локален, кеширан) · гласовете на браузъра/Windows (в офлайн режим само `localService`) | ✅ (Piper — тест със заместител; Windows има локален „Microsoft Ivan“ bg-BG) |
 | P3-5 | Wake word „NEXORA“ | D | `public/js/voice-local.js` + `wakeMatch` (латиница/кирилица); само с локален Whisper | ✅ кодът; ⛔ чака локален Whisper; микрофонът не е тестван (блокиран в Browser pane) |
-| P3-6 | Прекъсване (barge-in) | D | VAD докато Jarvis говори → спира и слуша | ✅ логиката (unit тест) |
+| P3-6 | Прекъсване (barge-in) | D | VAD докато Nexora говори → спира и слуша | ✅ логиката (unit тест) |
 | P3-7 | VAD 700/900/300 ms | D | край след 700 ms тишина · прекъсване след 900 ms глас · реч поне 300 ms; калибриране на шума; настройваеми | ✅ `unit/voice-core.test.js` — тълкуването на трите числа е мое (изходният пакет липсва) |
 | P3-8 | Части по 170 знака | D | `speechChunks` + ElevenLabs `chunkText(max)`; настройка `chunkChars` | ✅ |
 | P3-9 | Кеш | D | ElevenLabs и Piper в `data/tts-cache` | ✅ |
@@ -81,7 +81,7 @@
 ## Фаза 4 — Screen Vision
 | ID | Изискване | Източник | Къде | Статус |
 |---|---|---|---|---|
-| P4-1 | Снимка на екрана по искане, анализ с модел, анотации върху изображението | D | Jarvis › Screen Vision (`public/js/views/vision.js`), `server/vision.js`, `aiVision` (Gemini / Ollama / Claude) | ✅ `vision.test.js` + проверено в браузъра (зачерняване, отбелязване) |
+| P4-1 | Снимка на екрана по искане, анализ с модел, анотации върху изображението | D | Nexora › Screen Vision (`public/js/views/vision.js`), `server/vision.js`, `aiVision` (Gemini / Ollama / Claude) | ✅ `vision.test.js` + проверено в браузъра (зачерняване, отбелязване) |
 | P4-2 | Поверителност: никога без твое действие; локален модел в офлайн режим | D | getDisplayMedia (браузърът пита всеки път, един кадър); облак само с отметка за тази снимка; „строго офлайн“ → само локален; локален модел първи; снимката не се пази | ✅ |
 | P4-3 | Защита от инструкции на екрана | D | промптът: текстът на екрана е данни; без инструменти | ✅ |
 | P4-4 | Достъп с глас / чат / клавиш | D | „погледни екрана …“ (команда без AI), Ctrl+Shift+S | ✅ |
@@ -106,7 +106,7 @@
 | ID | Изискване | Източник | Къде | Статус |
 |---|---|---|---|---|
 | P7-1 | Внос на SKILL.md като недоверен текст: манифест (frontmatter, заглавия, рубрика, команди, скриптове, адреси), sha256, без права по подразбиране | D, T, C | `server/skills/registry.js` | ✅ `finance.test.js` |
-| P7-2 | Библиотека: търсене, разрешаване за ползватели (finance / jarvis), предупреждения, четене на текста | D | Jarvis › Skills (`public/js/views/skills.js`), `/api/skills`, инструмент `skill_read` | ✅ |
+| P7-2 | Библиотека: търсене, разрешаване за ползватели (finance / Nexora), предупреждения, четене на текста | D | Nexora › Skills (`public/js/views/skills.js`), `/api/skills`, инструмент `skill_read` | ✅ |
 | P7-3 | Скриптовете не тръгват сами; само в изолиран работник с одобрение на точния хеш; промяна → одобрението отпада | D | `approveScript`, `approvedScriptPath`, `finance/report.js` `makePdf` | ✅ |
 | P7-4 | Променен разрешен файл → изключва се до преглед | D | `importPacks` (status `changed`) | ✅ |
 | P7-5 | Текстът на skill към AI само в `<untrusted_skill>` блок, като справка | D | `asUntrusted` | ✅ |
@@ -123,7 +123,7 @@
 | P8-7 | PDF работник с `generate_*_pdf.py`, изолиран, вход JSON | T, C | `finance/report.js` | ✅ кодът; ⛔ на този компютър липсва `reportlab` → засега само HTML |
 | P8-8 | Само образователен анализ, без поръчки | T, C, D | няма връзка с trading engine; дисклеймър във всеки резултат | ✅ |
 | P8-9 | AI попълва само качествени подоценки с доказателства; числата му се проверяват спрямо фактите | D | `aiReview`, `grounded` | ✅ |
-| P8-10 | Достъп: екран, Jarvis (`finance_analyze`), Telegram (`/trade …`, `/crypto …`) | D | `public/js/views/finintel.js`, `tools.js`, `telegram.js` | ✅ |
+| P8-10 | Достъп: екран, Nexora (`finance_analyze`), Telegram (`/trade …`, `/crypto …`) | D | `public/js/views/finintel.js`, `tools.js`, `telegram.js` | ✅ |
 
 ## Фаза 9 — личен асистент
 | ID | Изискване | Източник | Къде | Статус |

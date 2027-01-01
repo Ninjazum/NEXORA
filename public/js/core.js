@@ -1,4 +1,4 @@
-// NEXORA core — the holographic Jarvis nucleus (Canvas 2D) and the ambient background.
+// NEXORA core — the holographic Nexora nucleus (Canvas 2D) and the ambient background.
 // Quality follows fx.level(): full = everything at display rate, lite = 30 fps and fewer layers, off = one still frame.
 // Both renderers pause while invisible (other page, hidden tab) — zero cost in the background.
 import { fx } from "./fx.js";
@@ -13,7 +13,7 @@ const PALETTE = {
 const TAU = Math.PI * 2;
 const rgba = ([r, g, b], a) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const BAND = " NEXORA · JARVIS PROTOCOL · INTELLIGENCE ONLINE · AUTOPILOT ARMED ·";
+const BAND = " NEXORA · VOICE PROTOCOL · INTELLIGENCE ONLINE · AUTOPILOT ARMED ·";
 
 /** Visibility-aware animation loop with an fps cap. */
 function loop(canvas, draw) {
@@ -224,7 +224,7 @@ export function createCore(canvas) {
       ctx.stroke();
     }
 
-    // voice waveform ring (reacts to the mic / Jarvis's voice)
+    // voice waveform ring (reacts to the mic / Nexora's voice)
     for (let i = 0; i < wave.length; i++) {
       const target = Math.sin(i * 0.55 + t * 6) * 0.5 + Math.sin(i * 1.7 - t * 4.2) * 0.3 + Math.sin(i * 3.1 + t * 11) * 0.2;
       wave[i] += (target * (0.04 + level * 0.9) - wave[i]) * Math.min(1, dt * 10);

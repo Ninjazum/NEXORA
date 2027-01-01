@@ -1,4 +1,4 @@
-// Jarvis › Agent Factory: create your own agents — identity, objective, tools, autonomy, model, memory, limits,
+// Nexora › Agent Factory: create your own agents — identity, objective, tools, autonomy, model, memory, limits,
 // schedule and communication — run them, rate their answers and see how they perform.
 import { $, $$, esc, fmt, api, withBusy, toast } from "../ui.js";
 
@@ -11,7 +11,7 @@ const blank = () => ({ name: "", dept: "assistant", objective: "", instructions:
 export const factory = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Agent Factory</h1><p>Направи свой агент: <b>цел</b>, <b>инструменти</b>, <b>автономия</b>, <b>модел</b>, <b>памет</b>, <b>лимити</b>, <b>график</b> и <b>кога да ти пише</b>. Агентът никога не може да мине над своята автономия, да ползва доставчик, забранен в AI Gateway, да вдига лимити или сам да пише правила (само ги предлага в Решения). Всяко действие минава през Autopilot, както когато питаш Jarvis.</p></div>
+      <div class="page-head"><div><h1>Agent Factory</h1><p>Направи свой агент: <b>цел</b>, <b>инструменти</b>, <b>автономия</b>, <b>модел</b>, <b>памет</b>, <b>лимити</b>, <b>график</b> и <b>кога да ти пише</b>. Агентът никога не може да мине над своята автономия, да ползва доставчик, забранен в AI Gateway, да вдига лимити или сам да пише правила (само ги предлага в Решения). Всяко действие минава през Autopilot, както когато питаш Nexora.</p></div>
         <div class="actions"><button class="btn primary small" id="fa-new">+ НОВ АГЕНТ</button></div></div>
       <div class="kpis" id="fa-kpis"></div>
       <section class="panel"><header class="panel-head"><span class="idx">TPL</span><h2>БЪРЗ СТАРТ ОТ ШАБЛОН</h2></header><div id="fa-tpl" class="row-flex" style="gap:8px;flex-wrap:wrap"></div></section>

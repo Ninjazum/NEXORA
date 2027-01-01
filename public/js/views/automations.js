@@ -1,4 +1,4 @@
-// Jarvis › Автоматизации (Automation Builder): workflows as a chain of steps — trigger, conditions, AI, agents,
+// Nexora › Автоматизации (Automation Builder): workflows as a chain of steps — trigger, conditions, AI, agents,
 // approvals, delays, e-mails — validated before activation, tested in a dry run, versioned, with run history.
 import { $, $$, esc, fmt, api, withBusy, toast } from "../ui.js";
 

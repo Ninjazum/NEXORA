@@ -1,4 +1,4 @@
-// Jarvis voice in the browser: ElevenLabs audio from NEXORA, played through a light "AI assistant" effect chain
+// Nexora voice in the browser: ElevenLabs audio from NEXORA, played through a light "AI assistant" effect chain
 // (presence, compression, a short room reverb and a faint doubled layer), sentence by sentence so speech starts fast.
 // Falls back to the browser voice when ElevenLabs is not set up or the monthly cap is reached.
 
@@ -47,7 +47,7 @@ function impulse(ctx, seconds = 0.55, decay = 3.2) {
   return buf;
 }
 
-export function createJarvisVoice({ onSpeak, onLevel, onFallback }) {
+export function createNexoraVoice({ onSpeak, onLevel, onFallback }) {
   let ctx = null, chain = null, status = null, session = 0, current = null, raf = 0;
 
   async function refreshStatus() {

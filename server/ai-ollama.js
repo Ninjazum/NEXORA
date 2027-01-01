@@ -1,4 +1,4 @@
-// Ollama — an optional LOCAL model (free, private: nothing leaves this computer). Set the model in Jarvis › AI Gateway
+// Ollama — an optional LOCAL model (free, private: nothing leaves this computer). Set the model in Nexora › AI Gateway
 // (e.g. "qwen3" or "llama3.1" after `ollama pull …`). Text, schema JSON and tool calling via /api/chat.
 import { z } from "zod";
 import { log } from "./bus.js";
