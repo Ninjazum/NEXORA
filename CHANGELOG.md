@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Profit reports: a refund no longer takes the VAT off twice. A fully refunded €120 order counted as −€20 revenue; it is now €0. The automatic supplier order check uses the same number.
+- Product results, which decide when a product test wins or stops: discount codes are now deducted, and tax that a store adds on top of its prices is not deducted again. Products sold with a discount can show less profit than before.
+
 ## 1.3.0
 
 Interface
