@@ -2980,5 +2980,7 @@
 "Сървърът върна грешка (": "The server returned an error (",
 "). Опитай пак; подробностите са в лога му": "). Try again; the details are in its log",
 "Мин. t-статистика": "Min. t-statistic",
-"Начин на изход": "Exit rule"
+"Начин на изход": "Exit rule",
+"Нов продукт": "New product",
+"Как се казва продуктът, който продаваш": "What is the product you sell called"
 }

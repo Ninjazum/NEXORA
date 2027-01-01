@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
+
+Interface
 
 - New interface. Each of the seven areas is a numbered, coloured line and its pages are the stops. The home screen maps Trading, Store, Orders and Advertising and shows where the current Autopilot policy lets a line run, stops it for approval or cuts it.
 - Light and dark themes, following the system by default. Navigation drawer on phones.
@@ -10,15 +12,15 @@
 - Every field has a name for screen readers, and clicking a caption focuses its field. Clear messages when the server is not running or the 3D module is missing.
 - Web research is reachable again at `#/deep-research`. It shared the `#/research` address with product research.
 
-## 1.2.1
-
+- SaaS Manager: switch between products and add a new one. Before, only the first product was shown.
+- The website, demo page, API playground, screenshots and both videos use the new design and sample data.
 - Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.
 
 Trading
 
 - Real costs: backtests, the Strategy Lab, Discovery and the paper account charge commission, spread, slippage and overnight financing per market instead of a flat 0.05R. The defaults are assumptions; set your broker's own with `PUT /api/lab/costs/:symbol`.
 - Strategy Lab: up to 12,000 candles instead of 3,000–5,000; parameter sets are ranked with their neighbours, so one lucky result does not win; exits can let a profit run behind a trailing stop; the walk-forward trades must show a t-statistic of at least 1.5. Strategies validated earlier keep their status; validate them again to apply the new bar.
-- On data the design never used, strategies accepted by the new Lab averaged +0.08R per trade after costs, against −0.10R for the 1.2.1 gate. The gain over 1.2.1 is statistically clear; a profit as such is not (95 % interval 0.00 to +0.16R). Method, weak spots and numbers: [docs/TRADING-BENCHMARK.md](docs/TRADING-BENCHMARK.md).
+- On data the design never used, strategies accepted by the new Lab averaged +0.08R per trade after costs, against −0.10R for the previous gate. The gain over the previous gate is statistically clear; a profit as such is not (95 % interval 0.00 to +0.16R). Method, weak spots and numbers: [docs/TRADING-BENCHMARK.md](docs/TRADING-BENCHMARK.md).
 - Paper trading: stops and targets are now checked every minute against closed candles. Before, without MT5 connected, they were only checked when a new signal arrived. A price past the stop fills there, not at the stop.
 - Runner: indicators get enough candles to match the backtest; a strategy runs only on the timeframe it was validated on; one market without data no longer blocks the trailing stops of the others.
 - Health Monitor: the allowed losing streak follows the strategy's validated win rate; a strategy you resume after an automatic pause is judged from that moment; long histories are no longer cut to 300 trades.

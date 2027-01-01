@@ -58,6 +58,11 @@ export function englishMessage(text) {
   }
   return text;
 }
+// Several messages joined in one line: "Client owes 29 € — 4 days past due"
+function englishList(text) {
+  const en=englishMessage(text);
+  return en===text&&typeof text==="string"?text.split(/( — | · )/).map(englishMessage).join(""):en;
+}
 // Names the server gives to its own things (schedules, stages, depths, sources) and its errors. Only these fields, never free text.
 const NAMES=new Set(["label","source"]), TEXTS=new Set(["error","why","cpp","python","install","headline"]);
 const englishName=s=>Object.hasOwn(messages,s)?messages[s]:s.startsWith("график · ")?englishMessage(s):s;
@@ -72,7 +77,8 @@ function englishReplies(req,res,next) {
   if(req.headers["x-nexora-lang"]!=="en")return next();
   const json=res.json.bind(res);
   res.json=body=>{
-    if(Array.isArray(body?.attention))body={...body,attention:body.attention.map(a=>({...a,area:englishMessage(a.area),text:englishMessage(a.text)}))};
+    if(Array.isArray(body?.attention))body={...body,attention:body.attention.map(a=>({...a,area:englishMessage(a.area),text:englishList(a.text)}))};
+    if(Array.isArray(body?.actions))body={...body,actions:body.actions.map(a=>a?.title&&a.why?{...a,title:englishMessage(a.title),why:englishList(a.why)}:a)};
     return json(englishNames(body));
   };
   next();

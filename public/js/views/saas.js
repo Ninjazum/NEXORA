@@ -45,11 +45,12 @@ export const saas = {
     this.stripePanel(el).catch((err) => ($("#st-body", el).innerHTML = `<p class="neg">${esc(err.message)}</p>`));
     const d = await api("/saas");
     this.d = d;
-    const p = d.products[0];
+    const p = d.products.find((x) => x.id === this.productId) || d.products[0];
     if (!p) return ($("#ss-body", el).innerHTML = `<p class="note">Няма продукт.</p>`);
     this.p = p;
     const m = p.metrics;
     $("#ss-body", el).innerHTML = `
+      <div class="row-flex" style="flex-wrap:wrap;margin-bottom:14px">${d.products.map((x) => `<button class="chip ${x.id === p.id ? "on" : ""}" aria-pressed="${x.id === p.id}" data-product="${x.id}">${esc(x.name)}</button>`).join("")}<button class="chip" data-act="product">+ Нов продукт</button></div>
       <div class="kpis">
         <div class="kpi"><span>MRR</span><b>${eur(m.mrrEur)}</b><small>ARR ${eur(m.arrEur)}${m.mrrChange ? ` · ${m.mrrChange.eur >= 0 ? "+" : ""}${eur(m.mrrChange.eur)} от ${esc(m.mrrChange.sinceDay)}` : ""}</small></div>
         <div class="kpi"><span>Активни клиенти</span><b>${m.activeCustomers}</b><small>${m.trialing} пробни · ${m.pastDue} просрочени</small></div>
@@ -93,6 +94,11 @@ export const saas = {
       await withBusy(sp, () => api(`/saas/plans/${sp.dataset.stripePlan}/stripe`, { method: "POST" }));
       return this.stripePanel(el);
     }
+    const pr = e.target.closest("[data-product]");
+    if (pr) {
+      this.productId = pr.dataset.product;
+      return this.refresh(el);
+    }
     const pl = e.target.closest("[data-plan]");
     if (pl) {
       await withBusy(pl, () => api(`/saas/plans/${pl.dataset.plan}`, { method: "PATCH", body: { active: pl.dataset.on === "1" } }));
@@ -104,7 +110,11 @@ export const saas = {
     const s = sid && this.p.subscriptions.find((x) => x.id === sid);
     await withBusy(b, async () => {
       const v = (q) => $(q, el).value.trim();
-      if (b.dataset.act === "plan") {
+      if (b.dataset.act === "product") {
+        const name = prompt("Как се казва продуктът, който продаваш?", "");
+        if (!name?.trim()) return;
+        this.productId = (await api("/saas/products", { method: "POST", body: { name: name.trim() } })).id;
+      } else if (b.dataset.act === "plan") {
         await api(`/saas/products/${this.p.id}/plans`, { method: "POST", body: { name: v("#pl-name"), priceEur: Number(v("#pl-price")), interval: v("#pl-int"), limits: { inquiriesPerMonth: v("#pl-inq") === "" ? null : Number(v("#pl-inq")), users: v("#pl-users") === "" ? null : Number(v("#pl-users")) } } });
         toast("Планът е създаден.", "ok");
       } else if (b.dataset.act === "sub") {

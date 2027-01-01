@@ -6,7 +6,7 @@ import { positionSize, SYMBOLS } from "../packages/risk-engine/index.js";
 import { validateDefinition } from "../packages/automations/index.js";
 import { sampleCandles, parseCsv } from "./market-data.mjs";
 
-const server = new McpServer({ name: "nexora", version: "1.2.1" });
+const server = new McpServer({ name: "nexora", version: "1.3.0" });
 function register(name, description, inputSchema, run) {
   server.registerTool(name, {
     description, inputSchema,
