@@ -19,6 +19,7 @@ import { listBackups } from "./core/backup.js";
 import { aiEnabled } from "./config.js";
 import { openAlerts } from "./trading/watch.js";
 import { lastValidation } from "./validation.js";
+import { businessSignals } from "./business/hub.js";
 import { saasActions } from "./saas/manager.js";
 import { openDecisions } from "./core/decisions.js";
 import { getFx, refreshFx, fxSettings, setFxSettings, BASE } from "./core/money.js";
@@ -62,6 +63,8 @@ export function homeData() {
 
   // subscriptions
   for (const a of saasActions().filter((x) => x.level !== "info").slice(0, 3)) add(a.level, "SaaS", `${a.title} — ${a.why}`, "#/saas");
+
+  for (const s of businessSignals().slice(0, 3)) add(s.level, "Бизнес", s.text, "#/business");
 
   // ads
   const g = lastGuard();
