@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Windows, macOS and Linux
+
+- `start.sh` and `stop.sh` for macOS and Linux, `start.command` to double-click on a Mac. The first run installs the dependencies and creates `.env`, as `start.bat` does.
+- Every change is tested on Windows, macOS (Apple Silicon and Intel) and Linux (x64 and ARM), including a real first start and stop.
+- Plugins did not load on Node.js 24, or when NEXORA or its data was in a folder behind a link. Fixed on every system.
+- macOS: the memory gauge no longer counts reclaimable memory as used, Apple Silicon is recognised when recommending a local model, and a missing Python no longer opens Apple's developer tools window.
+- MT5 Bridge page finds the official MetaTrader 5 package for macOS and Linux and copies the bridge there. Compiling stays manual. Not tested with a real terminal on those systems.
+
 ## 1.3.0
 
 Interface
@@ -16,14 +26,6 @@ Interface
 - The README opens with a short animated tour, in English and in Bulgarian.
 - The website, demo page, API playground, screenshots and both videos use the new design and sample data.
 - Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.
-
-Windows, macOS and Linux
-
-- `start.sh` and `stop.sh` for macOS and Linux, `start.command` to double-click on a Mac. The first run installs the dependencies and creates `.env`, as `start.bat` does.
-- Every change is tested on Windows, macOS (Apple Silicon and Intel) and Linux (x64 and ARM), including a real first start and stop.
-- Plugins did not load on Node.js 24, or when NEXORA or its data was in a folder behind a link. Fixed on every system.
-- macOS: the memory gauge no longer counts reclaimable memory as used, Apple Silicon is recognised when recommending a local model, and a missing Python no longer opens Apple's developer tools window.
-- MT5 Bridge page finds the official MetaTrader 5 package for macOS and Linux and copies the bridge there. Compiling stays manual. Not tested with a real terminal on those systems.
 
 Trading
 
