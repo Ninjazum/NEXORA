@@ -4,6 +4,7 @@ import http from "node:http";
 import express from "express";
 import { WebSocketServer } from "ws";
 import { config, PUBLIC_DIR, aiEnabled } from "./config.js";
+import { installLocale } from "./core/ui-locale.js";
 import { indexHtml } from "./core/page.js";
 import { bus, log, recentActivity } from "./bus.js";
 import { systemStats } from "./system.js";
@@ -29,7 +30,7 @@ app.use(hostGuard);
 app.use(authMiddleware); // every /api route needs a session, except the self-authenticating ones (webhook, MT5 EA)
 // the page itself: in strict-offline the web fonts from Google are left out (system fonts instead) and the page is
 // told it is offline, so the browser loads nothing from the internet either
-app.get(["/", "/index.html"], (_req, res) => res.type("html").send(indexHtml()));
+installLocale(app, indexHtml);
 app.use(express.static(PUBLIC_DIR));
 
 function snapshot() {

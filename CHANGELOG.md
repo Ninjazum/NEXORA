@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- English dashboard and LeadPilot interface with a persistent Bulgarian option. Logs and some runtime messages can retain their original language.
+- Local stdio MCP server for CSV analysis, backtesting, simulated sizing, workflow checks and Markdown summaries.
+- Five TypeScript declaration sets in the 0.2.0 package archives, plus Node examples and an interactive browser playground.
+- Container publishing workflow, public roadmap and community discussions.
+
 ## 1.0.0
 
 First public release of the NEXORA workspace.

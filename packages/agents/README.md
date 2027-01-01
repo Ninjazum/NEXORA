@@ -2,11 +2,13 @@
 
 Parse agent configuration with Zod. Use safeParse to collect validation errors. The host application supplies model execution, scheduling and tool authorization.
 
-## Install from GitHub
+## Install
 
 ~~~sh
-npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-agents-0.1.0.tgz
+npm install @xaozz/nexora-agents
 ~~~
+
+For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-agents-0.2.0.tgz). The registry may still serve 0.1.0.
 
 ## Example
 

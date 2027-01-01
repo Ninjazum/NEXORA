@@ -2,11 +2,13 @@
 
 Returns an ordered list of provider names. Supply configured callbacks and a budgetLeft callback for paid routing. Set geminiTier explicitly to free or paid for Gemini. HTTP clients, API keys and actual requests remain in the host.
 
-## Install from GitHub
+## Install
 
 ~~~sh
-npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-ai-gateway-0.1.0.tgz
+npm install @xaozz/nexora-ai-gateway
 ~~~
+
+For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-ai-gateway-0.2.0.tgz). The registry may still serve 0.1.0.
 
 ## Example
 

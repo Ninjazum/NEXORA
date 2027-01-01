@@ -1,12 +1,16 @@
 {
   "name": "@xaozz/nexora-risk-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Estimate position size using contract specifications and conversion rates.",
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.js"
+  },
   "files": [
     "index.js",
-    "symbols.js"
+    "symbols.js",
+    "index.d.ts"
   ],
   "license": "MIT",
   "engines": {
@@ -30,5 +34,6 @@
     "risk-engine",
     "javascript",
     "nodejs"
-  ]
+  ],
+  "types": "./index.d.ts"
 }

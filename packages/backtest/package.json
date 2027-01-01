@@ -1,12 +1,16 @@
 {
   "name": "@xaozz/nexora-backtest",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Replay trading rules against OHLCV candles with multi-timeframe filters.",
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.js"
+  },
   "files": [
     "index.js",
-    "indicators.js"
+    "indicators.js",
+    "index.d.ts"
   ],
   "license": "MIT",
   "engines": {
@@ -32,5 +36,6 @@
     "backtest",
     "javascript",
     "nodejs"
-  ]
+  ],
+  "types": "./index.d.ts"
 }

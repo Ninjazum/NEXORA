@@ -20,7 +20,7 @@ async function start() {
   try {
     s = await fetch("/api/auth/status").then((r) => r.json());
   } catch {
-    overlay(`<div class="auth-card">${LOGO}<h1>NEXORA</h1><p class="note">Сървърът не отговаря. Стартирай <code>start.bat</code>.</p></div>`);
+    overlay(`<div class="auth-card">${LOGO}<h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button><p class="note">Сървърът не отговаря. Стартирай <code>start.bat</code>.</p></div>`);
     return;
   }
   if (s.authed) return import("./app.js");
@@ -32,7 +32,7 @@ async function start() {
     const el = overlay(`
       <form class="auth-card" id="auth-form" autocomplete="on">
         ${LOGO}
-        <h1>NEXORA</h1>
+        <h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button>
         <div class="auth-sub">${setup ? "ПЪРВО СТАРТИРАНЕ" : "КОМАНДЕН ЦЕНТЪР"}${s.remote ? " · ОТДАЛЕЧЕН ДОСТЪП" : ""}</div>
         ${step === "password" ? `
           ${setup && s.needSetupToken ? `<input id="auth-token" placeholder="setup токен (от лога на сървъра)" autocomplete="off" spellcheck="false" />` : ""}

@@ -2,11 +2,13 @@
 
 For simulation only. Pass finite positive prices, a positive risk amount and optional rates keyed by currency pair. Verify contract sizes and lot increments separately. No orders are sent.
 
-## Install from GitHub
+## Install
 
 ~~~sh
-npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-risk-engine-0.1.0.tgz
+npm install @xaozz/nexora-risk-engine
 ~~~
+
+For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-risk-engine-0.2.0.tgz). The registry may still serve 0.1.0.
 
 ## Example
 

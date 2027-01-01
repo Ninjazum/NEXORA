@@ -1,5 +1,6 @@
 # NEXORA — production image (Linux VPS). Data, backups and the master key live in volumes, never in the image.
 FROM node:22-bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/Ninjazum/NEXORA" org.opencontainers.image.licenses="MIT"
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
@@ -10,7 +11,7 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY packages ./packages
 COPY server ./server
 COPY public ./public

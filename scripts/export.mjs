@@ -7,8 +7,8 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const INCLUDE_DIRS = ["packages", ".github", "server", "public", "scripts", "mt5", "tests", "docs", "deploy", "plugins"];
-const INCLUDE_FILES = ["CHANGELOG.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".gitattributes", "README.bg.md", "package.json", "package-lock.json", "README.md", "Dockerfile", "docker-compose.yml", ".dockerignore", ".gitignore", ".env.example", ".env.production.example", "start.bat", "stop.bat"];
+const INCLUDE_DIRS = ["examples", "packages", ".github", "server", "public", "scripts", "mt5", "tests", "docs", "deploy", "plugins"];
+const INCLUDE_FILES = ["tsconfig.json", "ROADMAP.md", "CHANGELOG.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", ".gitattributes", "README.bg.md", "package.json", "package-lock.json", "README.md", "Dockerfile", "docker-compose.yml", ".dockerignore", ".gitignore", ".env.example", ".env.production.example", "start.bat", "stop.bat"];
 const NEVER = [/(^|[\\/])\.env(?!\.(production\.)?example$)/, /(^|[\\/])node_modules([\\/]|$)/, /(^|[\\/])(data|backups|volumes)([\\/]|$)/, /\.key$/i, /\.log$/i, /(^|[\\/])\.git([\\/]|$)/, /\.zip$/i, /master\.key/i];
 // Patterns of real credentials (test fixtures use obviously fake values that are allowed below)
 const SECRET = [

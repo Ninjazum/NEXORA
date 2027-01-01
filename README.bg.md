@@ -1,3 +1,5 @@
+> Версия 1.1.0 · Използвай EN/BG за български интерфейс. [Интерактивен API](https://ninjazum.github.io/NEXORA/api.html) · [MCP](docs/MCP.md)
+
 > Публично издание · [English](README.md) · [Демо](docs/demo.html). Външните пакети за HOLO, финансовите рубрики и Python PDF генераторите се добавят отделно. Описанията по-долу включват и тези опции.
 
 # NEXORA · Intelligence. Automated.

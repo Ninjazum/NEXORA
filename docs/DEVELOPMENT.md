@@ -40,3 +40,19 @@ The synthetic files in `tests/fixtures.js` exercise import, change detection, se
 Run `npm pack --dry-run --ignore-scripts` inside each package folder. Check the file list and install a local tarball into an empty project before releasing. Verify scope ownership, registry availability, license rights and version numbers before any publication. This repository does not publish to npm automatically.
 
 See [deployment notes in Bulgarian](DEPLOY.md) for additional hosting configuration. Start with a local instance and review production settings independently.
+
+## Container
+
+The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.1.0. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
+
+~~~sh
+docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.1.0
+~~~
+
+Keep the three volumes across upgrades. Back up the master key separately from data. Never reuse live data for a demo.
+
+## Localization
+
+The default dashboard and portal load English modules from /en/. The original static files remain available in Bulgarian. The server translates literal tokens with a local catalog. Known dynamic status labels are localized in the rendered view. To fix a phrase, edit server/core/ui-en.json or public/en-labels.json and verify both languages. Original records keep their stored language.
+
+The initial catalog used the Bulgarian to English Argos 1.9 model based on OPUS-MT by Jörg Tiedemann and Santhosh Thottingal (2020). The model is not bundled. The playground includes Zod under its MIT license with the notice embedded in the bundle.

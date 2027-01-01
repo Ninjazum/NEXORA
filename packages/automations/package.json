@@ -1,11 +1,15 @@
 {
   "name": "@xaozz/nexora-automations",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Validate workflow graphs, typed steps and approval paths.",
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.js"
+  },
   "files": [
-    "index.js"
+    "index.js",
+    "index.d.ts"
   ],
   "license": "MIT",
   "engines": {
@@ -31,5 +35,6 @@
     "automations",
     "javascript",
     "nodejs"
-  ]
+  ],
+  "types": "./index.d.ts"
 }

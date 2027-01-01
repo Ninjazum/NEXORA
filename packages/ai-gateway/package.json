@@ -1,11 +1,15 @@
 {
   "name": "@xaozz/nexora-ai-gateway",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Order AI providers by privacy, budget and availability.",
   "type": "module",
-  "exports": "./index.js",
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.js"
+  },
   "files": [
-    "index.js"
+    "index.js",
+    "index.d.ts"
   ],
   "license": "MIT",
   "engines": {
@@ -29,5 +33,6 @@
     "ai-gateway",
     "javascript",
     "nodejs"
-  ]
+  ],
+  "types": "./index.d.ts"
 }

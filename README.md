@@ -2,6 +2,8 @@
 
 # NEXORA
 
+[Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
+
 [Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [Project website](https://ninjazum.github.io/NEXORA/) · [Releases](https://github.com/Ninjazum/NEXORA/releases) · [Starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
 A self-hosted Node.js workspace for replaying trading strategies, managing stores and running AI-assisted workflows. Keep the application on your machine or use the five libraries independently.
@@ -24,7 +26,7 @@ Use Node.js 22.13+ and npm. From the repository root, install the locked depende
 npm run setup
 ```
 
-Start the server with `npm start` and visit [127.0.0.1:7777](http://127.0.0.1:7777). Set an owner password on first use. Windows users can also run `start.bat`. Use a free port if another instance is running. The app defaults to Bulgarian and parts of the interface and documentation are Bulgarian only.
+Start the server with `npm start` and visit [127.0.0.1:7777](http://127.0.0.1:7777). Set an owner password on first use. Windows users can also run `start.bat`. Use a free port if another instance is running. English is the default. Use EN/BG at login or in the top bar to switch languages. Some generated messages, logs and historical documentation remain in Bulgarian. English UI strings include machine-assisted translations.
 
 No API keys are needed to open the dashboard. For integrations, copy [.env.example](.env.example) to `.env` and configure only the services you intend to use. The full server can use credentials from your shell and reach external services. Use the HTML demo for a fully isolated preview.
 
@@ -41,10 +43,17 @@ The optional HOLO viewer, external financial skill packs and their Python PDF ge
 
 ## Libraries
 
-Each package has an ES module entry point, a local installation example and an MIT license. Install a package directly from the [GitHub release](https://github.com/Ninjazum/NEXORA/releases/tag/v1.0.0). Each package README includes the exact command and an example. The package names in imports are the names inside the archives.
+Run examples in the [browser playground](https://ninjazum.github.io/NEXORA/api.html) or use the registry commands below in your own project. Choose individual packages as needed.
 
 ~~~sh
-npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-backtest-0.1.0.tgz
+npm install @xaozz/nexora-backtest @xaozz/nexora-risk-engine
+npm install @xaozz/nexora-ai-gateway @xaozz/nexora-agents @xaozz/nexora-automations
+~~~
+
+For TypeScript, use the 0.2.0 archives from [v1.1.0](https://github.com/Ninjazum/NEXORA/releases/tag/v1.1.0). The earlier npm versions do not include declarations. Each package README links its archive.
+
+~~~sh
+npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-backtest-0.2.0.tgz
 ~~~
 
 | Package | Scope |
@@ -54,6 +63,12 @@ npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-b
 | [@xaozz/nexora-ai-gateway](packages/ai-gateway) | Provider selection based on privacy, availability and budget |
 | [@xaozz/nexora-agents](packages/agents) | Agent configuration, schedules, model preferences and limits |
 | [@xaozz/nexora-automations](packages/automations) | Workflow schema and validation of graph and approval paths |
+
+## Developer tools
+
+Run `npm run examples` to exercise the five APIs, `npm run typecheck` to check [the TypeScript example](examples/typed.ts), and `npm run docs:build` to rebuild the browser playground. See [the MCP setup guide](docs/MCP.md) for a local, read-only connection to Claude or another stdio client.
+
+Build a local container with `docker build -t nexora:1.1.0 .` and run `docker run --name nexora-local -p 127.0.0.1:7777:7777 nexora:1.1.0`. See [container data and update notes](docs/DEVELOPMENT.md#container) before changing versions.
 
 ## Verification
 
