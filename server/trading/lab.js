@@ -3,7 +3,7 @@
 // in-sample part; the verdict comes from data the optimiser never saw.
 import { kvGet, kvSet } from "../core/db.js";
 import { log } from "../bus.js";
-import { backtestCandles, StrategySchema, getStrategy, saveStrategy, patchStrategy, getDataset } from "./backtest.js";
+import { backtestCandles, StrategySchema, getStrategy, saveStrategy, patchStrategy, getDataset, datasetTf } from "./backtest.js";
 import { getCandles } from "./market-data.js";
 
 export const DEFAULT_CRITERIA = {
@@ -62,11 +62,13 @@ export function objective(stats, minTrades = 15) {
 
 export function optimize(candles, base, { from, to, tf }) {
   const rows = [];
+  // cut the data here: a trade opened just before `to` must not be scored with prices after it
+  const seen = candles.slice(0, to + 1);
   for (const slAtr of GRID.slAtr)
     for (const tpRR of GRID.tpRR)
       for (const scale of GRID.scale) {
         const s = variant(base, { slAtr, tpRR, scale });
-        const r = backtestCandles(candles, s, { from, to, tf });
+        const r = backtestCandles(seen, s, { from, to, tf });
         rows.push({ params: { slAtr, tpRR, scale }, stats: r.stats, score: objective(r.stats) });
       }
   rows.sort((a, b) => b.score - a.score);
@@ -141,7 +143,7 @@ async function loadCandles(src) {
   if (Array.isArray(src.candles)) return { candles: src.candles, tf: src.tf, label: src.label || `${src.symbol} ${src.tf} · изследователска част`, synthetic: Boolean(src.synthetic) };
   if (src.datasetId) {
     const d = getDataset(src.datasetId);
-    return { candles: d.candles, tf: ["15m", "30m", "1h", "4h", "1d", "1w", "5m", "1m"].includes(d.meta.interval) ? d.meta.interval : null, label: d.meta.name, synthetic: d.meta.source === "synthetic" };
+    return { candles: d.candles, tf: datasetTf(d), label: d.meta.name, synthetic: d.meta.source === "synthetic" };
   }
   const { candles, source } = await getCandles(src.symbol, src.tf, Math.min(5000, src.bars || 3000), { purpose: "research" });
   return { candles, tf: src.tf, label: `${src.symbol} ${src.tf} · ${source}`, synthetic: false };
@@ -166,7 +168,7 @@ export async function validateStrategy(strategyId, src) {
     return report;
   }
   const chosen = variant(base, opt.best.params);
-  const inSample = backtestCandles(candles, chosen, { from: warm, to: split, tf }).stats;
+  const inSample = backtestCandles(candles.slice(0, split + 1), chosen, { from: warm, to: split, tf }).stats;
   const oosRun = backtestCandles(candles, chosen, { from: split, to: n - 1, tf });
   const wf = walkForward(candles, base, { tf, warmup: warm });
   const mcTrades = [...oosRun.trades, ...wf.trades].map((t) => t.r);

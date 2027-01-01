@@ -207,6 +207,8 @@ function createApproval(actionId, def, payload, { requestedBy, idemKey, reason, 
   const p = getPolicy();
   const ttl = def.ttlMs ?? p.limits.approvals.defaultTtlHours * 3600_000;
   const id = uid(10);
+  // Nobody answered in time: the same action may be proposed again. (A rejected one stays rejected.)
+  if (idemKey) db.prepare("UPDATE approvals SET status = 'expired', decided_at = COALESCE(decided_at, ?), idem_key = idem_key || '#' || id WHERE idem_key = ? AND (status = 'expired' OR (status = 'pending' AND expires_at < ?))").run(Date.now(), `appr:${idemKey}`, Date.now());
   const r = db
     .prepare("INSERT OR IGNORE INTO approvals (id, action, engine, title, details, payload, status, requested_by, idem_key, amount, currency, created_at, expires_at) VALUES (?,?,?,?,?,?, 'pending', ?,?,?,?,?,?)")
     .run(id, actionId, def.engine, def.title(payload), JSON.stringify({ reason, ...(prep?.details || {}) }), JSON.stringify(payload), requestedBy, idemKey ? `appr:${idemKey}` : null, prep?.amount ?? null, prep?.currency ?? null, Date.now(), Date.now() + ttl);

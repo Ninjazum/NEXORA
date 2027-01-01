@@ -108,7 +108,7 @@ export function observeQuote(symbol, bid, ask, now = Date.now()) {
 }
 
 /** Is the broker's quote good enough to open a position at `price`? */
-export function quoteCheck(symbol, price, { staleSec = 120, maxSpreadX = 3, maxDeviationPct = 1 } = {}, now = Date.now()) {
+export function quoteCheck(symbol, price, { quoteStaleSec = 120, staleSec = quoteStaleSec, maxSpreadX = 3, maxDeviationPct = 1 } = {}, now = Date.now()) {
   const q = quotes.get(symbol);
   if (!q) return { ok: false, detail: "няма котировка от брокера" };
   if (q.ask < q.bid) return { ok: false, detail: `обърната котировка (bid ${q.bid} > ask ${q.ask})` };

@@ -4,7 +4,7 @@ import { jsonFile } from "../jsonfile.js";
 import { bus, log } from "../bus.js";
 import { SYMBOLS, normalizeSymbol, valuePerPoint } from "./symbols.js";
 import { getRiskConfig, evaluateSignal, riskLimits, propStatus, rollTradingDay, tradingDayKey } from "./risk.js";
-import { mt5Snapshot, mt5Status, mt5Sizer, mt5Knows, queueOrder, queueClose, queueCloseAll, resetMt5Tracking } from "./mt5.js";
+import { mt5Snapshot, mt5Status, mt5Sizer, mt5Knows, mt5InFlight, queueOrder, queueClose, queueCloseTicket, queueCloseAll, resetMt5Tracking } from "./mt5.js";
 import { newsBlackout } from "./calendar.js";
 import { quoteCheck } from "./data-quality.js";
 
@@ -239,7 +239,7 @@ const ACTIONS = { buy: "buy", long: "buy", sell: "sell", short: "sell", close: "
  * Returns the signal record with its status and every risk check.
  */
 export async function handleSignal(raw, source = "webhook", { preApproved = false } = {}) {
-  const a = acct();
+  let a = acct();
   rollDay(a);
   const parsed = SignalSchema.safeParse(raw);
   if (!parsed.success) throw new Error("Невалиден сигнал: " + parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
@@ -276,7 +276,7 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
   a.signals.push(record);
   if (a.signals.length > 500) a.signals.shift();
 
-  const cfg = getRiskConfig();
+  let cfg = getRiskConfig();
 
   if ((action === "close" || action === "close_all") && cfg.mode === "mt5demo") {
     // Closing is allowed even when trading is halted — it only reduces risk.
@@ -285,9 +285,13 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
       record.status = "rejected";
       record.note = `MT5: ${st.blocked}`;
     } else {
-      action === "close_all" ? queueCloseAll(record.id) : queueClose({ signalId: record.id, symbol });
-      record.status = "queued";
-      record.note = `изпратено към MT5 (${action})`;
+      // a strategy closes its own positions only, as on the paper account ("NEXORA" = ours, strategy no longer known)
+      const own = action === "close" && s.strategy ? mt5Snapshot().positions.filter((p) => p.symbol === symbol && p.source === "nexora" && [s.strategy, "NEXORA"].includes(p.strategy)) : null;
+      if (own) for (const p of own) queueCloseTicket(p.ticket, record.id);
+      else if (action === "close_all") queueCloseAll(record.id);
+      else queueClose({ signalId: record.id, symbol });
+      record.status = own && !own.length ? "ignored" : "queued";
+      record.note = own && !own.length ? "няма отворени позиции на тази стратегия" : `изпратено към MT5 (${action})`;
     }
     store.save();
     emit();
@@ -304,14 +308,10 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
     return record;
   }
 
-  const snap = accountSnapshot();
-  const strategies = strategyProvider();
-  const context = { ...snap, knownStrategies: strategies.known };
-
   // Optional AI second opinion. It can only veto — it can never enlarge a position or skip a risk check.
   if (cfg.aiReview && reviewer) {
     try {
-      record.review = await reviewer({ ...s, symbol, side: action, price }, context);
+      record.review = await reviewer({ ...s, symbol, side: action, price }, { ...accountSnapshot(), knownStrategies: strategyProvider().known });
     } catch (err) {
       record.review = { verdict: "approve", confidence: 0, reasoning: `AI прегледът не успя (${err.message}); продължавам само с риск проверките.` };
     }
@@ -325,34 +325,44 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
     }
   }
 
-  const mt5Mode = cfg.mode === "mt5demo";
-  const bridge = mt5Mode ? mt5Status() : null;
-  const extraChecks = [];
-  if (mt5Mode) extraChecks.push({ name: "MT5 мост", ok: bridge.ready, detail: bridge.ready ? `демо #${bridge.account.login} · ${bridge.account.server}` : bridge.blocked });
-  if (mt5Mode && bridge.connected) {
-    const q = quoteCheck(symbol, price, cfg.dataGuard);
-    extraChecks.push({ name: "Котировка", ok: q.ok, detail: q.detail });
-  }
-  if (source !== "manual" && cfg.newsBlackoutMin > 0) {
-    const ev = newsBlackout(symbol, cfg.newsBlackoutMin);
-    extraChecks.push({ name: "Новини", ok: !ev, detail: ev ? `${ev.currency} ${ev.title} в ${new Date(ev.time).toTimeString().slice(0, 5)} (±${cfg.newsBlackoutMin} мин.)` : `няма важни новини ±${cfg.newsBlackoutMin} мин.` });
-  }
-  const verdict = evaluateSignal({ ...s, symbol, side: action, price }, snap, {
-    knownStrategies: strategies.known,
-    enabledStrategies: strategies.enabled,
-    ...(mt5Mode
-      ? {
-          sizer: mt5Sizer,
-          symbolKnown: mt5Knows,
-        }
-      : {}),
-    extraChecks,
-    riskScale: source === "strategy" && riskScaler && s.strategy ? riskScaler(s.strategy) : null,
-  });
-  record.checks = verdict.checks;
-  record.lots = verdict.lots;
-
-  if (!verdict.approved) {
+  // Everything below reads the CURRENT account and settings: another signal may have opened a position, or you may have
+  // stopped trading, while the AI review was running.
+  const assess = () => {
+    a = acct(); // the paper account may have been reset meanwhile
+    cfg = getRiskConfig();
+    const snap = accountSnapshot();
+    const strategies = strategyProvider();
+    const mt5Mode = cfg.mode === "mt5demo";
+    if (mt5Mode) {
+      const onTheWay = mt5InFlight();
+      snap.positions = [...snap.positions, ...onTheWay];
+      snap.openRisk += onTheWay.reduce((sum, p) => sum + p.risk, 0);
+    }
+    const bridge = mt5Mode ? mt5Status() : null;
+    const extraChecks = [];
+    if (mt5Mode) extraChecks.push({ name: "MT5 мост", ok: bridge.ready, detail: bridge.ready ? `демо #${bridge.account.login} · ${bridge.account.server}` : bridge.blocked });
+    if (mt5Mode && bridge.connected) {
+      const q = quoteCheck(symbol, price, cfg.dataGuard);
+      extraChecks.push({ name: "Котировка", ok: q.ok, detail: q.detail });
+    }
+    if (source !== "manual" && cfg.newsBlackoutMin > 0) {
+      const ev = newsBlackout(symbol, cfg.newsBlackoutMin);
+      extraChecks.push({ name: "Новини", ok: !ev, detail: ev ? `${ev.currency} ${ev.title} в ${new Date(ev.time).toTimeString().slice(0, 5)} (±${cfg.newsBlackoutMin} мин.)` : `няма важни новини ±${cfg.newsBlackoutMin} мин.` });
+    }
+    return evaluateSignal({ ...s, symbol, side: action, price }, snap, {
+      knownStrategies: strategies.known,
+      enabledStrategies: strategies.enabled,
+      ...(mt5Mode
+        ? {
+            sizer: mt5Sizer,
+            symbolKnown: mt5Knows,
+          }
+        : {}),
+      extraChecks,
+      riskScale: source === "strategy" && riskScaler && s.strategy ? riskScaler(s.strategy) : null,
+    });
+  };
+  const reject = (verdict) => {
     record.status = "rejected";
     const failed = verdict.checks.filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`);
     record.note = failed.join(" · ");
@@ -361,11 +371,22 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
     bus.emit("trading.event", { kind: "reject", title: `Отхвърлен сигнал · ${action.toUpperCase()} ${symbol}`, text: failed.join("\n") });
     emit();
     return record;
-  }
+  };
+  let verdict = assess();
+  record.checks = verdict.checks;
+  record.lots = verdict.lots;
+  if (!verdict.approved) return reject(verdict);
 
   // Autopilot: the trading engine's mode decides whether a risk-approved signal executes, waits for you, or is only an alert.
   let gate = "execute";
   if (!preApproved && tradingGate) gate = await tradingGate({ ...s, symbol, action, price }, source).catch(() => "alert");
+  if (gate === "execute") {
+    // the last word, with no waiting between this check and the order
+    verdict = assess();
+    record.checks = verdict.checks;
+    record.lots = verdict.lots;
+    if (!verdict.approved) return reject(verdict);
+  }
   if (gate === "approval") {
     record.status = "awaiting";
     record.note = `чака одобрение в Autopilot · ${verdict.lots} лота`;
@@ -384,7 +405,7 @@ export async function handleSignal(raw, source = "webhook", { preApproved = fals
     return record;
   }
 
-  if (mt5Mode) {
+  if (cfg.mode === "mt5demo") {
     const risk = mt5Sizer(symbol, price, s.sl, verdict.riskAmount).risk ?? verdict.riskAmount;
     queueOrder({ signalId: record.id, symbol, side: action, lots: verdict.lots, price, sl: s.sl, tp: s.tp, strategy: s.strategy ?? null, timeframe: s.timeframe ?? null, source, risk });
     record.status = "queued";
@@ -489,6 +510,8 @@ export function resetPropTracking() {
 
 export function resetPaperAccount() {
   const cfg = getRiskConfig();
+  const old = store.get();
+  const mt5 = (list) => (list || []).filter((x) => x.venue === "mt5"); // the MT5 demo journal is a different account
   store.set({
     balance: cfg.startingBalance,
     dayKey: dayKey(),
@@ -497,10 +520,10 @@ export function resetPaperAccount() {
     highEod: cfg.startingBalance,
     dayHistory: [],
     positions: [],
-    trades: [],
-    signals: [],
-    prices: store.get().prices,
-    equityHistory: [{ t: Date.now(), equity: cfg.startingBalance }],
+    trades: mt5(old.trades),
+    signals: (old.signals || []).filter((x) => x.status === "queued"), // still waiting for an answer from MT5
+    prices: old.prices,
+    equityHistory: [...mt5(old.equityHistory), { t: Date.now(), equity: cfg.startingBalance }],
   });
   log("info", "trading", `Paper акаунтът е нулиран на ${cfg.startingBalance} ${cfg.accountCurrency}.`);
   emit();
@@ -537,7 +560,7 @@ bus.on("mt5.result", ({ command, ok, message, fill }) => {
   emit();
 });
 
-bus.on("mt5.deal", ({ deal, meta }) => {
+bus.on("mt5.deal", ({ deal, meta, closedAt }) => {
   const a = acct();
   const pnl = +(deal.profit + deal.commission + deal.swap).toFixed(2);
   const trade = {
@@ -557,7 +580,7 @@ bus.on("mt5.deal", ({ deal, meta }) => {
     timeframe: meta?.timeframe ?? null,
     source: meta?.source ?? "mt5",
     openedAt: meta?.openedAt ?? null,
-    closedAt: deal.time * 1000,
+    closedAt,
     reason: DEAL_REASON[deal.reason] ?? `причина ${deal.reason}`,
     notes: "",
     tags: [],

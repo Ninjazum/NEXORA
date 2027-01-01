@@ -71,11 +71,12 @@ export function makeRuleChecker(series) {
     });
 }
 
-/** Aggregate candles into a higher timeframe (bucket = tfMs). */
+/** Aggregate candles into a higher timeframe (bucket = tfMs). Weeks start on Monday, like exchange weekly bars. */
 export function resample(candles, tfMs) {
   const out = [];
+  const shift = tfMs === TF_MS["1w"] ? 4 * 86400e3 : 0; // 1 Jan 1970 was a Thursday
   for (const c of candles) {
-    const b = Math.floor(c.t / tfMs) * tfMs;
+    const b = Math.floor((c.t - shift) / tfMs) * tfMs + shift;
     const last = out.at(-1);
     if (last && last.t === b) {
       last.h = Math.max(last.h, c.h);
@@ -102,6 +103,7 @@ function htfIndexMap(candles, baseMs, htf, htfMs) {
 /**
  * Bar-by-bar simulation on raw candles. Signals are evaluated on a closed bar and filled at the NEXT bar's
  * open (no look-ahead). If stop and target are both inside one bar, the stop is assumed first.
+ * A bar that opens beyond the stop (a gap) fills at that worse open, not at the stop.
  * opts.from/opts.to limit where NEW trades may open (indicators still use the full history = realistic warm-up).
  * opts.tf enables the higher-timeframe filter (strategy.htf) and is the base timeframe of the candles.
  */
@@ -142,14 +144,20 @@ export function backtestCandles(candles, strategyInput, { from = 1, to = candles
     pos = null;
   };
 
+  /** Close at the stop or the target when bar i reaches it. */
+  const exitAtLevels = (i) => {
+    const bar = candles[i], buy = pos.side === "buy";
+    if (buy ? bar.l <= pos.sl : bar.h >= pos.sl) exit(i, buy ? Math.min(pos.sl, bar.o) : Math.max(pos.sl, bar.o), pos.trailed ? "trailing SL" : "SL");
+    else if (buy ? bar.h >= pos.tp : bar.l <= pos.tp) exit(i, pos.tp, "TP");
+    return !pos;
+  };
+
   for (let i = 1; i < candles.length - 1; i++) {
     const bar = candles[i];
     if (pos) {
-      const hitSl = pos.side === "buy" ? bar.l <= pos.sl : bar.h >= pos.sl;
-      const hitTp = pos.side === "buy" ? bar.h >= pos.tp : bar.l <= pos.tp;
-      if (hitSl) exit(i, pos.sl, pos.trailed ? "trailing SL" : "SL");
-      else if (hitTp) exit(i, pos.tp, "TP");
-      else if (strategy.exitOnOpposite && check(pos.side === "buy" ? strategy.short : strategy.long, i)) exit(i + 1, candles[i + 1].o, "обратен сигнал");
+      if (exitAtLevels(i)) {
+        // closed on this bar
+      } else if (strategy.exitOnOpposite && check(pos.side === "buy" ? strategy.short : strategy.long, i)) exit(i + 1, candles[i + 1].o, "обратен сигнал");
       else if (strategy.trailAtr > 0 && Number.isFinite(atrS[i])) {
         // trail at the bar close; only ever tightens, effective from the next bar
         const dir = pos.side === "buy" ? 1 : -1;
@@ -171,7 +179,8 @@ export function backtestCandles(candles, strategyInput, { from = 1, to = candles
       }
     }
   }
-  if (pos) exit(candles.length - 1, candles.at(-1).c, "край на данните");
+  // the last bar can still reach the stop or the target
+  if (pos && !exitAtLevels(candles.length - 1)) exit(candles.length - 1, candles.at(-1).c, "край на данните");
 
   const wins = trades.filter((t) => t.r > 0);
   const losses = trades.filter((t) => t.r <= 0);
