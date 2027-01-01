@@ -1,6 +1,7 @@
 // Phase 3 Shopify write operations: prices, taking listings off sale, webhook subscriptions, refunds.
 // Every function here is called only from an Autopilot action (policy, budgets, idempotency, approvals)
 // or from an explicit click — never directly by AI.
+import crypto from "node:crypto";
 import { bus, log } from "../bus.js";
 import { audit } from "../audit.js";
 import { gql, shopifyDb, syncStore } from "./shopify.js";
@@ -103,7 +104,13 @@ const SUGGEST_Q = `query($id: ID!, $lines: [RefundLineItemInput!], $shipping: Bo
   suggestedRefund(refundLineItems: $lines, refundShipping: $shipping) {
     amountSet { shopMoney { amount currencyCode } }
     suggestedTransactions { gateway kind amountSet { shopMoney { amount } } parentTransaction { id } } } } }`;
-const REFUND_M = `mutation($input: RefundInput!) { refundCreate(input: $input) {
+// Since API version 2026-04 Shopify refuses a refund without an idempotency key. The key comes from the refund itself, so
+// the same refund sent twice (a timeout, a retry) is paid out once.
+const idemKey = (o) => {
+  const h = crypto.createHash("sha256").update(JSON.stringify(o)).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+const REFUND_M = `mutation($input: RefundInput!, $key: String!) { refundCreate(input: $input) @idempotent(key: $key) {
   refund { id totalRefundedSet { shopMoney { amount currencyCode } } } userErrors { field message } } }`;
 
 /** What Shopify would refund for these line items (no side effects). */
@@ -133,7 +140,7 @@ export async function createRefund(storeId, orderId, lines, { maxAmount, note, n
     ...(shipping ? { shipping: { fullRefund: true } } : {}),
     transactions: s.transactions.map((t) => ({ orderId, gateway: t.gateway, kind: "REFUND", amount: t.amount.toFixed(2), parentId: t.parentId })),
   };
-  const d = await gql(storeId, REFUND_M, { input });
+  const d = await gql(storeId, REFUND_M, { input, key: idemKey({ storeId, input }) });
   const r = d?.refundCreate;
   if (r?.userErrors?.length) throw new Error("Shopify: " + r.userErrors.map((e) => e.message).join("; "));
   if (!r?.refund?.id) throw new Error("Shopify не потвърди възстановяването.");

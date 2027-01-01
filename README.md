@@ -4,7 +4,7 @@
 
 **v1.2.1** · [Explore all modules](docs/GUIDE.md) · [Interactive labs](https://ninjazum.github.io/NEXORA/#commerce) · [Watch the 2:08 tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Transcript](docs/TOUR.md)
 
-[Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
+[Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Connect services](docs/INTEGRATIONS.md) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
 
 [Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [Project website](https://ninjazum.github.io/NEXORA/) · [Releases](https://github.com/Ninjazum/NEXORA/releases) · [Starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 

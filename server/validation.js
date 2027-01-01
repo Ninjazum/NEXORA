@@ -158,11 +158,12 @@ export const CHECKS = [
   // ai
   { id: "ai", area: "ai", title: "AI доставчици", run: async (deps) => {
     const a = await deps.probeAi();
-    if (!a.anthropic.configured && !a.gemini.configured) return fail("няма AI ключ", "Добави ANTHROPIC_API_KEY или GEMINI_API_KEY в .env.");
+    if (!a.anthropic.configured && !a.gemini.configured && !a.ollama?.configured) return fail("няма AI ключ", "Добави ANTHROPIC_API_KEY или GEMINI_API_KEY в .env, или избери локален модел в Nexora › AI Gateway.");
     const parts = [];
     if (a.anthropic.configured) parts.push(`Claude: ${a.anthropic.ok ? `✓ ${a.anthropic.model}` : `✕ ${a.anthropic.noCredit ? "няма кредит" : a.anthropic.detail}`}`);
     if (a.gemini.configured) parts.push(`Gemini: ${a.gemini.ok ? `✓ ${a.gemini.model}` : `✕ ${a.gemini.detail}`}`);
-    const anyOk = a.anthropic.ok || a.gemini.ok;
+    if (a.ollama?.configured) parts.push(`Ollama: ${a.ollama.ok ? `✓ ${a.ollama.model}` : `✕ ${a.ollama.detail}`}`);
+    const anyOk = a.anthropic.ok || a.gemini.ok || a.ollama?.ok;
     if (!anyOk) return fail(parts.join(" · "), a.anthropic.noCredit ? "Добави кредит в console.anthropic.com › Plans & Billing." : "Провери ключовете в .env.");
     if (a.anthropic.configured && !a.anthropic.ok) return warn(parts.join(" · "), a.anthropic.noCredit ? "Работи резервният Gemini. За Claude — добави кредит в Anthropic Console." : "Работи резервният доставчик.");
     return pass(parts.join(" · "));
@@ -287,11 +288,12 @@ export const CHECKS = [
   { id: "telegram", area: "notify", title: "Telegram известия", run: () => {
     const t = telegramStatus();
     if (!t.configured) return skip("не е свързан", "Контрол › Защита › Telegram.");
-    return t.paired ? (t.polling ? pass(`@${t.bot?.username || "бот"} · ${t.owner || "свързан"}`) : warn("ботът не слуша", "Рестартирай NEXORA.")) : warn("ботът не е сдвоен с теб", "Изпрати кода за сдвояване на бота.");
+    if (t.error) return warn(t.error, "Контрол › Защита › Telegram.");
+    return t.paired ? (t.polling ? pass(`@${t.bot || "бот"} · ${t.owner || "свързан"}`) : warn(t.error || "ботът не слуша", "Контрол › Защита › Telegram — свържи бота отново.")) : warn("ботът не е сдвоен с теб", "Изпрати кода за сдвояване на бота.");
   } },
   { id: "discord", area: "notify", title: "Discord", run: () => {
     const d = getDiscordState();
-    return d.status === "online" ? pass(d.guild?.name || "онлайн") : d.status === "not_configured" || !d.status ? skip("не е настроен") : warn(`статус ${d.status}`, "Провери DISCORD_BOT_TOKEN.");
+    return d.status === "online" ? pass(d.guild?.name || "онлайн") : d.status === "not_configured" || !d.status ? skip("не е настроен") : warn(d.error || `статус ${d.status}`, "Провери DISCORD_BOT_TOKEN.");
   } },
 ];
 

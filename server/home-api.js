@@ -19,6 +19,7 @@ import { listBackups } from "./core/backup.js";
 import { aiEnabled } from "./config.js";
 import { openAlerts } from "./trading/watch.js";
 import { lastValidation } from "./validation.js";
+import { saasActions } from "./saas/manager.js";
 import { openDecisions } from "./core/decisions.js";
 import { listDatasets, listStrategies } from "./trading/backtest.js";
 import { listProducts as listSaasProducts, listPlans, listSubscriptions } from "./saas/manager.js";
@@ -62,6 +63,9 @@ export function homeData() {
   const drop = products.filter((x) => x.suggestion === "drop");
   if (drop.length) add("info", "Магазин", `${drop.length} продукта в тест без продажби — реши дали да ги спреш`, "#/pipeline");
 
+  // subscriptions
+  for (const a of saasActions().filter((x) => x.level !== "info").slice(0, 3)) add(a.level, "SaaS", `${a.title} — ${a.why}`, "#/saas");
+
   // ads
   const g = lastGuard();
   if (g?.level === "stop") add("alert", "Реклама", "Дневният/месечният лимит е достигнат — кампаниите са спрени", "#/ads");
@@ -73,6 +77,9 @@ export function homeData() {
   if (sec.alerts) add("warn", "Защита", `${sec.alerts} блокирани опита за достъп за 24 ч.`, "#/security");
   const lastBackup = listBackups()[0];
   if (!lastBackup || Date.now() - lastBackup.createdAt > 2 * 86400_000) add("warn", "Система", lastBackup ? "Последният backup е на повече от 2 дни" : "Още няма backup на данните", "#/security");
+  else if (lastBackup.verified === false) add("alert", "Система", "Последният backup не мина проверката — предишните са запазени", "#/security");
+  const health = kvGet("db.health", null);
+  if (health && !health.ok) add("alert", "Система", "Базата данни има повреда — спри NEXORA и възстанови последния проверен backup", "#/security");
   const fx = getFx();
   if (!fx) add("warn", "Финанси", "Няма валутни курсове — маржовете в USD/EUR не могат да се сметнат точно", "#/finance");
   else if (fx.stale) add("warn", "Финанси", `Валутните курсове са от ${fx.date} — автоматичните плащания чакат одобрение`, "#/finance");

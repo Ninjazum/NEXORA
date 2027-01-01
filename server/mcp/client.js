@@ -6,6 +6,7 @@
 //   • results are UNTRUSTED data for the AI; every call is audited; local stdio servers (running programs) are not
 //     supported on purpose
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { z } from "zod";
 import { kvGet, kvSet, uid } from "../core/db.js";
 import { bus, log } from "../bus.js";
@@ -14,17 +15,22 @@ import { encryptJson, decryptJson } from "../core/crypto.js";
 import { createDecision, addNote } from "../core/decisions.js";
 import { currentActor } from "../core/memory.js";
 
-const PROTOCOL = "2025-06-18";
+const HELLO_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"]; // with initialize
+const HELLO_VERSION = HELLO_VERSIONS[0];
+const MODERN_VERSION = "2026-07-28"; // without
+const CLIENT = { name: "NEXORA", version: JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version };
 const servers = () => kvGet("mcp.servers", []);
 const saveServers = (list) => {
   kvSet("mcp.servers", list);
   bus.emit("mcp.changed");
 };
 const secrets = () => kvGet("mcp.secrets", {});
-const sessions = new Map(); // server id → Mcp-Session-Id
+const sessions = new Map(); // server id → { sid, version, modern, ready }
 export const listServers = () => servers().map((s) => ({ ...s, hasAuth: Boolean(secrets()[s.id]) }));
 export const getServer = (id) => servers().find((s) => s.id === id) || null;
 
+/** People paste the bare key as often as the whole header: "abc123" means "Bearer abc123". */
+const authValue = (v) => (/\s/.test(v.trim()) ? v.trim() : `Bearer ${v.trim()}`);
 const Add = z.object({ name: z.string().trim().min(2).max(60), url: z.string().url().max(500), authHeader: z.string().max(2000).optional() });
 export function addServer(raw, by = "ти") {
   const d = Add.parse(raw);
@@ -35,7 +41,7 @@ export function addServer(raw, by = "ти") {
   const id = d.name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 16) || uid(6).toLowerCase();
   if (getServer(id)) throw new Error("Вече има сървър с такова име.");
   saveServers([...servers(), { id, name: d.name, url: u.toString(), enabled: false, tools: {}, addedAt: Date.now(), addedBy: by, discoveredAt: null, lastError: null }]);
-  if (d.authHeader) kvSet("mcp.secrets", { ...secrets(), [id]: encryptJson({ authorization: d.authHeader.trim() }) });
+  if (d.authHeader) kvSet("mcp.secrets", { ...secrets(), [id]: encryptJson({ authorization: authValue(d.authHeader) }) });
   audit("warn", "mcp", `Добавен MCP сървър „${d.name}“ (${u.host}) от ${by} — изключен, докато не го разрешиш`);
   return getServer(id);
 }
@@ -57,42 +63,140 @@ function patchServer(id, fn) {
 }
 
 // ── JSON-RPC over Streamable HTTP ────────────────────────────
+// Two kinds of servers are in use: up to 2025-11-25 a client first says hello (initialize) and may get a session; from
+// 2026-07-28 there is no hello and no session — every request carries the version itself. We try the hello first and
+// switch to the new way when the server does not know it.
+const answers = (m, id) => m && typeof m === "object" && m.id === id && ("result" in m || "error" in m);
+/** Read an event stream only until the answer to our request — some servers keep the stream open after it. */
+async function readEvents(res, id) {
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "", size = 0;
+  const take = (block) => {
+    const data = block.split(/\r\n|\r|\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
+    if (!data) return null;
+    try {
+      const m = JSON.parse(data);
+      return answers(m, id) ? m : null;
+    } catch {
+      return null;
+    }
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (value) {
+        size += value.length;
+        if (size > MAX_BYTES) throw new Error("MCP: отговорът е твърде голям");
+        buf += dec.decode(value, { stream: true });
+      }
+      const blocks = buf.split(/\r\n\r\n|\n\n|\r\r/);
+      buf = done ? "" : blocks.pop();
+      for (const b of blocks) {
+        const m = take(b);
+        if (m) return m;
+      }
+      if (done) return null;
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+}
+const MAX_BYTES = 2_000_000;
+/** A header may only hold plain ASCII; anything else is sent as =?base64?…?= (MCP 2026-07-28). */
+const headerValue = (v) => {
+  const t = String(v);
+  return /^[\x21-\x7e](?:[\x20-\x7e\t]*[\x21-\x7e])?$/.test(t) && !/^=\?base64\?.*\?=$/.test(t) ? t : `=?base64?${Buffer.from(t, "utf8").toString("base64")}?=`;
+};
+/** Arguments the server wants repeated as headers (x-mcp-header in the tool's schema). */
+function paramHeaders(schema, args, out = {}) {
+  for (const [k, p] of Object.entries(schema?.properties || {})) {
+    const v = args?.[k];
+    if (v === undefined || v === null) continue;
+    const h = p?.["x-mcp-header"];
+    if (typeof h === "string" && /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(h) && ["string", "boolean", "number"].includes(typeof v)) out[`mcp-param-${h.toLowerCase()}`] = headerValue(v);
+    if (p?.properties && typeof v === "object") paramHeaders(p, v, out);
+  }
+  return out;
+}
 async function rpc(s, method, params, { notify = false } = {}) {
   const auth = secrets()[s.id] ? decryptJson(secrets()[s.id]).authorization : null;
-  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": PROTOCOL, ...(auth ? { authorization: auth } : {}), ...(sessions.get(s.id) ? { "mcp-session-id": sessions.get(s.id) } : {}) };
+  const ses = sessions.get(s.id);
+  const hello = method === "initialize";
+  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", ...(auth ? { authorization: auth } : {}) };
+  let p = params;
+  if (!hello && ses?.version) headers["mcp-protocol-version"] = ses.version;
+  if (!hello && ses?.sid) headers["mcp-session-id"] = ses.sid;
+  if (!hello && ses?.modern) {
+    headers["mcp-method"] = method;
+    if (method === "tools/call") Object.assign(headers, { "mcp-name": headerValue(params.name) }, paramHeaders(s.tools?.[params.name]?.inputSchema, params.arguments));
+    p = { ...(params || {}), _meta: { "io.modelcontextprotocol/protocolVersion": ses.version, "io.modelcontextprotocol/clientInfo": CLIENT, "io.modelcontextprotocol/clientCapabilities": {} } };
+  }
   const id = notify ? undefined : crypto.randomUUID();
-  const res = await fetch(s.url, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", ...(id ? { id } : {}), method, ...(params ? { params } : {}) }), signal: AbortSignal.timeout(30000), redirect: "error" });
-  const sid = res.headers.get("mcp-session-id");
-  if (sid) sessions.set(s.id, sid);
-  if (notify) return null;
-  if (res.status === 404 && sessions.get(s.id)) {
+  let res;
+  try {
+    res = await fetch(s.url, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", ...(id ? { id } : {}), method, ...(p ? { params: p } : {}) }), signal: AbortSignal.timeout(method === "tools/call" ? 120_000 : 30_000), redirect: "manual" });
+  } catch (err) {
+    throw new Error(err.name === "TimeoutError" ? "MCP: сървърът не отговори навреме" : `MCP: няма връзка със сървъра (${err.cause?.code || err.message})`);
+  }
+  if (res.status >= 300 && res.status < 400) throw new Error("MCP: адресът пренасочва другаде — въведи крайния адрес на сървъра");
+  if (hello && res.headers.get("mcp-session-id")) sessions.set(s.id, { sid: res.headers.get("mcp-session-id") });
+  if (notify) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (res.status === 401 || res.status === 403) throw new Error(`MCP ${res.status}: сървърът иска ключ или ключът няма права — премахни го и го добави отново с правилен ключ`);
+  let msg = null;
+  if ((res.headers.get("content-type") || "").includes("text/event-stream")) msg = await readEvents(res, id);
+  else {
+    const text = await res.text();
+    if (text.length > MAX_BYTES) throw new Error("MCP: отговорът е твърде голям");
+    try {
+      const j = JSON.parse(text);
+      // an error about the request as a whole may come without an id
+      msg = Array.isArray(j) ? j.find((x) => answers(x, id)) : answers(j, id) || j?.error ? j : null;
+    } catch {}
+  }
+  if (!hello && res.status === 404 && ses?.sid) {
     sessions.delete(s.id); // the session expired → start a new one once
     throw Object.assign(new Error("сесията изтече"), { retrySession: true });
   }
-  if (!res.ok) throw new Error(`MCP HTTP ${res.status}`);
-  const type = res.headers.get("content-type") || "";
-  const text = (await res.text()).slice(0, 2_000_000);
-  let msg;
-  if (type.includes("text/event-stream")) {
-    // the response for our id is one of the "data:" events
-    for (const block of text.split(/\n\n/)) {
-      const data = block.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("\n");
-      if (!data) continue;
-      try {
-        const j = JSON.parse(data);
-        if (j.id === id) msg = j;
-      } catch {}
-    }
-  } else msg = JSON.parse(text);
+  if (msg?.error) throw Object.assign(new Error(`MCP: ${msg.error.message || msg.error.code}`), { rpcCode: msg.error.code, data: msg.error.data, status: res.status });
+  if (!res.ok) throw Object.assign(new Error(`MCP HTTP ${res.status}`), { status: res.status });
   if (!msg) throw new Error("MCP: няма отговор");
-  if (msg.error) throw new Error(`MCP: ${msg.error.message || msg.error.code}`);
+  if (msg.result?.resultType === "input_required") throw new Error("MCP: инструментът иска допълнителни данни по време на работа, а това не се поддържа");
   return msg.result;
 }
+const unsupported = (list) => Object.assign(new Error(`MCP: сървърът поддържа само версии ${list.slice(0, 5).join(", ")}, а NEXORA говори ${[MODERN_VERSION, ...HELLO_VERSIONS].join(", ")}`), { wrongVersion: true });
 async function ensureSession(s) {
-  if (sessions.get(s.id)) return;
-  const r = await rpc(s, "initialize", { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "NEXORA", version: "5.0" } });
+  if (sessions.get(s.id)?.ready) return;
+  sessions.delete(s.id);
+  let r;
+  try {
+    r = await rpc(s, "initialize", { protocolVersion: HELLO_VERSION, capabilities: {}, clientInfo: CLIENT });
+  } catch (err) {
+    // no "initialize" here: unknown method, missing headers/version of the new protocol, or a bare 400/404/405
+    if (![-32601, -32602, -32020, -32022].includes(err.rpcCode) && ![400, 404, 405].includes(err.status)) throw err;
+    sessions.set(s.id, { version: MODERN_VERSION, modern: true });
+    try {
+      const d = await rpc(s, "server/discover", {});
+      const list = d?.supportedVersions;
+      if (Array.isArray(list) && !list.includes(MODERN_VERSION)) throw unsupported(list);
+    } catch (err2) {
+      sessions.delete(s.id);
+      if (err2.rpcCode === -32022 && Array.isArray(err2.data?.supported)) throw unsupported(err2.data.supported);
+      throw err2.wrongVersion || (err2.rpcCode != null && err2.rpcCode !== -32601) ? err2 : err;
+    }
+    sessions.get(s.id).ready = true;
+    return;
+  }
+  const version = r?.protocolVersion;
+  if (!HELLO_VERSIONS.includes(version)) {
+    sessions.delete(s.id);
+    throw new Error(`MCP: непозната версия на протокола ${version}`);
+  }
+  sessions.set(s.id, { ...sessions.get(s.id), version });
   await rpc(s, "notifications/initialized", null, { notify: true });
-  return r;
+  sessions.get(s.id).ready = true;
 }
 async function call(s, method, params) {
   await ensureSession(s);
@@ -110,8 +214,14 @@ export async function discoverTools(id) {
   const s = getServer(id);
   if (!s) throw new Error("Няма такъв MCP сървър.");
   try {
-    const r = await call(s, "tools/list", {});
-    const found = (r.tools || []).slice(0, 100);
+    const found = [];
+    let cursor;
+    do {
+      const r = await call(s, "tools/list", cursor ? { cursor } : {});
+      found.push(...(r.tools || []));
+      cursor = r.nextCursor;
+    } while (cursor && found.length < 100);
+    found.length = Math.min(found.length, 100);
     return patchServer(id, (x) => {
       const old = x.tools || {};
       x.tools = Object.fromEntries(found.map((t) => [t.name, { description: String(t.description || "").slice(0, 600), inputSchema: t.inputSchema && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} }, readOnly: t.annotations?.readOnlyHint === true, enabled: old[t.name]?.enabled ?? false, mode: old[t.name]?.mode ?? "approval" }]));
@@ -158,8 +268,8 @@ export const findMcpTool = (name) => mcpTools().find((t) => t.name === name) || 
 
 const pendingCalls = new Map(); // stepId → { serverId, tool, args, by }
 const short = (r) => {
-  const parts = (r?.content || []).map((c) => (c.type === "text" ? c.text : `[${c.type}]`));
-  return { isError: Boolean(r?.isError), text: parts.join("\n").slice(0, 8000), structured: r?.structuredContent ? JSON.parse(JSON.stringify(r.structuredContent).slice(0, 8000)) : undefined };
+  const parts = (r?.content || []).map((c) => (c.type === "text" ? c.text : c.type === "resource" && c.resource?.text ? c.resource.text : c.type === "resource_link" ? `${c.name || ""} ${c.uri}`.trim() : `[${c.type}]`));
+  return { isError: Boolean(r?.isError), text: parts.join("\n").slice(0, 8000), structured: r?.structuredContent !== undefined && JSON.stringify(r.structuredContent).length <= 8000 ? r.structuredContent : undefined };
 };
 async function execute(serverId, tool, args, by) {
   const s = getServer(serverId);

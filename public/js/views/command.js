@@ -617,9 +617,10 @@ const security = {
          <p class="note">В Telegram: <b>@BotFather</b> → /newbot → копирай токена тук. После сдвояваш само своя чат с еднократен код — другите хора получават отказ.</p>`
       : tg.paired
         ? `<div class="item"><div class="head"><b>✓ @${esc(tg.bot)} · сдвоен с ${esc(tg.owner)}</b><span class="tag ${tg.polling ? "ok" : "warn"}">${tg.polling ? "слуша" : "спрял"}</span></div>
+            ${tg.error ? `<div class="sub neg">${esc(tg.error)}</div>` : ""}
             <div class="sub">Пиши на бота от телефона: въпроси към AI, /brief, /tasks, /task …, /remember …, /run. Брифингите и известията идват тук.</div>
             <div class="row-flex" style="margin-top:8px"><button class="chip" data-tg="notify" data-on="${tg.notify ? 0 : 1}">${tg.notify ? "🔔 ИЗВЕСТИЯ: ВКЛ." : "🔕 ИЗВЕСТИЯ: ИЗКЛ."}</button><button class="chip" data-tg="unpair">РАЗКАЧИ ЧАТА</button><button class="chip" data-tg="off">ИЗКЛЮЧИ БОТА</button></div></div>`
-        : `<div class="item"><div class="head"><b>@${esc(tg.bot)} чака сдвояване</b></div><div class="sub">Отвори бота в Telegram и изпрати:</div><div class="code" data-private>/start ${esc(tg.pairCode)}</div><button class="chip" data-tg="off">ИЗКЛЮЧИ БОТА</button></div>`;
+        : `<div class="item"><div class="head"><b>@${esc(tg.bot)} чака сдвояване</b></div>${tg.error ? `<div class="sub neg">${esc(tg.error)}</div>` : ""}<div class="sub">Отвори бота в Telegram и изпрати:</div><div class="code" data-private>/start ${esc(tg.pairCode)}</div><button class="chip" data-tg="off">ИЗКЛЮЧИ БОТА</button></div>`;
     $("#sc-log", el).innerHTML = s.events.length
       ? `<table class="tbl"><thead><tr><th>Време</th><th>Ниво</th><th>Тип</th><th>Събитие</th></tr></thead><tbody>${s.events.map((e) => `<tr><td class="muted">${fmt.dt(e.ts)}</td><td><span class="tag ${e.level === "alert" ? "err" : e.level === "warn" ? "warn" : "test"}">${e.level}</span></td><td class="muted">${esc(e.kind)}</td><td data-private>${esc(e.message)}</td></tr>`).join("")}</tbody></table>`
       : `<div class="note">Няма събития. Тук се записват неуспешни опити с грешен ключ, блокиран външен достъп, непознати Telegram чатове и промени на ключове.</div>`;
