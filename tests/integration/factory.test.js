@@ -17,6 +17,8 @@ before(async () => {
     let b = "";
     req.on("data", (d) => (b += d));
     req.on("end", () => {
+      // the server asks for the model list 3 s after its start, which a slow machine reaches during the tests
+      if (!/generateContent/.test(req.url)) return res.end(JSON.stringify({ models: [] }));
       const body = JSON.parse(b || "{}");
       seen.push(body);
       const send = (j) => {
