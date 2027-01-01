@@ -1455,7 +1455,7 @@
   "Оценката е записана и агентът ще я помни": "The evaluation is recorded and the agent will remember it",
   "Оценката стъпва на": "The assessment is based on the",
   "Оценките": "Evaluations",
-  "Очакв": "Wait a minute",
+  "Очакв": "Expectancy",
   "Очаквам трафик от": "I expect traffic from",
   "Очаквана себестойност": "Expected cost",
   "Очакване": "Expectation",
@@ -4062,7 +4062,7 @@
   "оценка на запитването": "assessment of the request",
   "оценката": "evaluation",
   "оценки": "evaluations",
-  "очакв": "wait a minute",
+  "очакв": "expectancy",
   "очаква първия": "waiting for the first",
   "очакване": "expectation",
   "очаквани": "expected",
@@ -5208,5 +5208,7 @@
   "НЕ ОТГОВАРЯ НА": "DOES NOT MATCH",
   "Създай": "Create",
   "добре": "OK",
-  "Помощник": "Assistant"
+  "Помощник": "Assistant",
+  "на вход и на изход": "on entry and on exit",
+  "Начин на изход": "Exit rule"
 }

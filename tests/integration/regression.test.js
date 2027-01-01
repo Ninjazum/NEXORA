@@ -52,7 +52,9 @@ describe("trading", () => {
     assert.equal((await c.call("POST", "/api/trading/signal", { symbol: "GBPUSD", action: "sell", price: 1.27 })).body.status, "rejected", "no stop loss");
     await c.call("POST", "/api/trading/price", { symbol: "EURUSD", price: 1.0905 });
     const st = (await c.call("GET", "/api/trading")).body;
-    assert.equal(st.trades[0].r, 2);
+    // 2R minus the costs a broker would charge: 1 bp of the price on each fill
+    assert.equal(st.trades[0].costs, 2.17);
+    assert.equal(st.trades[0].r, 1.96);
   });
 
   test("webhook secret, backtest on synthetic data", async () => {
