@@ -1,0 +1,39 @@
+# NEXORA on a VPS: NEXORA (not exposed) + Caddy (automatic HTTPS from Let's Encrypt) in front of it.
+#   cp .env.production.example .env   → fill in NEXORA_DOMAIN and the rest
+#   docker compose up -d --build
+#   docker compose logs nexora        → the one-time setup token for the first login
+services:
+  nexora:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NEXORA_PUBLIC_URL: https://${NEXORA_DOMAIN}
+    volumes:
+      - ./volumes/data:/data
+      - ./volumes/backups:/backups
+      - ./volumes/keys:/keys
+    stop_grace_period: 30s
+    expose:
+      - "7777"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [nexora]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      NEXORA_DOMAIN: ${NEXORA_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

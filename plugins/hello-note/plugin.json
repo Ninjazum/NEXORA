@@ -1,0 +1,8 @@
+{
+  "id": "hello-note",
+  "name": "Бележка за деня (пример)",
+  "version": "1.0.0",
+  "description": "Примерен плъгин: способност „hello-note.note“, която създава задача с бележка. Показва как нов модул добавя способности без промяна в Commander.",
+  "entry": "index.js",
+  "permissions": ["tasks"]
+}

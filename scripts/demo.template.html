@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NEXORA · Strategy Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091422;color:#f1f5ff;font:16px Arial,sans-serif}main{max-width:1180px;width:90%;margin:auto}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:26px 0;border-bottom:1px solid #293953;font-weight:700;letter-spacing:4px}header svg{vertical-align:middle;margin-right:12px}small,footer,aside{color:#a7bacf;font:14px monospace}small{color:#68f5cc;letter-spacing:1px}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-2px;margin:32px 0 22px}button,select{background:#122236;color:#c1cee1;border:1px solid #314561;border-radius:8px;padding:13px 17px;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#091422;background:#68f5cc;border-color:#68f5cc;font-weight:bold}select{margin-left:10px}article{margin:24px 0 18px;background:#101f31;border:1px solid #293953;border-radius:16px;padding:26px}strong{font-size:32px;display:block;margin-top:8px;font-variant-numeric:tabular-nums}aside{flex:1;min-width:130px}aside strong{color:#eef4ff;font-family:Arial}#plot{width:100%;margin-top:24px}footer{padding-bottom:20px}text{fill:#b4c7df;font:15px monospace}@media(max-width:700px){nav{gap:6px}button{font-size:14px;padding:10px}article{padding:14px}strong{font-size:23px}text{font-size:22px}}
+</style><main><header><div><svg width="32" height="32" viewBox="0 0 64 64"><g fill="#68f5cc"><path d="M4 58V6h12l32 34V6h12v52H48L16 24v34Z"/><path d="M25 6h13v13Z" fill="#9fa8ff"/></g></svg>NEXORA</div><small>● OFFLINE DEMO</small></header>
+<h1>Strategy Lab</h1><section><nav></nav><label>Risk per trade<select><option>0.25%</option><option selected>0.5%</option><option>1%</option></select></label></section>
+<article><section id="metrics" aria-live="polite"></section><svg id="plot" viewBox="0 0 1060 250" role="img" aria-label="Simulated equity after each trade"></svg><footer><span>Starting equity 1,000</span><span>Closed trades →</span></footer></article>
+<footer><span>2,400 synthetic hourly candles · Seed 173</span><span>Simulated results only</span></footer></main>
+<script>
+const runs=__RUNS__,nav=document.querySelector('nav'),risk=document.querySelector('select');
+let index=0;
+runs.forEach(([r],i)=>{const b=document.createElement('button');b.textContent=r.name;b.onclick=()=>{index=i;render()};nav.append(b)});
+risk.onchange=render;
+function render(){
+ [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+ const {stats:s,curve:c}=runs[index][risk.selectedIndex];
+ document.querySelector('#metrics').innerHTML=Object.entries({'Net return':s.netPct+'%','Max drawdown':s.maxDrawdownPct+'%','Win rate':s.winRate+'%','Trades':s.trades}).map(([k,v])=>'<aside>'+k+'<strong>'+v+'</strong></aside>').join('');
+ const lo=Math.min(...c)-3,hi=Math.max(...c)+3,y=n=>220-(n-lo)/(hi-lo)*200;
+ const points=c.map((n,i)=>[70+985*i/(c.length-1),y(n)].join(',')).join(' ');
+ document.querySelector('#plot').innerHTML='<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#68f5cc" stop-opacity=".26"/><stop offset="1" stop-color="#68f5cc" stop-opacity="0"/></linearGradient></defs>'+[0,1,2,3,4].map(i=>'<path stroke="#283b51" d="M70 '+(20+50*i)+'h985"/><text y="'+(25+50*i)+'">'+Math.round(hi-i*(hi-lo)/4)+'</text>').join('')+'<polygon fill="url(#g)" points="70,235 '+points+' 1055,235"/><polyline fill="none" stroke-linejoin="round" stroke-width="3" stroke="#68f5cc" points="'+points+'"/>';
+}render()
+</script></html>

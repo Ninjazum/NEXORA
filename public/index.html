@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXORA · Intelligence. Automated.</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 58,18 58,46 32,60 6,46 6,18' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%238b5cf6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/hud.css" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="stylesheet" href="/css/command.css" />
+  <link rel="stylesheet" href="/css/autopilot.css" />
+  <link rel="stylesheet" href="/css/shell.css" />
+  <link rel="stylesheet" href="/css/fx.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="alert-flash" aria-hidden="true"></div>
+
+  <div id="boot">
+    <div class="boot-inner">
+      <svg class="boot-logo" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon class="hex-a" points="60,6 107,33 107,87 60,114 13,87 13,33" />
+        <polygon class="hex-b" points="60,22 93,41 93,79 60,98 27,79 27,41" />
+        <circle class="dot" cx="60" cy="60" r="10" />
+      </svg>
+      <div class="boot-title">NEXORA</div>
+      <div class="boot-sub">INTELLIGENCE · AUTOMATED</div>
+      <pre id="boot-log"></pre>
+      <div class="boot-bar"><span id="boot-progress"></span></div>
+    </div>
+  </div>
+
+  <div id="hud" class="hud app shell">
+    <aside class="sidebar" aria-label="Навигация">
+      <div class="side-brand">
+        <a href="#/home" class="mini-reactor" title="Начало" aria-label="Начало"><i></i><i></i><b></b></a>
+        <div class="side-brand-text">
+          <div class="brand-name">NEXORA</div>
+          <div class="brand-tag" id="brand-tag">INTELLIGENCE · AUTOMATED</div>
+        </div>
+        <button class="icon-btn" id="nav-toggle" title="Свий / разгъни менюто">⟨</button>
+      </div>
+      <button class="side-search" id="search-btn" title="Търси страница или действие (Ctrl+K)"><span class="nav-ico">⌕</span><span class="nav-label">Търси…</span><kbd>Ctrl K</kbd></button>
+      <nav class="sidenav" id="sidenav"></nav>
+      <div class="side-foot">
+        <div class="cell" id="cell-mode" title="Режим на търговията"><span id="side-mode-title">PAPER</span><b id="side-mode">—</b></div>
+        <div class="pills-mini">
+          <div class="pill" id="pill-core" title="Връзка със сървъра"><i></i><span>CORE</span><b>LINK</b></div>
+          <div class="pill" id="pill-ai" title="AI ядро"><i></i><span>AI</span><b>—</b></div>
+          <div class="pill" id="pill-trading" title="Трейдинг"><i></i><span>TRADE</span><b>—</b></div>
+          <div class="pill" id="pill-discord" title="Discord"><i></i><span>DISCORD</span><b>—</b></div>
+          <div class="pill" id="pill-voice" title="Глас"><i></i><span>VOICE</span><b>—</b></div>
+        </div>
+      </div>
+    </aside>
+
+    <header class="topbar cmd">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="strip">
+        <div class="cell live" id="cell-live"><i></i><b>НА ЖИВО</b></div>
+        <div class="cell" id="cell-link" title="Откъде е отворено таблото"><span>ВРЪЗКА</span><b>ЛОКАЛНА</b></div>
+        <a class="cell" id="cell-tasks" href="#/tasks"><span>ЗАДАЧИ ДНЕС</span><b>0 / 0</b></a>
+        <div class="cell" id="cell-data"><span>ДАННИ</span><b>—</b></div>
+        <a class="cell" id="cell-agents" href="#/network"><span>AI МРЕЖА</span><b>— АГЕНТА</b></a>
+      </div>
+      <div class="top-actions">
+        <div class="bell-wrap">
+          <button class="icon-btn bell" id="bell" title="Какво иска внимание">◔<span class="bell-count" id="bell-count" hidden>0</span></button>
+          <div class="bell-pop" id="bell-pop" hidden><div class="bell-head">НУЖНО Е ВНИМАНИЕ</div><div id="bell-list"></div></div>
+        </div>
+        <button class="icon-btn" id="btn-help" title="Какво е тази страница и как се ползва (F1)">?</button>
+        <button class="cell" id="cell-broadcast" title="Скрива суми, ключове и лични данни — за споделяне на екрана (Ctrl+B)"><span>РЕЖИМ</span><b>ЕФИР · ВИДИМО</b></button>
+        <div class="clock">
+          <div id="clock-time">--:--:--</div>
+          <div id="clock-date">—</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="views" id="views">
+      <section class="view" data-view="home"></section>
+      <section class="view" data-view="voice"></section>
+      <section class="view" data-view="overview"></section>
+      <section class="view" data-view="tasks"></section>
+      <section class="view" data-view="autopilot"></section>
+      <section class="view" data-view="approvals"></section>
+      <section class="view view-network" data-view="network"></section>
+      <section class="view" data-view="brain"></section>
+      <section class="view" data-view="security"></section>
+      <section class="view" data-view="finance"></section>
+
+      <!-- AI Assistant: the holographic command view -->
+      <section class="view view-assistant" data-view="assistant">
+        <aside class="col col-left">
+          <section class="panel" data-panel="system">
+            <header class="panel-head"><span class="idx">01</span><h2>SYSTEM DIAGNOSTICS</h2><em id="sys-host">—</em></header>
+            <div class="gauges">
+              <div class="gauge" id="g-cpu">
+                <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="ticks" cx="50" cy="50" r="47"/><circle class="value" cx="50" cy="50" r="42"/></svg>
+                <div class="gauge-label"><b>0</b><small>%</small><span>CPU</span></div>
+              </div>
+              <div class="gauge violet" id="g-ram">
+                <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="ticks" cx="50" cy="50" r="47"/><circle class="value" cx="50" cy="50" r="42"/></svg>
+                <div class="gauge-label"><b>0</b><small>%</small><span>MEMORY</span></div>
+              </div>
+            </div>
+            <canvas id="spark" class="spark" height="70"></canvas>
+            <dl class="kv">
+              <div><dt>CPU</dt><dd id="sys-cpu-model">—</dd></div>
+              <div><dt>CORES</dt><dd id="sys-cores">—</dd></div>
+              <div><dt>RAM</dt><dd id="sys-ram">—</dd></div>
+              <div><dt>UPTIME</dt><dd id="sys-uptime">—</dd></div>
+              <div><dt>AI TOKENS</dt><dd id="sys-tokens">0</dd></div>
+            </dl>
+          </section>
+
+          <section class="panel grow" data-panel="discord">
+            <header class="panel-head"><span class="idx">02</span><h2>DISCORD UPLINK</h2><em id="dc-status">—</em></header>
+            <div class="dc-server">
+              <div class="dc-icon" id="dc-icon">N</div>
+              <div class="dc-meta">
+                <div class="dc-name" id="dc-name">Няма връзка</div>
+                <div class="dc-sub" id="dc-sub">Добави DISCORD_BOT_TOKEN в .env</div>
+              </div>
+              <div class="dc-counts">
+                <div><b id="dc-members">—</b><span>MEMBERS</span></div>
+                <div><b id="dc-online">—</b><span>ONLINE</span></div>
+              </div>
+            </div>
+            <div class="dc-warning" id="dc-warning" hidden></div>
+            <a class="btn ghost small" id="dc-invite" target="_blank" rel="noopener" hidden>⊕ INVITE BOT В СЪРВЪР</a>
+            <div class="dc-feed" id="dc-feed"><div class="empty">Очаквам трафик от Discord…</div></div>
+            <form class="dc-send" id="dc-send">
+              <select id="dc-channel" aria-label="Канал"></select>
+              <input id="dc-text" placeholder="Съобщение до Discord…" autocomplete="off" maxlength="2000" />
+              <button class="btn icon" title="Изпрати">➤</button>
+            </form>
+          </section>
+        </aside>
+
+        <div class="col col-center">
+          <div class="core-wrap" data-panel="core">
+            <canvas id="core"></canvas>
+            <div class="core-readout">
+              <div class="core-state" id="core-state">STANDBY</div>
+              <div class="core-hint" id="core-hint">Натисни микрофона или Ctrl+Space и говори</div>
+            </div>
+            <div class="core-corner tl">AI · <span id="core-model">—</span></div>
+            <div class="core-corner tr">EFFORT · <span id="core-effort">—</span></div>
+            <div class="core-corner bl">TURNS · <span id="core-turns">0</span></div>
+            <div class="core-corner br">≈ $<span id="core-cost">0.0000</span></div>
+          </div>
+
+          <section class="panel console" data-panel="console">
+            <header class="panel-head"><span class="idx">03</span><h2>NEXORA CONSOLE</h2>
+              <div class="head-actions">
+                <button class="chip" id="btn-tts" title="Гласов отговор">🔊 ГЛАС</button>
+                <button class="chip" id="btn-sfx" title="Звукови ефекти">♪ SFX</button>
+                <button class="chip" id="btn-reset" title="Нов разговор">⟲ НОВ</button>
+              </div>
+            </header>
+            <div class="transcript" id="transcript">
+              <div class="msg sys">NEXORA е готова. Питай за пазарите, сделките, продуктите, Discord или системата — или ми възложи задача.</div>
+            </div>
+            <div class="suggestions" id="suggestions">
+              <button>Как върви paper акаунтът днес?</button>
+              <button>Анализирай дневника ми и намери повтарящи се грешки</button>
+              <button>Кой продукт от research листа е най-перспективен и защо?</button>
+              <button>Изчисли лотове за XAUUSD вход 2400, SL 2390</button>
+            </div>
+            <form class="composer" id="composer">
+              <button type="button" class="mic" id="mic" title="Говори (Ctrl+Space)"><span></span></button>
+              <textarea id="input" rows="1" placeholder="Команда към NEXORA…  ( / за фокус )" autocomplete="off"></textarea>
+              <button type="button" class="btn ghost" id="btn-stop" hidden>■ STOP</button>
+              <button class="btn primary" id="btn-send">ИЗПЪЛНИ</button>
+            </form>
+          </section>
+        </div>
+
+        <aside class="col col-right">
+          <section class="panel" data-panel="modules">
+            <header class="panel-head"><span class="idx">04</span><h2>DIVISIONS</h2></header>
+            <div class="modules">
+              <div class="module" data-mod="ai"><i>◈</i><b>AI CORE</b><span>агенти · API · автоматизации</span></div>
+              <div class="module" data-mod="trading"><i>⌁</i><b>TRADING</b><span>сигнали · риск · дневник</span></div>
+              <div class="module" data-mod="commerce"><i>⌕</i><b>COMMERCE</b><span>продукти · маржове · копи</span></div>
+              <div class="module" data-mod="flow"><i>⟁</i><b>DISCORD</b><span>известия · команди</span></div>
+            </div>
+          </section>
+          <section class="panel activity-panel grow" data-panel="activity">
+            <header class="panel-head"><span class="idx">05</span><h2>ACTIVITY LOG</h2></header>
+            <ol class="activity" id="activity"></ol>
+          </section>
+        </aside>
+      </section>
+
+      <section class="view" data-view="automations"></section>
+
+      <!-- Clients CRM (agency side) -->
+      <section class="view" data-view="clients">
+        <div class="page-head"><div><h1>Clients · CRM</h1><p>Потенциални клиенти за AI автоматизации и SaaS. Етапите се местят и от Discord (<code>/lead</code>) и от AI асистента.</p></div></div>
+        <section class="panel crm-panel" data-panel="crm">
+          <header class="panel-head"><span class="idx">CRM</span><h2>CLIENT PIPELINE</h2><em id="crm-total">0 LEADS</em></header>
+          <div class="crm-kpis">
+            <div><span>ОТВОРЕНИ</span><b id="crm-open">€0</b></div>
+            <div><span>СПЕЧЕЛЕНИ</span><b id="crm-won" class="ok">€0</b></div>
+            <div><span>WIN RATE</span><b id="crm-rate">—</b></div>
+          </div>
+          <div class="crm-grid">
+            <div>
+              <div class="stages" id="crm-stages"></div>
+              <details class="lead-form" open>
+                <summary>⊕ НОВ КЛИЕНТ</summary>
+                <form id="lead-form">
+                  <input name="company" placeholder="Фирма *" required />
+                  <input name="industry" placeholder="Бранш (автосервиз, клиника…)" />
+                  <input name="service" placeholder="Услуга (AI рецепционист…)" />
+                  <div class="row">
+                    <input name="value" type="number" min="0" step="50" placeholder="€ стойност" />
+                    <input name="contact" placeholder="Контакт" />
+                  </div>
+                  <button class="btn primary small">ДОБАВИ</button>
+                </form>
+              </details>
+            </div>
+            <div class="leads" id="crm-leads"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" data-view="market"></section>
+      <section class="view" data-view="bots"></section>
+      <section class="view" data-view="backtest"></section>
+      <section class="view" data-view="discovery"></section>
+      <section class="view" data-view="watch"></section>
+      <section class="view" data-view="portfolio"></section>
+      <section class="view" data-view="launch"></section>
+      <section class="view" data-view="creative"></section>
+      <section class="view" data-view="commander"></section>
+      <section class="view" data-view="validation"></section>
+      <section class="view" data-view="aigateway"></section>
+      <section class="view" data-view="decisions"></section>
+      <section class="view" data-view="factory"></section>
+      <section class="view" data-view="memory"></section>
+      <section class="view" data-view="research"></section>
+      <section class="view" data-view="business"></section>
+      <section class="view" data-view="prospects"></section>
+      <section class="view" data-view="leadpilot"></section>
+      <section class="view" data-view="saas"></section>
+      <section class="view" data-view="workflows"></section>
+      <section class="view" data-view="mcp"></section>
+      <section class="view" data-view="skills"></section>
+      <section class="view" data-view="finintel"></section>
+      <section class="view" data-view="galaxy"></section>
+      <section class="view" data-view="netguard"></section>
+      <section class="view" data-view="vision"></section>
+      <section class="view" data-view="modules"></section>
+      <section class="view" data-view="lab"></section>
+      <section class="view" data-view="runner"></section>
+      <section class="view" data-view="scanner"></section>
+      <section class="view" data-view="calendar"></section>
+      <section class="view" data-view="risk"></section>
+      <section class="view" data-view="journal"></section>
+      <section class="view" data-view="mt5"></section>
+      <section class="view" data-view="research"></section>
+      <section class="view" data-view="suppliers"></section>
+      <section class="view" data-view="pipeline"></section>
+      <section class="view" data-view="pricing"></section>
+      <section class="view" data-view="fulfillment"></section>
+      <section class="view" data-view="returns"></section>
+      <section class="view" data-view="ads"></section>
+      <section class="view" data-view="ads-creatives"></section>
+      <section class="view" data-view="ads-ab"></section>
+      <section class="view" data-view="ads-accounts"></section>
+      <section class="view" data-view="support"></section>
+      <section class="view" data-view="stores"></section>
+      <section class="view" data-view="competitors"></section>
+      <section class="view" data-view="marketing"></section>
+      <section class="view" data-view="orders"></section>
+      <section class="view" data-view="commerce-analytics"></section>
+      <section class="view" data-view="integrations"></section>
+      <section class="view" data-view="notifications"></section>
+      <section class="view" data-view="billing"></section>
+      <section class="view" data-view="settings"></section>
+    </main>
+
+    <footer class="ticker"><div class="ticker-track" id="ticker"></div></footer>
+  </div>
+
+  <div id="palette" hidden>
+    <div class="pal-box" role="dialog" aria-label="Търсене">
+      <div class="pal-input"><span>⌕</span><input placeholder="Търси страница или действие… (напр. „стратегия“, „backup“, „поръчки“)" autocomplete="off" /></div>
+      <div id="palette-list"></div>
+      <div class="pal-hint"><kbd>↑</kbd><kbd>↓</kbd> избор · <kbd>Enter</kbd> отвори · <kbd>Esc</kbd> затвори · текст без съвпадение → питай Jarvis</div>
+    </div>
+  </div>
+  <aside id="help-drawer" aria-label="Помощ"><header><span>ПОМОЩ</span><button class="icon-btn" id="help-close" title="Затвори (Esc)">✕</button></header><div id="help-body"></div></aside>
+  <div id="toasts"></div>
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

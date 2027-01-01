@@ -1,0 +1,30 @@
+# NEXORA without Docker (Ubuntu/Debian): Node 22.13+, Caddy installed from the official repo.
+#   sudo useradd --system --create-home --home-dir /opt/nexora nexora
+#   sudo -u nexora git clone … /opt/nexora/app   (or copy the folder)  &&  cd /opt/nexora/app && npm ci --omit=dev
+#   sudo cp deploy/nexora.service /etc/systemd/system/ && sudo systemctl enable --now nexora
+#   Caddyfile: reverse_proxy 127.0.0.1:7777
+[Unit]
+Description=NEXORA command center
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexora
+WorkingDirectory=/opt/nexora/app
+EnvironmentFile=/opt/nexora/app/.env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=7777 NEXORA_DATA_DIR=/opt/nexora/data NEXORA_BACKUP_DIR=/opt/nexora/backups NEXORA_MASTER_KEY_FILE=/opt/nexora/keys/master.key
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/nexora/data /opt/nexora/backups /opt/nexora/keys
+
+[Install]
+WantedBy=multi-user.target

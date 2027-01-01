@@ -1,0 +1,33 @@
+{
+  "name": "nexora-command-center",
+  "version": "1.0.0",
+  "description": "Self-hosted workspace for trading research, commerce and AI workflows",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.mjs",
+    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.mjs",
+    "export": "node scripts/export.mjs",
+    "validate": "node --disable-warning=ExperimentalWarning scripts/validate.mjs",
+    "setup": "npm ci --ignore-scripts --no-audit --no-fund",
+    "demo": "node scripts/demo.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.1",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}

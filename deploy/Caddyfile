@@ -1,0 +1,10 @@
+# Caddy gets and renews the HTTPS certificate automatically. NEXORA_DOMAIN comes from .env.
+{$NEXORA_DOMAIN} {
+	encode zstd gzip
+	# Docker: the "nexora" service. Without Docker (systemd), use 127.0.0.1:7777 instead.
+	reverse_proxy nexora:7777
+	log {
+		output stdout
+		format console
+	}
+}
