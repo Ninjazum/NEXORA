@@ -493,7 +493,7 @@ const analytics = {
     $("#an-warn", el).innerHTML = [
       r.currency === "MIXED" ? `<div class="dc-warning">Магазините са в различни валути — сумите са събрани без конвертиране.</div>` : "",
       r.unknownCostLines ? `<div class="dc-warning">${r.unknownCostLines} реда от поръчки нямат себестойност — свържи продуктите с доставчик (Suppliers) и с Shopify (My Stores), иначе печалбата е надценена.</div>` : "",
-      !r.orders ? `<div class="dc-warning" style="border-color:var(--lc);color:var(--lc)">Няма поръчки за периода${store.products.length ? "" : ""}. Свържи магазин в My Stores.</div>` : "",
+      !r.orders ? `<div class="dc-warning" style="border-color:var(--lc)">Няма поръчки за периода${store.products.length ? "" : ""}. Свържи магазин в My Stores.</div>` : "",
     ].join("");
     $("#an-kpis", el).innerHTML = `
       <div class="kpi"><span>Оборот (нето)</span><b>${m(r.revenue)}</b><small>${r.orders} поръчки · AOV ${m(r.aov)}</small></div>

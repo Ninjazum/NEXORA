@@ -74,7 +74,7 @@ export const galaxy = {
     });
     this.initGL(el).catch((err) => {
       $("#gx-empty", el).style.display = "flex";
-      $("#gx-empty", el).textContent = `3D не тръгна: ${err.message}`;
+      $("#gx-empty", el).textContent = /holo\/vendor/.test(err.message) ? "3D изгледът иска модула HOLO, който не е инсталиран в това копие на NEXORA. Търсенето и списъкът вдясно работят и без него." : `3D изгледът не тръгна в този браузър: ${err.message}`;
     });
   },
   async initGL(el) {

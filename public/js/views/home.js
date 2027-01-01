@@ -70,6 +70,35 @@ const KEY = `<div class="map-key">
   <span><svg viewBox="0 0 44 16"><path d="M4 8h14"/><path d="M24 8h18" stroke-dasharray="1 9"/></svg>изключено или само ръчно</span>
   <a href="#/autopilot">Промени режимите</a></div>`;
 
+/** First steps: three routes, one per kind of work. A stop is done only when the thing really exists. */
+const ROUTES = [
+  { n: 3, name: "Трейдинг", steps: [
+    ["data", "Зареди пазар", "Безплатни исторически свещи за крипто или твой CSV файл.", "backtest"],
+    ["strategy", "Направи стратегия", "Сглоби правила за вход и изход и ги пробвай върху историята.", "backtest"],
+    ["validated", "Провери я честно", "Лабораторията я тества върху данни, които не е виждала.", "lab"],
+    ["running", "Пусни я в симулация", "Търгува с измислени пари, за да видиш как се държи.", "runner"]] },
+  { n: 4, name: "Магазин", steps: [
+    ["product", "Добави продукт", "NEXORA оценява идеята и смята реалната печалба.", "research"],
+    ["supplier", "Намери доставчик", "Реална цена и срок на доставка от CJ Dropshipping.", "suppliers"],
+    ["store", "Свържи Shopify", "Поръчките и продуктите се синхронизират сами.", "stores"],
+    ["listed", "Качи го като чернова", "Ти решаваш кога да излезе в продажба.", "stores"]] },
+  { n: 2, name: "Абонаменти и клиенти", steps: [
+    ["offer", "Опиши какво продаваш", "Името на услугата или софтуера, за който плащат клиентите.", "saas"],
+    ["plan", "Сложи цена", "Един план стига за начало.", "saas"],
+    ["client", "Създай първия клиент", "Получава собствен портал за запитванията си.", "leadpilot"],
+    ["subscriber", "Запиши абонамента", "Оттук нататък виждаш приходите и кой е на път да се откаже.", "saas"]] },
+];
+const startPref = (v) => { try { return v === undefined ? localStorage.getItem("nx.start") : localStorage.setItem("nx.start", v); } catch { return null; } };
+
+function firstSteps(s) {
+  const pref = startPref();
+  if (!s || pref === "off" || ROUTES.some((r) => r.steps.every(([k]) => s[k]))) return "";
+  const r = ROUTES.find((x) => String(x.n) === pref) || ROUTES[0];
+  const now = r.steps.findIndex(([k]) => !s[k]);
+  return `<header><h2>Откъде да започнеш</h2><div class="start-pick" role="group" aria-label="Избери посока">${ROUTES.map((x) => `<button type="button" data-start="${x.n}" data-line="${x.n}" aria-pressed="${x === r}"><span class="bullet">${x.n}</span>${x.name}</button>`).join("")}</div><button type="button" class="btn ghost small" data-start="off">Скрий</button></header>
+    <ol data-line="${r.n}">${r.steps.map(([k, name, why, href], i) => `<li class="${s[k] ? "done" : i === now ? "now" : ""}"><b>${name}</b>${s[k] ? `<small>Готово</small>` : `<small>${why}</small>${i === now ? `<a class="btn primary small" href="#/${href}">Отвори</a>` : ""}`}</li>`).join("")}</ol>`;
+}
+
 export const home = {
   mount(el) {
     el.innerHTML = `
@@ -77,6 +106,7 @@ export const home = {
         <div><h1 id="hm-greet">${greeting()}</h1><p id="hm-summary">Зареждам…</p></div>
         <form id="hm-ask" class="home-ask"><input placeholder="Попитай Nexora, напр. „как върви денят?“" aria-label="Попитай Nexora" autocomplete="off" /><button class="btn primary">Питай</button></form>
       </div>
+      <section class="panel home-start" id="hm-start" hidden></section>
       <section class="panel home-map"><div id="hm-map"></div>${KEY}</section>
       <div class="home-row">
         <section class="panel"><header class="panel-head"><h2>Нужно е внимание</h2><em id="hm-att-n"></em></header><div id="hm-att"></div></section>
@@ -89,6 +119,13 @@ export const home = {
       if (i.value.trim()) emit("assistant:ask", i.value.trim());
       i.value = "";
     });
+    $("#hm-start", el).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-start]");
+      if (!b) return;
+      startPref(b.dataset.start);
+      this.drawStart(el, this.data);
+      $(`[data-start="${b.dataset.start}"]`, el)?.focus();
+    });
     on("home:data", (d) => {
       if (el.isConnected && el.classList.contains("active")) this.render(el, d);
     });
@@ -97,6 +134,11 @@ export const home = {
   },
   async refresh(el) {
     this.render(el, await api("/home"));
+  },
+  drawStart(el, d) {
+    const box = $("#hm-start", el), html = firstSteps(d.start);
+    if (html !== this.startHtml) box.innerHTML = this.startHtml = html;
+    box.hidden = !html;
   },
   drawMap(el, d) {
     const box = $("#hm-map", el), W = Math.round(box.clientWidth);
@@ -116,6 +158,7 @@ export const home = {
       : urgent
         ? `<b>${urgent}</b> ${urgent === 1 ? "нещо иска" : "неща искат"} твоето внимание${ap.pending ? `, от тях <b>${ap.pending}</b> чакат одобрение` : ""}.`
         : `Всичко е под контрол.`;
+    this.drawStart(el, d);
     this.drawMap(el, d);
     $("#hm-att-n", el).textContent = d.attention.length || "";
     $("#hm-att", el).innerHTML = d.attention.length

@@ -1,4 +1,5 @@
 import { createCore } from "./core.js";
+import { labelFields } from "./labels.js";
 import { tint } from "./tint.js";
 import { createVoice, sfx } from "./voice.js";
 import { createNexoraVoice, cleanForSpeech } from "./nexora-voice.js";
@@ -912,6 +913,7 @@ addEventListener("nx:theme", () => { drawSpark(); if (currentRoute) renderView(c
 let resizeT;
 addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => currentRoute && renderView(currentRoute), 150); });
 
+labelFields(document.body);
 updateCoreState();
 showRoute();
 connect();

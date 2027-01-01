@@ -5,6 +5,9 @@
 - New interface. Each of the seven areas is a numbered, coloured line and its pages are the stops. The home screen maps Trading, Store, Orders and Advertising and shows where the current Autopilot policy lets a line run, stops it for approval or cuts it.
 - Light and dark themes, following the system by default. Navigation drawer on phones.
 - Sofia Sans and JetBrains Mono are bundled, so the interface loads no fonts from Google.
+- The English interface is rewritten as whole sentences instead of word-by-word phrases. Server errors, schedule names and the attention list follow the chosen language.
+- "Where to start" on the home screen: a four-stop route for trading, a store or subscriptions. A stop is done only when the thing exists.
+- Every field has a name for screen readers, and clicking a caption focuses its field. Clear messages when the server is not running or the 3D module is missing.
 - Web research is reachable again at `#/deep-research`. It shared the `#/research` address with product research.
 
 ## 1.2.1

@@ -238,9 +238,9 @@ const backtest = {
     return this.draft[side]
       .map(
         (r, i) => `<div class="rule" data-side="${side}" data-i="${i}">
-          <input list="ind-list" data-k="left" value="${esc(r.left)}" />
+          <input list="ind-list" aria-label="Индикатор" data-k="left" value="${esc(r.left)}" />
           <select data-k="op">${Object.entries(OPS).map(([k, v]) => `<option value="${k}" ${k === r.op ? "selected" : ""}>${v}</option>`).join("")}</select>
-          <input list="ind-list" data-k="right" value="${esc(r.right)}" />
+          <input list="ind-list" aria-label="Сравни със стойност или индикатор" data-k="right" value="${esc(r.right)}" />
           <button title="Премахни" data-del>✕</button></div>`,
       )
       .join("") || `<div class="note">Няма условия — тази посока не се търгува.</div>`;

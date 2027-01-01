@@ -77,7 +77,7 @@ async function start() {
       const body = { password: st.password, setupToken: st.token, code, enrollId: st.enroll?.enrollId };
       const btn = el.querySelector("button.primary");
       btn.disabled = true;
-      const r = await fetch(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+      const r = await fetch(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-nexora-lang": document.documentElement.lang }, body: JSON.stringify(body) }).catch(() => null);
       const data = r ? await r.json().catch(() => ({})) : { error: "Няма връзка със сървъра." };
       btn.disabled = false;
       if (r?.ok) {

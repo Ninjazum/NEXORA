@@ -222,6 +222,15 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .vline ol { list-style: none; margin: 0 0 0 8px; padding: 6px 0 0 0; position: relative; } .vline ol::before { content: ""; position: absolute; left: 0; top: -2px; bottom: 20px; width: 6px; border-radius: 3px; background: var(--lc); }
 .vline li a { position: relative; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 40px; padding-left: 26px; color: var(--text); text-decoration: none; }
 .vline li a::before { content: ""; position: absolute; left: -5px; width: 9px; height: 9px; border-radius: 50%; border: 3.5px solid var(--ink); background: var(--panel); } .vline li b { font-size: 18px; color: var(--ink); } .vline li.end b { font-size: 22px; }
+.home-start { margin-bottom: 14px; padding: 16px 20px 18px; } .home-start[hidden] { display: none; }
+.home-start header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; } .home-start h2 { margin: 0; font: 750 18px/1.2 var(--f-body); color: var(--ink); } .home-start header > .btn { margin-left: auto; }
+.start-pick { display: flex; flex-wrap: wrap; gap: 6px; } .start-pick button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 7px; border: 1px solid var(--hair-2); border-radius: 8px; background: transparent; color: var(--text); font: 600 15px/1 var(--f-body); cursor: pointer; }
+.start-pick button[aria-pressed="true"] { border-color: var(--lc); background: color-mix(in srgb, var(--lc) 12%, transparent); color: var(--ink); }
+.home-start ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px 0 0; padding: 0; list-style: none; }
+.home-start li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 30px 18px 0 0; }
+.home-start li::before { content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 6px; background: var(--lc); opacity: 0.35; } .home-start li.done::before { opacity: 1; } .home-start li:last-child::before { right: auto; width: 20px; }
+.home-start li::after { content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 4px solid var(--hair-2); background: var(--panel); } .home-start li.now::after { border-color: var(--ink); } .home-start li.done::after { border-color: var(--lc); background: var(--lc); }
+.home-start li b { color: var(--ink); font-size: 16px; } .home-start li small { color: var(--text); font-size: 14px; line-height: 1.4; } .home-start li .btn { margin-top: 8px; }
 .home-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .home-ok { padding: 10px 0; }
 .home-row canvas { width: 100%; height: 150px; display: block; }
@@ -278,4 +287,4 @@ body.fx-off *, body.fx-off *::before, body.fx-off *::after { animation-duration:
   .view-assistant.active { display: flex; flex-direction: column; overflow-y: auto; } .view-assistant .col-left { order: 2; } .view-assistant :is(.col, .panel) { flex: none; } .dc-feed { max-height: 240px; } .core-corner:is(.bl, .br) { display: none; } .tabs { overflow-x: auto; } .tabs button { flex: none; } .console { min-height: 460px; } .core-wrap { flex: none; height: 260px; }
   .icon-btn { width: 42px; height: 42px; } .bell-pop { position: fixed; top: 56px; right: 8px; }
 }
-@media (max-width: 680px) { .home-row { grid-template-columns: minmax(0, 1fr); } .page-head h1 { font-size: 28px; } .pal-meta { display: none; } .map-key a { margin-left: 0; } }
+@media (max-width: 680px) { .home-start header .start-pick { order: 2; width: 100%; } .home-start ol { grid-template-columns: minmax(0, 1fr); } .home-start li { padding: 0 0 18px 34px; } .home-start li::before { top: 4px; bottom: -4px; left: 7px; right: auto; width: 6px; height: auto; } .home-start li:last-child::before { display: none; } .home-start li::after { top: 2px; } .home-row { grid-template-columns: minmax(0, 1fr); } .page-head h1 { font-size: 28px; } .pal-meta { display: none; } .map-key a { margin-left: 0; } }

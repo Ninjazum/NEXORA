@@ -6,7 +6,7 @@ import { getRiskConfig } from "./trading/risk.js";
 import { mt5Status } from "./trading/mt5.js";
 import { deployments, lastReconcile } from "./trading/runner.js";
 import { listProducts } from "./commerce/products.js";
-import { allOrders } from "./commerce/shopify.js";
+import { allOrders, listStores } from "./commerce/shopify.js";
 import { profitReport } from "./commerce/insights.js";
 import { lastSupplierReconcile } from "./commerce/fulfillment.js";
 import { supportStats } from "./commerce/support.js";
@@ -20,6 +20,9 @@ import { aiEnabled } from "./config.js";
 import { openAlerts } from "./trading/watch.js";
 import { lastValidation } from "./validation.js";
 import { openDecisions } from "./core/decisions.js";
+import { listDatasets, listStrategies } from "./trading/backtest.js";
+import { listProducts as listSaasProducts, listPlans, listSubscriptions } from "./saas/manager.js";
+import { listTenants } from "./leadpilot/tenants.js";
 import { getFx, refreshFx, fxSettings, setFxSettings, BASE } from "./core/money.js";
 
 export function homeData() {
@@ -96,6 +99,10 @@ export function homeData() {
     ads: { connected: adsConnected().length, spendToday: spendToday(), capDay: P.budgets.ad_spend.daily, level: g?.level ?? null },
     ai: { enabled: aiEnabled(), tasks: todayStats(), spendToday: +budgetUsage("ai_usd").day.toFixed(2), budgetDay: P.budgets.ai_usd.daily },
     backup: lastBackup ? { at: lastBackup.createdAt } : null,
+    // what already exists, for the first-steps guide on the home screen
+    start: { data: listDatasets().length > 0, strategy: listStrategies().length > 0, validated: listStrategies().some((s) => ["validated", "forward", "approved"].includes(s.status)), running: deps.length > 0,
+      product: products.length > 0, supplier: products.some((p) => p.supplier), store: listStores().length > 0, listed: products.some((p) => ["listed", "testing", "winner"].includes(p.status)),
+      offer: listSaasProducts().length > 0, plan: listSaasProducts().some((p) => listPlans(p.id).length > 0), client: listTenants().length > 0, subscriber: listSubscriptions().length > 0 },
     at: Date.now(),
   };
 }

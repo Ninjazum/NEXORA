@@ -16,11 +16,17 @@ if(document.documentElement.lang==="en"){
         node.parentElement.closest('input,textarea,code,script,style,[contenteditable],[data-private],[translate=no],.msg-user,.chat-user'))return;
       const systemLine=/^(?:Command center online |Portfolio Manager |Product Hunter |Вход в NEXORA|Паролата за NEXORA|Нов SaaS|Нов бизнес )/.test(node.data.trim());
       if(node.parentElement.closest("pre") && !systemLine)return;
+      const keepValue=()=>{
+        if(node.parentElement.tagName==="OPTION" && !node.parentElement.hasAttribute("value"))
+          node.parentElement.value=node.parentElement.textContent;
+      };
+      // a whole known text reads better than its phrases
+      const text=node.data.trim();
+      if(Object.hasOwn(labels,text)){keepValue();node.data=node.data.replace(text,()=>labels[text]);return}
       const parts=node.data.match(phrase);
       if(!parts || !parts.every(k=>labels[k]) || (!systemLine && parts.every(k=>k.length<3)))return;
       const value=node.data.replace(phrase,k=>labels[k]);
-      if(node.parentElement.tagName==="OPTION" && !node.parentElement.hasAttribute("value"))
-        node.parentElement.value=node.parentElement.textContent;
+      keepValue();
       if(value!==node.data)node.data=value;
     }
     function visit(node){

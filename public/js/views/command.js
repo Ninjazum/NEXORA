@@ -313,7 +313,7 @@ const network = {
             <div data-tab="chat">
               <p class="note" style="margin-top:0">Пиши директно на <b id="nw-target"></b>. Кликни отдел или агент в мрежата, за да смениш. Важните неща агентите записват в Мозъка.</p>
               <div class="chips-row" id="nw-depts"></div>
-              <form id="nw-form" class="row-flex" style="margin-top:8px"><input id="nw-input" placeholder="> напиши команда или въпрос" autocomplete="off" /><button class="btn primary">ИЗПРАТИ</button></form>
+              <form id="nw-form" class="row-flex" style="margin-top:8px"><input id="nw-input" placeholder="напиши команда или въпрос" autocomplete="off" /><button class="btn primary">ИЗПРАТИ</button></form>
               <div id="nw-answer" class="net-answer"></div>
             </div>
             <div data-tab="playbooks" hidden><div id="nw-playbooks" class="list"></div></div>
@@ -369,7 +369,7 @@ const network = {
   feedRow(m) {
     const d = this.state?.departments.find((x) => x.id === m.dept);
     const color = d?.color || "#8ea6ff";
-    return `<div class="feed-row"><time>${hhmmss(m.ts)}</time><b style="color:${color}">${esc((DEPT_LABEL[m.dept] || m.dept).toUpperCase())}</b><span><i>${esc(m.from)}</i> → <i>${esc(m.to)}</i>: ${esc(m.text)}</span></div>`;
+    return `<div class="feed-row"><time>${hhmmss(m.ts)}</time><b><i class="dot" style="background:${color}"></i>${esc((DEPT_LABEL[m.dept] || m.dept).toUpperCase())}</b><span><i>${esc(m.from)}</i> → <i>${esc(m.to)}</i>: ${esc(m.text)}</span></div>`;
   },
   select(el, dept, agent) {
     this.dept = dept;
@@ -388,7 +388,7 @@ const network = {
     if (!$("#nw-target", el).textContent) $("#nw-target", el).textContent = DEPT_LABEL[this.dept];
     $("#nw-depts-live", el).innerHTML = s.departments.map((d) => `
       <div class="dept-row" data-dept="${d.id}">
-        <div class="dept-count" style="border-color:${d.color};color:${d.color}">${d.roles.length}</div>
+        <div class="dept-count" style="border-color:${d.color}">${d.roles.length}</div>
         <div class="dept-main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.lastText || d.roles.join(" · "))}</span></div>
         <div class="dept-state"><em class="${d.status}">${d.status === "working" ? "РАБОТИ" : d.status === "online" ? "ОНЛАЙН" : "ЛОКАЛНО"}</em>${sparkline(d.activity, d.color)}</div>
       </div>`).join("");
