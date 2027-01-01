@@ -294,7 +294,8 @@ async function onInteraction(interaction) {
       log("ok", "crm", `Нов клиент от Discord: ${lead.company}`);
       await interaction.reply({ embeds: [leadEmbed(lead, "Нов клиент добавен")] });
     } else if (interaction.commandName === "pipeline") {
-      if (!isOwner) return interaction.reply({ content: "Само собственикът вижда клиентите и сумите.", ephemeral: true });
+      // unlike the other commands, this one shows clients and sums → closed until NEXORA knows who the owner is
+      if (!owners.length || !isOwner) return interaction.reply({ content: owners.length ? "Само собственикът вижда клиентите и сумите." : "Попълни DISCORD_OWNER_ID в .env, за да виждаш клиентите и сумите тук.", ephemeral: true });
       const p = pipelineSummary();
       const lines = Object.entries(p.byStage).map(([s, n]) => `\`${s.padEnd(9)}\` ${"█".repeat(n)} ${n}`);
       const embed = new EmbedBuilder()

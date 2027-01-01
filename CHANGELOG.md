@@ -27,7 +27,7 @@ Connections ([setup guide](docs/INTEGRATIONS.md))
 - TikTok ads: the daily report covers exactly 30 days and all pages.
 - Claude: costs follow the model that answered and include cache writes. A cut-off tool request or a changed style no longer breaks the chat. Ollama gets a context window that fits the request.
 - MCP: servers of the 2026-07-28 protocol work beside older ones, with paged tool lists and open event streams.
-- Telegram: `/stop` works while the AI is still answering, a new bot can be connected without a restart, and conflicts with another program are explained. Discord reconnects after starting without internet, and `/pipeline` is for the owner only.
+- Telegram: `/stop` works while the AI is still answering, a new bot can be connected without a restart, and conflicts with another program are explained. Discord reconnects after starting without internet, and `/pipeline` is for the owner only (set `DISCORD_OWNER_ID`).
 
 Data safety
 
