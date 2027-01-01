@@ -1,5 +1,5 @@
 {
-  "name": "@nexora/ai-gateway",
+  "name": "@xaozz/nexora-ai-gateway",
   "version": "0.1.0",
   "description": "Order AI providers by privacy, budget and availability.",
   "type": "module",

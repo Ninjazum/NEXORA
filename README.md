@@ -49,11 +49,11 @@ npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-b
 
 | Package | Scope |
 | --- | --- |
-| [@nexora/backtest](packages/backtest) | Indicators, candle aggregation, rule checks and strategy simulation |
-| [@nexora/risk-engine](packages/risk-engine) | Symbol specifications, currency conversion and position sizing |
-| [@nexora/ai-gateway](packages/ai-gateway) | Provider selection based on privacy, availability and budget |
-| [@nexora/agents](packages/agents) | Agent configuration, schedules, model preferences and limits |
-| [@nexora/automations](packages/automations) | Workflow schema and validation of graph and approval paths |
+| [@xaozz/nexora-backtest](packages/backtest) | Indicators, candle aggregation, rule checks and strategy simulation |
+| [@xaozz/nexora-risk-engine](packages/risk-engine) | Symbol specifications, currency conversion and position sizing |
+| [@xaozz/nexora-ai-gateway](packages/ai-gateway) | Provider selection based on privacy, availability and budget |
+| [@xaozz/nexora-agents](packages/agents) | Agent configuration, schedules, model preferences and limits |
+| [@xaozz/nexora-automations](packages/automations) | Workflow schema and validation of graph and approval paths |
 
 ## Verification
 

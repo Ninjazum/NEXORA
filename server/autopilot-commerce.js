@@ -186,7 +186,10 @@ bus.on("approvals.changed", () => {
   clearTimeout(launchKick);
   launchKick = setTimeout(() => {
     for (const l of listLaunches(100).filter((x) => x.status === "waiting_approval")) nudge(l.id);
-    enqueue("launch.advance", {}, { idemKey: `launch-kick:${Math.floor(Date.now() / 5000)}`, source: "одобрение" });
+    // The timer already coalesces bursts. Two separate approvals can arrive
+    // in the same five seconds, even across a restart. Each needs a fresh scan.
+    // Individual launch actions retain their own persistent idempotency keys.
+    enqueue("launch.advance", {}, { source: "одобрение" });
   }, 1500);
 });
 

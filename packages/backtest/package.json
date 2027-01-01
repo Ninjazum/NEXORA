@@ -1,5 +1,5 @@
 {
-  "name": "@nexora/backtest",
+  "name": "@xaozz/nexora-backtest",
   "version": "0.1.0",
   "description": "Replay trading rules against OHLCV candles with multi-timeframe filters.",
   "type": "module",

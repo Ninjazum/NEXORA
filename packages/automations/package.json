@@ -1,5 +1,5 @@
 {
-  "name": "@nexora/automations",
+  "name": "@xaozz/nexora-automations",
   "version": "0.1.0",
   "description": "Validate workflow graphs, typed steps and approval paths.",
   "type": "module",

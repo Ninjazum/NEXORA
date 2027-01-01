@@ -1,4 +1,4 @@
-# @nexora/backtest
+# @xaozz/nexora-backtest
 
 Supply chronological candles with timestamps in milliseconds. Returns a parsed strategy, closed trades, an equity curve and summary statistics. Use at least 200 bars for the trend templates. Synthetic simulations cannot establish future performance.
 
@@ -13,7 +13,7 @@ npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-b
 Use Node.js 22.13+ and ES modules. From a separate project, install the local folder with `npm install /path/to/NEXORA/packages/backtest` after installing the repository dependencies.
 
 ```js
-import { backtestCandles, TEMPLATES } from "@nexora/backtest";
+import { backtestCandles, TEMPLATES } from "@xaozz/nexora-backtest";
 
 const bars = Array.from({length: 500}, (_, i) => {
   const c = 100 + Math.sin(i / 10) * 5;

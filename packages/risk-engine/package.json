@@ -1,5 +1,5 @@
 {
-  "name": "@nexora/risk-engine",
+  "name": "@xaozz/nexora-risk-engine",
   "version": "0.1.0",
   "description": "Estimate position size using contract specifications and conversion rates.",
   "type": "module",

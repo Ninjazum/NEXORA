@@ -1,4 +1,4 @@
-# @nexora/automations
+# @xaozz/nexora-automations
 
 Check a graph of up to 30 steps for invalid references, unreachable nodes, cycles and missing approval paths. Check result.ok before using result.definition. Execution and network controls belong to the host.
 
@@ -13,7 +13,7 @@ npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-a
 Use Node.js 22.13+ and ES modules. From a separate project, install the local folder with `npm install /path/to/NEXORA/packages/automations` after installing the repository dependencies.
 
 ```js
-import { validateDefinition } from "@nexora/automations";
+import { validateDefinition } from "@xaozz/nexora-automations";
 
 const result = validateDefinition({
   trigger:{type:"manual"},
