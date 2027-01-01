@@ -32,6 +32,8 @@ jobs:
   # Every system the README calls supported runs the whole test suite here.
   systems:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    # a branch of this repository already ran on push; a pull request runs them only when it comes from a fork
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
