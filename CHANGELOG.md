@@ -20,7 +20,7 @@ Windows, macOS and Linux
 
 - `start.sh` and `stop.sh` for macOS and Linux, `start.command` to double-click on a Mac. The first run installs the dependencies and creates `.env`, as `start.bat` does.
 - Every change is tested on Windows, macOS (Apple Silicon and Intel) and Linux (x64 and ARM), including a real first start and stop.
-- Plugins did not load when NEXORA or its data was in a folder behind a link. Fixed.
+- Plugins did not load on Node.js 24, or when NEXORA or its data was in a folder behind a link. Fixed on every system.
 - macOS: the memory gauge no longer counts reclaimable memory as used, Apple Silicon is recognised when recommending a local model, and a missing Python no longer opens Apple's developer tools window.
 - MT5 Bridge page finds the official MetaTrader 5 package for macOS and Linux and copies the bridge there. Compiling stays manual. Not tested with a real terminal on those systems.
 

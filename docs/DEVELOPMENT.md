@@ -49,7 +49,8 @@ The `systems` job in CI runs the full test suite on Windows x64, macOS on Apple 
 - Downloaded the ZIP instead of using Git on a Mac? macOS may refuse to open `start.command` because it is not signed. Open Terminal in the folder and run `sh start.sh`.
 - MetaTrader 5 on macOS and Linux is the official MetaQuotes package, which runs the Windows program in Wine. NEXORA looks for it in the default folder of that installer. A broker's own package may use another folder; then download the file from the MT5 Bridge page and copy it by hand. The bridge has only been tested with simulated messages there.
 - Ctrl+Space (microphone) can be taken by macOS for switching the keyboard language. Use the microphone button or change the shortcut in System Settings.
-- The page is checked in Chromium. Browser speech recognition depends on the browser, not on NEXORA.
+- For 1.3.0 every page was opened once in WebKit, the engine of Safari, on macOS and Ubuntu, and in Chromium. This is not part of CI. Browser speech recognition depends on the browser, not on NEXORA.
+- CI uses Node.js 22 everywhere and also Node.js 24 on macOS.
 
 ## Optional integrations
 

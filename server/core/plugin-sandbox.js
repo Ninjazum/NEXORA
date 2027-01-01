@@ -70,7 +70,7 @@ export function startSandbox(m, deps) {
   const dir = fs.realpathSync(m.dir), zod = fs.realpathSync(ZOD_DIR);
   const entry = path.resolve(dir, m.entry);
   const child = fork(RUNNER, [], {
-    execArgv: ["--experimental-permission", `--allow-fs-read=${dir}`, `--allow-fs-read=${RUNNER}`, `--allow-fs-read=${zod}`, "--max-old-space-size=128", "--disable-warning=ExperimentalWarning"],
+    execArgv: ["--permission", `--allow-fs-read=${dir}`, `--allow-fs-read=${RUNNER}`, `--allow-fs-read=${zod}`, "--max-old-space-size=128", "--disable-warning=ExperimentalWarning"],
     env: { NEXORA_PLUGIN: JSON.stringify({ id: m.id, entry: pathToFileURL(entry).href, zod: pathToFileURL(path.join(zod, "index.js")).href }), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
     serialization: "json",
