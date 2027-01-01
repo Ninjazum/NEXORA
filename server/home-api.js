@@ -110,7 +110,8 @@ export function homeData() {
     ai: { enabled: aiEnabled(), tasks: todayStats(), spendToday: +budgetUsage("ai_usd").day.toFixed(2), budgetDay: P.budgets.ai_usd.daily },
     backup: lastBackup ? { at: lastBackup.createdAt } : null,
     // what already exists, for the first-steps guide on the home screen
-    start: { data: listDatasets().length > 0, strategy: listStrategies().length > 0, validated: listStrategies().some((s) => ["validated", "forward", "approved"].includes(s.status)), running: deps.length > 0,
+    start: { data: listDatasets().length > 0 || listStrategies().some((s) => s.validation), // datasets live in memory, a Lab result survives a restart
+      strategy: listStrategies().length > 0, validated: listStrategies().some((s) => ["validated", "forward", "approved"].includes(s.status)), running: deps.length > 0,
       product: products.length > 0, supplier: products.some((p) => p.supplier), store: listStores().length > 0, listed: products.some((p) => ["listed", "testing", "winner"].includes(p.status)),
       offer: listSaasProducts().length > 0, plan: listSaasProducts().some((p) => listPlans(p.id).length > 0), client: listTenants().length > 0, subscriber: listSubscriptions().length > 0 },
     at: Date.now(),
