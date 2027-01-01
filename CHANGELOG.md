@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Profit reports: a refund no longer takes the VAT off twice. A fully refunded €120 order counted as −€20 revenue; it is now €0. The automatic supplier order check uses the same number.
-- Product results, which decide when a product test wins or stops: discount codes are now deducted, and tax that a store adds on top of its prices is not deducted again. Products sold with a discount can show less profit than before.
-
 ## 1.3.0
 
 Interface
@@ -44,6 +39,11 @@ Trading
 - MetaTrader 5 CSV exports (separate date and time), decimal commas and the candle timeframe are recognised. Times without a zone are read as UTC. The higher-timeframe filter now also works on CSV data.
 - Risk checks run again right before an order, so signals arriving together or a kill switch pressed during an AI review are respected. MT5 demo orders on their way count towards the limits, and the kill switch stops queued ones.
 - MT5 demo: a strategy closes only its own positions, a partial close keeps the strategy, broker times are converted to real time, and the quote age limit from the settings is used. Resetting the paper account keeps the MT5 journal. An exit that fails while MT5 is offline is retried.
+
+Store
+
+- Profit reports: a refund no longer takes the VAT off twice. A fully refunded €120 order counted as −€20 revenue; it is now €0. The automatic supplier order check uses the same number.
+- Product results, which decide when a product test wins or stops: discount codes are now deducted, and tax that a store adds on top of its prices is not deducted again. Products sold with a discount can show less profit than before.
 
 Business, SaaS and automations
 

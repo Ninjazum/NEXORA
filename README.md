@@ -57,7 +57,7 @@ To try it without installing anything, open the [Strategy Lab demo](https://ninj
 
 ![Strategy Lab refusing a strategy because it was tested on synthetic prices](docs/assets/lab.png)
 
-The Lab tries 36 parameter sets on up to 12,000 candles and then checks the result on later data, in walk-forward windows and with Monte Carlo. A strategy must pass every criterion before it can run, and then it trades with pretend money. Above, strong numbers are still refused because the prices were synthetic.
+The Lab tries 36 parameter sets on up to 12,000 candles and then checks the result on later data, in walk-forward windows and with Monte Carlo. A strategy must pass every criterion before it can run, and then it trades with pretend money. Above, a strategy that made money in simulation is refused: its profit factor is too low and its prices are synthetic.
 
 We measured the Lab itself on market data its design never used (2024 to 2026, plus six extra markets). Strategies it accepted averaged **+0.08R per trade after costs**, against −0.10R with the previous version. R is the amount risked on a trade.
 
@@ -150,7 +150,7 @@ Guides: [development](docs/DEVELOPMENT.md) · [contributing](CONTRIBUTING.md) ·
 
 ## Tests
 
-`npm test` runs 391 unit and integration tests against temporary local servers. `npm run check` looks for private files and credential patterns. CI runs both, and verifies that the demo and the playground can be rebuilt from source.
+`npm test` runs 395 unit and integration tests against temporary local servers. `npm run check` looks for private files and credential patterns. CI runs both, and verifies that the demo and the playground can be rebuilt from source.
 
 ## Known limits
 
