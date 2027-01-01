@@ -340,7 +340,11 @@ mt5/
     competitors.js    конкуренти, промени в цени, трендове
     insights.js       печалба, рекламен разход
 public/
-  index.html, css/hud.css, css/app.css
+  index.html
+  css/theme.css       цветове, шрифтове, светла и тъмна тема
+  css/components.css  общи компоненти
+  css/shell.css       меню, горна лента, начален екран
+  fonts/              Sofia Sans и JetBrains Mono, локално
   js/app.js           shell, роутер, AI конзола, глас
   js/views/*.js       Overview, Trading, Commerce, System екрани
   js/core.js          анимираното ядро (canvas)

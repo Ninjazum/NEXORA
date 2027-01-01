@@ -33,7 +33,7 @@ async function waitJob(id, label) {
 const pipeline = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Product Pipeline</h1><p>Проучване → кандидат (валидиран доставчик) → чернова в Shopify → тест → winner. Product Hunter търси сам по ключови думи и по това, което пускат конкурентите.</p></div>
+      <div class="page-head"><div><h1>Pipeline</h1><p>Проучване → кандидат (валидиран доставчик) → чернова в Shopify → тест → winner. Product Hunter търси сам по ключови думи и по това, което пускат конкурентите.</p></div>
         <div class="actions"><button class="btn small" id="pl-hunt">⌖ ТЪРСИ СЕГА</button><button class="btn small" id="pl-run">⟳ ПРЕМИНИ ЕТАПИТЕ</button><button class="btn small" id="pl-inv">▣ НАЛИЧНОСТИ</button></div></div>
       ${SAFE}
       <div class="kpis" id="pl-kpis"></div>
@@ -287,7 +287,7 @@ const support = {
   sel: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Support Inbox</h1><p>Запитванията се класифицират, свързват с поръчката и получават чернова: „къде е пратката“ — от реалните данни; останалото — от AI (ако е включен). Връщания и пари → екран Връщания. Отговорите копираш и изпращаш ти.</p></div></div>
+      <div class="page-head"><div><h1>Запитвания</h1><p>Запитванията се класифицират, свързват с поръчката и получават чернова: „къде е пратката“ — от реалните данни; останалото — от AI (ако е включен). Връщания и пари → екран Връщания. Отговорите копираш и изпращаш ти.</p></div></div>
       <div class="kpis" id="su-kpis"></div>
       <div class="grid g3">
         <section class="panel"><header class="panel-head"><span class="idx">INB</span><h2>ЗАПИТВАНИЯ</h2></header><div id="su-list" class="list" style="max-height:560px;overflow:auto"></div></section>

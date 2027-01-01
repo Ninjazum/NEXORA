@@ -1,7 +1,7 @@
 import { holoFixture } from "../fixtures.js";
 // Phase 10 + 11 — offline proof and hardening:
-//   strict-offline blocks EVERY non-local connection of the process (not only the AI) and records it; the page drops
-//   the Google fonts and tells the scripts it is offline; the drill blocks the internet, shows what works locally and
+//   strict-offline blocks EVERY non-local connection of the process (not only the AI) and records it; the page
+//   uses its own fonts and tells the scripts it is offline; the drill blocks the internet, shows what works locally and
 //   proves nothing got out; Production Validation covers the upgrade.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,10 +16,12 @@ before(async () => {
 after(async () => c?.stop());
 const page = () => fetch(`${c.base}/`).then((r) => r.text());
 
-test("strict-offline: the page drops the Google fonts; every connection out is blocked and recorded", async () => {
-  assert.match(await page(), /fonts\.googleapis\.com/, "online: the web fonts are used");
+test("strict-offline: the page never needs Google fonts and says it is offline; every connection out is blocked and recorded", async () => {
+  const online = await page();
+  assert.doesNotMatch(online, /fonts\.googleapis|fonts\.gstatic/, "the fonts are bundled, also online");
+  assert.doesNotMatch(online, /nexora-offline/);
   const net0 = (await c.call("GET", "/api/netguard")).body;
-  assert.ok(net0.webAssets.some((w) => w.host === "fonts.googleapis.com"), "the audit finds the fonts");
+  assert.ok(net0.webAssets.some((w) => w.host === "fonts.googleapis.com"), "the audit finds the brand fonts of Creative Studio");
   assert.equal(net0.enforcing, false);
   await c.call("POST", "/api/ai/command", { text: "офлайн режим" });
   const html = await page();
@@ -36,7 +38,7 @@ test("strict-offline: the page drops the Google fonts; every connection out is b
   const net = (await c.call("GET", "/api/netguard")).body;
   assert.equal(net.enforcing, true);
   await c.call("POST", "/api/ai/command", { text: "само безплатни" });
-  assert.match(await page(), /fonts\.googleapis\.com/, "back online");
+  assert.doesNotMatch(await page(), /nexora-offline/, "back online");
 });
 
 test("the offline drill: local things work, internet things refuse cleanly, nothing gets out", async () => {

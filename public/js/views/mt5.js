@@ -21,7 +21,7 @@ export const mt5View = {
           <section class="panel"><header class="panel-head"><span class="idx">SETUP</span><h2>НАСТРОЙКА В 5 СТЪПКИ</h2></header>
             <div class="list">
               <div class="item"><div class="head"><b>1 · Инсталирай EA-то</b></div><div class="sub">Копира <code>NexoraBridge.mq5</code> в MQL5/Experts/NEXORA и го компилира с MetaEditor на избрания терминал.</div><div id="m5-terms" class="list" style="margin-top:8px"></div>
-                <div class="sub" style="margin-top:6px">Или ръчно: <a href="/api/mt5/ea" style="color:var(--cyan)">изтегли NexoraBridge.mq5</a> → File › Open Data Folder › MQL5 › Experts → отвори в MetaEditor → Compile (F7).</div></div>
+                <div class="sub" style="margin-top:6px">Или ръчно: <a href="/api/mt5/ea" style="color:var(--lc)">изтегли NexoraBridge.mq5</a> → File › Open Data Folder › MQL5 › Experts → отвори в MetaEditor → Compile (F7).</div></div>
               <div class="item"><div class="head"><b>2 · Разреши WebRequest</b></div><div class="sub">MT5 → Tools › Options › Expert Advisors → отметни <i>Allow WebRequest for listed URL</i> и добави:</div>
                 <div class="code" id="m5-url"></div><button class="chip" id="m5-copyurl">⧉ КОПИРАЙ URL</button></div>
               <div class="item"><div class="head"><b>3 · Включи Algo Trading</b></div><div class="sub">Бутонът <i>Algo Trading</i> в лентата на MT5 трябва да е зелен.</div></div>

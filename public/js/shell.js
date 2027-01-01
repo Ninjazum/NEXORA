@@ -11,6 +11,7 @@ const ACTIONS = [
   { id: "ask", icon: "◈", label: "Попитай Nexora…", desc: "Изпраща текста към AI асистента", kw: "ai ask nexora питай", run: (q) => emit("assistant:ask", q || "Какво е най-важното днес?") },
   { id: "broadcast", icon: "◐", label: "ЕФИР режим (скрий суми)", desc: "Ctrl+B — за споделяне на екрана", kw: "broadcast ефир скрий", run: () => document.getElementById("cell-broadcast")?.click() },
   { id: "fx", icon: "✧", label: "Анимации: пълни / леки / изкл.", desc: "Качество на ефектите (леки = по-малко натоварване)", kw: "animations анимации ефекти fx performance бързо", run: () => toast(`Анимации: ${FX_LABEL[fx.next()]}`, "ok") },
+  { id: "theme", icon: "◐", label: "Светла / тъмна тема", desc: "Сменя цветовете на целия интерфейс", kw: "theme dark light тема тъмна светла", run: () => document.getElementById("btn-theme").click() },
   { id: "backup", icon: "⤓", label: "Backup сега", desc: "Копие на всички данни", kw: "backup архив", run: async () => { await api("/system/backup", { method: "POST" }); toast("Backup-ът е в опашката.", "ok"); } },
   { id: "scan", icon: "⌕", label: "Сканирай пазарите", desc: "Режим и сигнали на всички символи", kw: "scan скенер", run: async () => { location.hash = "#/scanner"; await api("/scanner/run", { method: "POST", body: {} }).catch(() => {}); } },
   { id: "hunt", icon: "⌖", label: "Product Hunter — търси сега", desc: "Нови продукти по ключовите думи", kw: "hunter продукти търси", run: async () => { await api("/commerce/pipeline/hunt", { method: "POST" }); toast("Product Hunter търси…", "info"); location.hash = "#/pipeline"; } },
@@ -50,7 +51,7 @@ function draw(q) {
 }
 function render() {
   document.getElementById("palette-list").innerHTML = list
-    .map((x, i) => `<button class="pal-item ${i === sel ? "sel" : ""} ${x.danger ? "danger" : ""}" data-i="${i}"><span class="pal-ico">${x.icon || "·"}</span><span class="pal-main"><b>${esc(x.label)}</b><small>${esc(x.desc || "")}</small></span><span class="pal-meta">${x.type === "page" ? `${esc(x.area.label)}${x.group ? ` · ${esc(x.group)}` : ""}` : "действие"}</span></button>`)
+    .map((x, i) => `<button class="pal-item ${i === sel ? "sel" : ""} ${x.danger ? "danger" : ""}" data-i="${i}">${x.type === "page" ? `<span class="bullet" data-line="${x.area.n}">${x.area.n}</span>` : `<span class="pal-ico">${x.icon || "·"}</span>`}<span class="pal-main"><b>${esc(x.label)}</b><small>${esc(x.desc || "")}</small></span><span class="pal-meta">${x.type === "page" ? esc(x.group || x.area.label) : "действие"}</span></button>`)
     .join("") || `<div class="note" style="padding:14px">Нищо не е намерено.</div>`;
 }
 function choose(i) {
@@ -73,8 +74,8 @@ export function renderHelp(route) {
     ? `<div class="help-kicker">${esc(p.area.label)}${p.group ? ` · ${esc(p.group)}` : ""}</div><h3>${esc(p.label)}</h3>
        <p class="help-what">${esc(h.what)}</p>
        <div class="help-lbl">Как се ползва</div><ol class="help-steps">${h.how.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-       ${h.tip ? `<div class="help-tip">💡 ${esc(h.tip)}</div>` : ""}
-       ${h.related?.length ? `<div class="help-lbl">Свързано</div><div class="help-rel">${h.related.map((r) => `<a href="#/${r}">${esc(pageOf(r).icon)} ${esc(pageOf(r).label)}</a>`).join("")}</div>` : ""}`
+       ${h.tip ? `<div class="help-tip">${esc(h.tip)}</div>` : ""}
+       ${h.related?.length ? `<div class="help-lbl">Свързано</div><div class="help-rel">${h.related.map((r) => `<a href="#/${r}"><span class="bullet" data-line="${pageOf(r).area.n}">${pageOf(r).area.n}</span>${esc(pageOf(r).label)}</a>`).join("")}</div>` : ""}`
     : `<p class="note">Няма описание за тази страница.</p>`;
 }
 
@@ -139,22 +140,21 @@ export function initShell() {
   });
   refreshAttention();
   setInterval(refreshAttention, 60_000);
-  if (localStorage.getItem("nx.tour") !== "2") showTour();
+  if (localStorage.getItem("nx.tour") !== "3") showTour();
 }
 
-/** One-time intro to the new layout. */
+/** One-time intro to the line map. */
 function showTour() {
   const el = document.createElement("div");
   el.className = "tour";
-  el.innerHTML = `<div class="tour-kicker">НОВО В NEXORA</div><h4>По-лесно намиране на всичко</h4>
-    <div class="tour-row"><b>☰</b><span><b>Менюто отляво</b> е разделено на 7 области. Отворена е само тази, в която си.</span></div>
-    <div class="tour-row"><b>⌕</b><span><b>Ctrl+K</b> — търси всяка страница или действие (напр. „backup“, „стратегия“).</span></div>
-    <div class="tour-row"><b>?</b><span><b>Помощ</b> горе вдясно (или F1) — за какво е страницата и как се ползва.</span></div>
-    <div class="tour-row"><b>◔</b><span><b>Звънчето</b> — какво иска твоето внимание. Същото е и на „Днес“.</span></div>
-    <button class="btn primary small">РАЗБРАХ</button>`;
+  el.innerHTML = `<h4>NEXORA вече е карта</h4>
+    <div class="tour-row"><svg class="ico"><use href="#i-map"/></svg><span>Всяка от седемте области е линия със свой цвят. Страниците са спирки по нея.</span></div>
+    <div class="tour-row"><svg class="ico"><use href="#i-stop"/></svg><span>Черният кръг „Ти решаваш“ на началния екран показва къде линията чака твоето одобрение.</span></div>
+    <div class="tour-row"><svg class="ico"><use href="#i-search"/></svg><span>Ctrl+K намира всяка страница или действие.</span></div>
+    <button class="btn primary small">Разбрах</button>`;
   document.body.appendChild(el);
   el.querySelector("button").addEventListener("click", () => {
-    localStorage.setItem("nx.tour", "2");
+    localStorage.setItem("nx.tour", "3");
     el.remove();
   });
 }

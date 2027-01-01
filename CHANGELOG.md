@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New interface. Each of the seven areas is a numbered, coloured line and its pages are the stops. The home screen maps Trading, Store, Orders and Advertising and shows where the current Autopilot policy lets a line run, stops it for approval or cuts it.
+- Light and dark themes, following the system by default. Navigation drawer on phones.
+- Sofia Sans and JetBrains Mono are bundled, so the interface loads no fonts from Google.
+- Web research is reachable again at `#/deep-research`. It shared the `#/research` address with product research.
+
 ## 1.2.1
 
 - Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.

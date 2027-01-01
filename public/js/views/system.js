@@ -31,14 +31,14 @@ export function automationList() {
 const automations = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Automations</h1><p>Работещите автоматизации в NEXORA. Основната верига за трейдинг е по-долу — всеки сигнал минава през всички стъпки.</p></div></div>
+      <div class="page-head"><div><h1>Автоматизации</h1><p>Работещите автоматизации в NEXORA. Основната верига за трейдинг е по-долу — всеки сигнал минава през всички стъпки.</p></div></div>
       <section class="panel"><header class="panel-head"><span class="idx">FLOW</span><h2>АВТОМАТИЗИРАН ТРЕЙДИНГ</h2></header><div class="flow" id="au-flow"></div>
         <p class="note">AI не може да заобиколи риск ограниченията — може само да отхвърли сигнал. Изпълнението е симулирано (paper), докато MT5 мостът не бъде добавен и тестван на демо акаунт.</p></section>
       <div class="grid g2" style="margin-top:14px">
         <section class="panel"><header class="panel-head"><span class="idx">ON</span><h2>АКТИВНИ АВТОМАТИЗАЦИИ</h2></header><div class="list" id="au-list"></div></section>
         <section class="panel"><header class="panel-head"><span class="idx">AI</span><h2>AI АГЕНТИ</h2></header><div class="list" id="au-agents"></div></section>
       </div>
-      <section class="panel phase" style="margin-top:14px"><span class="phase-badge">PHASE 6</span><h3 style="margin:0;font-family:var(--f-hud);letter-spacing:.14em;color:var(--white)">AUTOMATION BUILDER · TASK SCHEDULER</h3>
+      <section class="panel phase" style="margin-top:14px"><span class="phase-badge">PHASE 6</span><h3 style="margin:0;font-family:var(--f-body);color:var(--ink)">AUTOMATION BUILDER · TASK SCHEDULER</h3>
         <ul><li>Визуален builder: тригер (webhook, график, събитие) → условия → действия</li><li>Периодични задачи: дневно резюме на дневника, седмичен отчет за продуктите, проверка на цени</li><li>Telegram известия като втори канал</li></ul></section>`;
     $("#au-list", el).addEventListener("change", async (e) => {
       if (!e.target.dataset.toggle) return;
@@ -68,7 +68,7 @@ const automations = {
 
 const integrations = {
   mount(el) {
-    el.innerHTML = `<div class="page-head"><div><h1>Integrations</h1><p>Външните връзки на NEXORA и какво трябва за всяка.</p></div></div><div class="grid g3" id="in-grid"></div>`;
+    el.innerHTML = `<div class="page-head"><div><h1>Интеграции</h1><p>Външните връзки на NEXORA и какво трябва за всяка.</p></div></div><div class="grid g3" id="in-grid"></div>`;
   },
   refresh(el) {
     const ai = store.ai, d = store.discord, t = store.trading;
@@ -76,12 +76,12 @@ const integrations = {
     const card = (name, state, cls, body) => `<section class="panel"><header class="panel-head"><h2>${name}</h2><span class="tag ${cls}">${state}</span></header><div class="note">${body}</div></section>`;
     $("#in-grid", el).innerHTML = [
       card("CLAUDE AI", ai?.enabled ? "свързан" : "няма ключ", ai?.enabled ? "ok" : "warn", ai?.enabled ? `Модел <b>${esc(ai.model)}</b> · effort ${esc(ai.effort)}` : "Добави <code>ANTHROPIC_API_KEY</code> в .env и рестартирай."),
-      card("DISCORD", d?.status === "online" ? "онлайн" : d?.status || "—", d?.status === "online" ? "ok" : "warn", d?.guild ? `Сървър <b>${esc(d.guild.name)}</b> · бот ${esc(d.botTag)}` : d?.inviteUrl ? `<a href="${esc(d.inviteUrl)}" target="_blank" rel="noopener" style="color:var(--cyan)">Покани бота в сървъра →</a>` : "Добави <code>DISCORD_BOT_TOKEN</code> в .env."),
-      card("TRADINGVIEW", lastTv ? "получава" : "готов", lastTv ? "ok" : "test", lastTv ? `Последен сигнал ${fmt.dt(lastTv.ts)} · ${esc(lastTv.symbol)}` : 'Webhook е активен. Настройка в <a href="#/risk" style="color:var(--cyan)">Risk Manager</a>.'),
+      card("DISCORD", d?.status === "online" ? "онлайн" : d?.status || "—", d?.status === "online" ? "ok" : "warn", d?.guild ? `Сървър <b>${esc(d.guild.name)}</b> · бот ${esc(d.botTag)}` : d?.inviteUrl ? `<a href="${esc(d.inviteUrl)}" target="_blank" rel="noopener" style="color:var(--lc)">Покани бота в сървъра →</a>` : "Добави <code>DISCORD_BOT_TOKEN</code> в .env."),
+      card("TRADINGVIEW", lastTv ? "получава" : "готов", lastTv ? "ok" : "test", lastTv ? `Последен сигнал ${fmt.dt(lastTv.ts)} · ${esc(lastTv.symbol)}` : 'Webhook е активен. Настройка в <a href="#/risk" style="color:var(--lc)">Risk Manager</a>.'),
       card("BINANCE MARKET DATA", "публичен", "ok", "Исторически крипто свещи за бектест и анализ — без ключ."),
-      card("METATRADER 5", t?.mt5?.ready ? "свързан" : t?.mt5?.connected ? "блокиран" : "offline", t?.mt5?.ready ? "ok" : "warn", t?.mt5?.account ? `#${t.mt5.account.login} · ${esc(t.mt5.account.server)} · ${esc(t.mt5.account.tradeMode)}${t.mt5.blocked ? ` · ${esc(t.mt5.blocked)}` : ""}` : 'EA мост, само демо. Настройка в <a href="#/mt5" style="color:var(--cyan)">MT5 Bridge</a>.'),
-      card("SHOPIFY", "активно", "ok", 'Магазини, продукти, поръчки, tracking. Свързване в <a href="#/stores" style="color:var(--cyan)">My Stores</a>.'),
-      card("CJ DROPSHIPPING", "активно", "ok", 'Търсене на доставчици, доставка, поръчки към доставчик. Настройка в <a href="#/suppliers" style="color:var(--cyan)">Suppliers</a>.'),
+      card("METATRADER 5", t?.mt5?.ready ? "свързан" : t?.mt5?.connected ? "блокиран" : "offline", t?.mt5?.ready ? "ok" : "warn", t?.mt5?.account ? `#${t.mt5.account.login} · ${esc(t.mt5.account.server)} · ${esc(t.mt5.account.tradeMode)}${t.mt5.blocked ? ` · ${esc(t.mt5.blocked)}` : ""}` : 'EA мост, само демо. Настройка в <a href="#/mt5" style="color:var(--lc)">MT5 Bridge</a>.'),
+      card("SHOPIFY", "активно", "ok", 'Магазини, продукти, поръчки, tracking. Свързване в <a href="#/stores" style="color:var(--lc)">My Stores</a>.'),
+      card("CJ DROPSHIPPING", "активно", "ok", 'Търсене на доставчици, доставка, поръчки към доставчик. Настройка в <a href="#/suppliers" style="color:var(--lc)">Suppliers</a>.'),
       card("TELEGRAM", "Phase 6", "research", "Втори канал за известия за сигнали и сделки."),
       card("SUPABASE · AUTH", "Phase 7", "research", "Акаунти, workspaces и облачна база, когато NEXORA стане онлайн SaaS."),
       card("STRIPE", "Phase 7", "research", "Абонаменти и плащания."),
@@ -91,7 +91,7 @@ const integrations = {
 
 const notifications = {
   mount(el) {
-    el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p>Събития от трейдинга (откриване, затваряне, отказ, AI вето) и пълният лог на активността. Същите събития отиват и в Discord.</p></div></div>
+    el.innerHTML = `<div class="page-head"><div><h1>Известия</h1><p>Събития от трейдинга (откриване, затваряне, отказ, AI вето) и пълният лог на активността. Същите събития отиват и в Discord.</p></div></div>
       <div class="grid g2"><section class="panel"><header class="panel-head"><span class="idx">EV</span><h2>TRADING СЪБИТИЯ</h2></header><div class="list" id="nt-ev"></div></section>
       <section class="panel"><header class="panel-head"><span class="idx">LOG</span><h2>АКТИВНОСТ</h2></header><ol class="activity" id="nt-log" style="max-height:70vh"></ol></section></div>`;
   },
@@ -140,7 +140,7 @@ const ROADMAP = [
 
 const settings = {
   mount(el) {
-    el.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Настройки на интерфейса и пътна карта на проекта. Ключовете и модела се задават в <code>.env</code>.</p></div></div>
+    el.innerHTML = `<div class="page-head"><div><h1>Настройки</h1><p>Настройки на интерфейса и пътна карта на проекта. Ключовете и модела се задават в <code>.env</code>.</p></div></div>
       <div class="grid g2">
         <section class="panel"><header class="panel-head"><span class="idx">UI</span><h2>ИНТЕРФЕЙС</h2></header>
           <div class="list">

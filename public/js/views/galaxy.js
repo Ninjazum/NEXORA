@@ -23,11 +23,11 @@ export const galaxy = {
       <div class="page-head"><div><h1>Knowledge Galaxy</h1><p>Всичко, което NEXORA знае, като 3D галактика: <b>памет, бележки, проучвания и сайтовете им, мисии, бизнеси, фирми, анализи и Total Recall</b>. Плъзгачът <b>Time Machine</b> показва как е изглеждало знанието на всяка дата. Клик върху звезда → полет до нея → „Отвори източника“. Всичко е локално — нищо не се тегли от интернет.</p></div>
         <div class="actions"><input id="gx-q" placeholder="търси в знанието…" style="width:200px" /><a class="btn small" href="/holo/" target="_blank" rel="noopener">✋ HOLO — с ръце</a></div></div>
       <div class="grid g3">
-        <section class="panel span2" style="position:relative;padding:0;overflow:hidden"><canvas id="gx-c" style="width:100%;height:560px;display:block;cursor:grab"></canvas>
-          <div id="gx-tip" style="position:absolute;pointer-events:none;padding:3px 8px;border-radius:6px;background:rgba(5,10,20,.85);font-size:12px;display:none"></div>
-          <div id="gx-legend" style="position:absolute;left:10px;top:10px;font-size:11px;line-height:1.7"></div>
-          <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center"><button class="chip" id="gx-play">▶</button><input type="range" id="gx-time" min="0" max="1000" value="1000" style="flex:1" /><span class="note" id="gx-when">днес</span></div>
-          <div id="gx-empty" class="note" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center"></div></section>
+        <section class="panel span2" style="position:relative;padding:0;overflow:hidden"><canvas id="gx-c" class="dark-screen" style="width:100%;height:560px;display:block;cursor:grab"></canvas>
+          <div id="gx-tip" style="position:absolute;pointer-events:none;padding:3px 8px;border-radius:6px;background:#0e1214;color:#f4f7f7;font-size:13px;display:none"></div>
+          <div id="gx-legend" style="position:absolute;left:10px;top:10px;font-size:13px;line-height:1.5;color:#d2dadd"></div>
+          <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center"><button class="chip" id="gx-play">▶</button><input type="range" id="gx-time" min="0" max="1000" value="1000" style="flex:1" /><span class="note" id="gx-when" style="color:#d2dadd">днес</span></div>
+          <div id="gx-empty" class="note" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#d2dadd"></div></section>
         <section class="panel"><header class="panel-head"><span class="idx">STAR</span><h2>ИЗБРАНО</h2></header><div id="gx-sel"><p class="note">Кликни звезда.</p></div>
           <header class="panel-head" style="margin-top:12px"><span class="idx">REC</span><h2>TOTAL RECALL</h2><label class="switch" style="margin-left:auto"><input type="checkbox" id="gx-chats" /><i></i>пази разговорите</label></header>
           <div class="row-flex" style="gap:6px"><input id="gx-cap" placeholder="запомни този момент…" style="flex:1" /><button class="chip" id="gx-capb">+</button></div>
@@ -123,7 +123,7 @@ export const galaxy = {
   async refresh(el, force = false) {
     const [g, tl, st] = await Promise.all([this.g && !force ? null : api("/knowledge/graph"), api(`/knowledge/timeline?q=${encodeURIComponent($("#gx-q", el).value.trim())}&limit=60`), api("/knowledge/settings")]);
     $("#gx-chats", el).checked = st.chats;
-    $("#gx-tl", el).innerHTML = tl.length ? tl.map((t) => `<div class="item" data-node="${esc(t.id)}" style="cursor:pointer;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="color:${hex(TYPES[t.type]?.color || 0xffffff)}">●</span> <b>${esc(t.label.slice(0, 90))}</b>${t.type === "recall" ? ` <a href="#" class="note" data-forget="${esc(t.id.slice(7))}">забрави</a>` : ""}<div class="note">${fmt.dt(t.at)} · ${esc(TYPES[t.type]?.label || t.type)}${t.text ? ` · ${esc(t.text.slice(0, 120))}` : ""}</div></div>`).join("") : '<p class="note">Още няма моменти.</p>';
+    $("#gx-tl", el).innerHTML = tl.length ? tl.map((t) => `<div class="item" data-node="${esc(t.id)}" style="cursor:pointer;padding:4px 0;border-bottom:1px solid var(--hair)"><span style="color:${hex(TYPES[t.type]?.color || 0xffffff)}">●</span> <b>${esc(t.label.slice(0, 90))}</b>${t.type === "recall" ? ` <a href="#" class="note" data-forget="${esc(t.id.slice(7))}">забрави</a>` : ""}<div class="note">${fmt.dt(t.at)} · ${esc(TYPES[t.type]?.label || t.type)}${t.text ? ` · ${esc(t.text.slice(0, 120))}` : ""}</div></div>`).join("") : '<p class="note">Още няма моменти.</p>';
     if (g) {
       this.g = g;
       if (this.scene) this.setGraph(g);

@@ -81,7 +81,7 @@ export function placeholder({ phase, title, intro, items, need }) {
   return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${esc(intro)}</p></div></div>
   <section class="panel phase" style="max-width:820px">
     <span class="phase-badge">${esc(phase)}</span>
-    <h3 style="margin:0;font-family:var(--f-hud);letter-spacing:.14em;color:var(--white)">ПЛАНИРАНО</h3>
+    <h3 style="margin:0;font-family:var(--f-body);color:var(--ink)">ПЛАНИРАНО</h3>
     <ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
     ${need ? `<div class="need"><b>Нужно за старт:</b> ${esc(need)}</div>` : ""}
   </section>`;

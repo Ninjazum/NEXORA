@@ -3,7 +3,7 @@ import { store } from "../store.js";
 import { signalItem } from "./trading.js";
 import { automationList, AGENTS } from "./system.js";
 
-const verdictColor = (v) => ({ strong: "#34d399", test: "#22d3ee", risky: "#f59e0b", skip: "#f43f5e" })[v] || "#6b8a9a";
+const verdictColor = (v) => ({ strong: "var(--ok)", test: "var(--s1)", risky: "var(--warn)", skip: "var(--err)" })[v] || "var(--muted)";
 
 function greeting() {
   const h = new Date().getHours();
@@ -58,7 +58,7 @@ export const overview = {
       <div class="kpi violet"><span>Продукти</span><b>${products.length}</b><small>${products.filter((p) => p.status === "winner").length} победители · ${products.filter((p) => p.status === "testing").length} в тест</small></div>
       <div class="kpi violet"><span>Automations</span><b>${autos.filter((x) => x.on).length}</b><small>от ${autos.length} конфигурирани</small></div>
       <div class="kpi violet"><span>AI Agents</span><b>${aiOn ? AGENTS.length : 0}</b><small>${aiOn ? "онлайн" : "офлайн — няма API ключ"}</small></div>`;
-    lineChart($("#ov-eq", el), [{ points: t.equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "#22d3ee", fill: "rgba(34,211,238,0.22)" }], { baseline: t.config.startingBalance });
+    lineChart($("#ov-eq", el), [{ points: t.equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "var(--s1)", fill: true }], { baseline: t.config.startingBalance });
     $("#ov-trstats", el).innerHTML = `
       <div><span>Нетно</span><b class="${fmt.cls(s.netPnl)}">${money(s.netPnl)}</b></div>
       <div><span>Очакване</span><b>${money(s.expectancy)}</b></div>
@@ -67,7 +67,7 @@ export const overview = {
     const top = [...products].sort((x, y) => y.score - x.score).slice(0, 7);
     $("#ov-products", el).innerHTML = top.length
       ? top.map((p) => `<div class="hbar"><span class="name">${esc(p.name)} <span class="note">· ${fmt.eur(p.profit.profit)}/поръчка</span></span><b style="color:${verdictColor(p.verdict)}">${p.score}</b><div class="bar"><i style="width:${p.score}%;background:${verdictColor(p.verdict)}"></i></div></div>`).join("")
-      : `<div class="empty-big"><b>НЯМА ПРОДУКТИ</b><a href="#/research" style="color:var(--cyan)">Добави първата продуктова идея →</a></div>`;
+      : `<div class="empty-big"><b>НЯМА ПРОДУКТИ</b><a href="#/research" style="color:var(--lc)">Добави първата продуктова идея →</a></div>`;
     $("#ov-risk", el).innerHTML =
       (t.config.halted ? `<div class="dc-warning" style="border-color:var(--err);color:var(--err)">■ ТЪРГОВИЯТА Е СПРЯНА</div>` : "") +
       meter("Дневна загуба", a.dailyLoss + a.openRisk, a.dailyLimit, cur) +
