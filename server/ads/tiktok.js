@@ -14,7 +14,14 @@ async function tt(path, { method = "GET", params = {}, body = null, token = sec(
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) url.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
   let last;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { method, headers: { "Access-Token": token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+    let res;
+    try {
+      res = await fetch(url, { method, headers: { "Access-Token": token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+    } catch (err) {
+      last = new Error(`TikTok: няма връзка (${err.message})`); // every write here sets a value, so repeating it is safe
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      continue;
+    }
     const d = await res.json().catch(() => ({}));
     if (res.ok && d.code === 0) return d.data ?? {};
     last = new Error(`TikTok: ${d.message || `HTTP ${res.status}`}${d.code ? ` (код ${d.code})` : ""}`);
@@ -24,10 +31,11 @@ async function tt(path, { method = "GET", params = {}, body = null, token = sec(
   throw last;
 }
 
-async function pages(path, params) {
+async function pages(path, params, size = 100) {
   const out = [];
-  for (let page = 1; page <= 20; page++) {
-    const d = await tt(path, { params: { ...params, page, page_size: 100 } });
+  for (let page = 1; ; page++) {
+    if (page > 200) throw new Error("TikTok: твърде много редове за един период."); // never report half of the spend as all of it
+    const d = await tt(path, { params: { ...params, page, page_size: size } });
     if (!Array.isArray(d.list)) throw new Error("TikTok върна неочакван отговор.");
     out.push(...d.list);
     if (!d.page_info || page >= d.page_info.total_page) break;
@@ -69,9 +77,10 @@ export async function syncTiktok({ days = 30 } = {}) {
   const adsets = (await pages("/adgroup/get/", { advertiser_id: adv })).map((g) => ({ platform: "tiktok", id: String(g.adgroup_id), key: key("tiktok", g.adgroup_id), name: g.adgroup_name, status: st(g.operation_status), effective: g.secondary_status || st(g.operation_status), campaignId: String(g.campaign_id), dailyBudget: budgetOf(g), lifetimeBudget: null }));
   const ads = (await pages("/ad/get/", { advertiser_id: adv })).map((x) => ({ platform: "tiktok", id: String(x.ad_id), key: key("tiktok", x.ad_id), name: x.ad_name, status: st(x.operation_status), effective: x.secondary_status || st(x.operation_status), adsetId: String(x.adgroup_id), campaignId: String(x.campaign_id) }));
   const byAd = new Map(ads.map((a) => [a.id, a]));
-  const start = new Date(Date.now() - Math.min(days, 30) * 86400_000).toLocaleDateString("sv-SE");
+  // a daily report covers at most 30 days, both ends included
+  const start = new Date(Date.now() - (Math.min(days, 30) - 1) * 86400_000).toLocaleDateString("sv-SE");
   const end = new Date().toLocaleDateString("sv-SE");
-  const rows = await pages("/report/integrated/get/", { advertiser_id: adv, report_type: "BASIC", data_level: "AUCTION_AD", dimensions: ["ad_id", "stat_time_day"], metrics: ["spend", "impressions", "clicks", "complete_payment", "complete_payment_roas"], start_date: start, end_date: end });
+  const rows = await pages("/report/integrated/get/", { advertiser_id: adv, report_type: "BASIC", data_level: "AUCTION_AD", dimensions: ["ad_id", "stat_time_day"], metrics: ["spend", "impressions", "clicks", "complete_payment", "complete_payment_roas"], start_date: start, end_date: end }, 1000);
   const daily = rows.map((r) => {
     const m = r.metrics || {}, d = r.dimensions || {};
     const ad = byAd.get(String(d.ad_id));

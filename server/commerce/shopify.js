@@ -73,6 +73,9 @@ export async function gql(storeId, query, variables = {}, { retries = 3 } = {}) 
       tokenCache.delete(storeId);
       throw new Error(`Shopify ${res.status}: невалиден токен или липсващи права (${REQUIRED_SCOPES.join(", ")}).`);
     }
+    if (res.status === 402) throw new Error("Shopify 402: магазинът е замразен заради неплатен план — плати го в Shopify.");
+    if (res.status === 404) throw new Error(`Shopify 404: няма такъв магазин или версията ${SHOPIFY_API_VERSION} на API вече не се поддържа.`);
+    if (res.status === 423) throw new Error("Shopify 423: магазинът е заключен — влез в Shopify и виж какво иска.");
     if (res.status === 429 || res.status >= 500) {
       if (attempt >= retries) throw new Error(`Shopify ${res.status} след ${retries} опита.`);
       await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
@@ -81,11 +84,15 @@ export async function gql(storeId, query, variables = {}, { retries = 3 } = {}) 
     const body = await res.json();
     const throttled = body.errors?.some((e) => e.extensions?.code === "THROTTLED");
     if (throttled && attempt < retries) {
-      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      // Shopify says how many points are missing and how fast they come back — wait exactly that long
+      const c = body.extensions?.cost, t = c?.throttleStatus;
+      const need = t?.restoreRate ? ((Math.min(c.requestedQueryCost ?? 0, t.maximumAvailable ?? Infinity) - t.currentlyAvailable) / t.restoreRate) * 1000 + 250 : 0;
+      await new Promise((r) => setTimeout(r, Math.min(20_000, Math.max(need, 1000 * (attempt + 1)))));
       continue;
     }
     if (body.errors?.length) {
       const err = new Error(`Shopify: ${body.errors.map((e) => e.message).join("; ").slice(0, 400)}`);
+      err.tooCostly = body.errors.some((e) => e.extensions?.code === "MAX_COST_EXCEEDED" || /exceeds the (single query )?max(imum)? cost/i.test(e.message));
       err.accessDenied = body.errors.some((e) => e.extensions?.code === "ACCESS_DENIED" || /access denied|protected customer data/i.test(e.message));
       throw err;
     }
@@ -116,6 +123,15 @@ export async function connectStore({ domain, mode, token, clientId, clientSecret
     Object.assign(store, { name: d.shop.name, currency: d.shop.currencyCode, url: d.shop.primaryDomain?.url, status: "ok", error: null });
     db.save();
     log("ok", "shopify", `Свързан магазин ${store.name} (${domain})`);
+    // say at once which permissions are missing, not weeks later when the first refund or tracking number fails
+    try {
+      const p = await shopifyProbe(store.id);
+      store.missingScopes = p.missing;
+      if (p.missing.length) log("warn", "shopify", `${store.name}: липсват права ${p.missing.join(", ")} — добави ги в приложението и го инсталирай отново`);
+    } catch {
+      store.missingScopes = null; // unknown
+    }
+    db.save();
     audit("info", "credentials", `Shopify достъп за ${domain} е записан (${mode === "token" ? "токен" : "client credentials"})`);
     syncStore(store.id).catch(() => {});
     return store;
@@ -145,31 +161,43 @@ export function disconnectStore(id) {
 
 const money = (set) => Number(set?.shopMoney?.amount ?? 0);
 
-async function paginate(storeId, query, path, variables = {}, maxPages = 10) {
+/**
+ * Read a whole connection. Shopify refuses a single query above 1000 cost points on every plan, and the cost depends on
+ * the page size — so when a page is too expensive, ask for half as many and go on from the same place.
+ */
+async function paginate(storeId, query, path, variables = {}, { first = 100, maxItems = 10_000 } = {}) {
   const out = [];
   let after = null;
-  for (let i = 0; i < maxPages; i++) {
-    const data = await gql(storeId, query, { ...variables, after });
+  for (;;) {
+    let data;
+    try {
+      data = await gql(storeId, query, { ...variables, after, first });
+    } catch (err) {
+      if (!err.tooCostly || first <= 5) throw err;
+      first = Math.max(5, Math.floor(first / 2));
+      continue;
+    }
     const conn = path.split(".").reduce((o, k) => o?.[k], data);
+    if (!Array.isArray(conn?.nodes)) throw new Error("Shopify върна неочакван отговор.");
     out.push(...conn.nodes);
-    if (!conn.pageInfo.hasNextPage) break;
+    if (!conn.pageInfo.hasNextPage) return { nodes: out, truncated: false };
+    if (out.length >= maxItems) return { nodes: out, truncated: true };
     after = conn.pageInfo.endCursor;
   }
-  return out;
 }
 
-const PRODUCTS_Q = `query($after: String) { products(first: 100, after: $after, sortKey: UPDATED_AT, reverse: true) {
+const PRODUCTS_Q = `query($after: String, $first: Int!) { products(first: $first, after: $after, sortKey: UPDATED_AT, reverse: true) {
   pageInfo { hasNextPage endCursor }
   nodes { id title handle status totalInventory onlineStoreUrl updatedAt productType
     featuredMedia { preview { image { url } } }
     variants(first: 10) { nodes { id sku price inventoryQuantity } } } } }`;
 
-const ORDERS_Q = `query($after: String, $q: String) { orders(first: 100, after: $after, sortKey: PROCESSED_AT, reverse: true, query: $q) {
+const ORDERS_Q = `query($after: String, $first: Int!, $q: String) { orders(first: $first, after: $after, sortKey: PROCESSED_AT, reverse: true, query: $q) {
   pageInfo { hasNextPage endCursor }
   nodes { id name createdAt processedAt cancelledAt displayFinancialStatus displayFulfillmentStatus currencyCode
     totalPriceSet { shopMoney { amount } } subtotalPriceSet { shopMoney { amount } } totalShippingPriceSet { shopMoney { amount } }
     totalTaxSet { shopMoney { amount } } totalRefundedSet { shopMoney { amount } } totalDiscountsSet { shopMoney { amount } }
-    lineItems(first: 30) { nodes { id title quantity sku variant { id } product { id } originalUnitPriceSet { shopMoney { amount } } } }
+    lineItems(first: 50) { pageInfo { hasNextPage } nodes { id title quantity currentQuantity unfulfilledQuantity sku variant { id } product { id } originalUnitPriceSet { shopMoney { amount } } } }
     fulfillments(first: 5) { status trackingInfo { number company url } } } } }`;
 
 export async function syncStore(id, { days = 90 } = {}) {
@@ -177,7 +205,7 @@ export async function syncStore(id, { days = 90 } = {}) {
   const store = st.stores.find((s) => s.id === id);
   if (!store) throw new Error("Няма такъв магазин.");
   try {
-    const products = await paginate(id, PRODUCTS_Q, "products");
+    const { nodes: products, truncated: moreProducts } = await paginate(id, PRODUCTS_Q, "products");
     st.products[id] = products.map((p) => ({
       id: p.id,
       title: p.title,
@@ -192,7 +220,8 @@ export async function syncStore(id, { days = 90 } = {}) {
     }));
 
     const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
-    const raw = await paginate(id, ORDERS_Q, "orders", { q: `created_at:>=${since}` });
+    const { nodes: raw, truncated: moreOrders } = await paginate(id, ORDERS_Q, "orders", { q: `created_at:>=${since}` }, { first: 50 });
+    if (moreProducts || moreOrders) log("warn", "shopify", `${store.name}: над 10 000 ${moreProducts ? "продукта" : "поръчки"} — заредени са само най-новите`);
     const prev = new Map((st.orders[id] || []).map((o) => [o.id, o]));
     const orders = raw.map((o) => {
       const old = prev.get(o.id);
@@ -210,14 +239,22 @@ export async function syncStore(id, { days = 90 } = {}) {
         tax: money(o.totalTaxSet),
         refunded: money(o.totalRefundedSet),
         discounts: money(o.totalDiscountsSet),
-        items: o.lineItems.nodes.map((li) => ({ id: li.id, title: li.title, quantity: li.quantity, sku: li.sku, variantId: li.variant?.id ?? null, productId: li.product?.id ?? null, price: money(li.originalUnitPriceSet) })),
+        items: o.lineItems.nodes.map((li) => ({ id: li.id, title: li.title, quantity: li.quantity, toSend: Math.min(li.currentQuantity ?? li.quantity, li.unfulfilledQuantity ?? li.quantity), sku: li.sku, variantId: li.variant?.id ?? null, productId: li.product?.id ?? null, price: money(li.originalUnitPriceSet) })),
+        moreItems: Boolean(o.lineItems.pageInfo?.hasNextPage), // over 50 lines: not all of them are here
         tracking: o.fulfillments.flatMap((f) => f.trackingInfo).filter((t) => t?.number),
         supplier: old?.supplier ?? null, // our CJ order link survives re-syncs
       };
     });
     const fresh = orders.filter((o) => !prev.has(o.id) && prev.size > 0);
-    st.orders[id] = orders;
+    // Without the read_all_orders permission Shopify only shows the last 60 days. Orders NEXORA already knows that are
+    // older than everything it just got stay (with their supplier link), until they leave the period.
+    const got = new Set(orders.map((o) => o.id));
+    const oldest = orders.reduce((m, o) => Math.min(m, Date.parse(o.createdAt)), Date.now() - 59 * 86400_000);
+    const from = Date.now() - days * 86400_000;
+    const kept = [...prev.values()].filter((o) => !got.has(o.id) && Date.parse(o.createdAt) < oldest && Date.parse(o.createdAt) >= from);
+    st.orders[id] = [...orders, ...kept];
     Object.assign(store, { status: "ok", error: null, lastSync: Date.now() });
+    if (store.missingScopes?.length) store.missingScopes = await shopifyProbe(id).then((p) => p.missing, () => store.missingScopes); // added meanwhile?
     db.save();
     for (const o of fresh.slice(0, 10)) {
       bus.emit("commerce.event", { kind: "order", title: `🛒 Нова поръчка ${o.name} · ${o.total.toFixed(2)} ${o.currency}`, text: `${store.name} · ${o.items.map((i) => `${i.quantity}× ${i.title}`).join(", ").slice(0, 300)}` });
@@ -247,7 +284,6 @@ function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
 
-/** Creates (or updates, if already linked) the product in Shopify as a DRAFT — you publish it in Shopify after review. */
 /** NEXORA prices are EUR; a store in another currency gets the converted price (rounded to .99). */
 function storePrice(eur, cur) {
   if (!cur || cur === BASE) return Number(eur).toFixed(2);
@@ -255,6 +291,19 @@ function storePrice(eur, cur) {
   return (Math.ceil(v) - 0.01).toFixed(2);
 }
 
+const PRODUCT_UPDATE_M = `mutation($product: ProductUpdateInput!) { productUpdate(product: $product) {
+  product { id handle status variants(first: 1) { nodes { id } } } userErrors { field message } } }`;
+const VARIANT_PRICE_M = `mutation($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+  productVariantsBulkUpdate(productId: $productId, variants: $variants) { productVariants { id price } userErrors { field message } } }`;
+const check = (r) => {
+  if (r?.userErrors?.length) throw new Error("Shopify: " + r.userErrors.map((e) => `${(e.field || []).join(".")} ${e.message}`).join("; "));
+  return r;
+};
+
+/**
+ * Creates the product in Shopify as a DRAFT — you publish it in Shopify after review. If it is already linked, only its
+ * title, text and price change: a live listing stays live, and variants, tags and photos you added in Shopify stay.
+ */
 export async function publishProduct(storeId, product) {
   const storeCur = db.get().stores.find((s) => s.id === storeId)?.currency || BASE;
   const copy = product.copy;
@@ -262,6 +311,17 @@ export async function publishProduct(storeId, product) {
     ? `<p>${escapeHtml(copy.description).replace(/\n+/g, "</p><p>")}</p><ul>${copy.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
     : `<p>${escapeHtml(product.notes || product.name)}</p>`;
   const sku = product.supplier?.sku || `NX-${product.id}`;
+  const store = db.get().stores.find((s) => s.id === storeId);
+  const adminUrl = (id) => `https://${store.domain}/admin/products/${id.split("/").pop()}`;
+  if (product.shopify?.productId && product.shopify.storeId === storeId) {
+    const productId = product.shopify.productId;
+    const p = check((await gql(storeId, PRODUCT_UPDATE_M, { product: { id: productId, title: copy?.title || product.name, descriptionHtml } })).productUpdate).product;
+    const variantId = product.shopify.variantId || p.variants.nodes[0]?.id || null;
+    if (variantId) check((await gql(storeId, VARIANT_PRICE_M, { productId, variants: [{ id: variantId, price: storePrice(product.sellPrice, storeCur) }] })).productVariantsBulkUpdate);
+    log("ok", "shopify", `Обновен продукт „${copy?.title || product.name}“ в ${store.name} (${p.status})`);
+    syncStore(storeId).catch(() => {});
+    return { ...product.shopify, variantId, handle: p.handle, status: p.status, adminUrl: adminUrl(productId), updatedAt: Date.now() };
+  }
   const input = {
     title: copy?.title || product.name,
     descriptionHtml,
@@ -272,16 +332,12 @@ export async function publishProduct(storeId, product) {
     productOptions: [{ name: "Title", position: 1, values: [{ name: "Default Title" }] }],
     variants: [{ optionValues: [{ optionName: "Title", name: "Default Title" }], price: storePrice(product.sellPrice, storeCur), sku }],
   };
-  if (product.shopify?.productId && product.shopify.storeId === storeId) input.id = product.shopify.productId;
-  if (product.supplier?.image && !input.id) input.files = [{ originalSource: product.supplier.image, contentType: "IMAGE", alt: product.name }];
+  if (product.supplier?.image) input.files = [{ originalSource: product.supplier.image, contentType: "IMAGE", alt: product.name }];
   const d = await gql(storeId, PRODUCT_SET_M, { input, synchronous: true });
-  const errs = d.productSet.userErrors;
-  if (errs?.length) throw new Error("Shopify: " + errs.map((e) => `${(e.field || []).join(".")} ${e.message}`).join("; "));
-  const p = d.productSet.product;
-  const store = db.get().stores.find((s) => s.id === storeId);
-  log("ok", "shopify", `${input.id ? "Обновен" : "Създаден"} продукт „${input.title}“ в ${store.name} (DRAFT)`);
+  const p = check(d.productSet).product;
+  log("ok", "shopify", `Създаден продукт „${input.title}“ в ${store.name} (DRAFT)`);
   syncStore(storeId).catch(() => {});
-  return { storeId, productId: p.id, variantId: p.variants.nodes[0]?.id ?? null, handle: p.handle, status: p.status, sku, adminUrl: `https://${store.domain}/admin/products/${p.id.split("/").pop()}`, publishedAt: Date.now() };
+  return { storeId, productId: p.id, variantId: p.variants.nodes[0]?.id ?? null, handle: p.handle, status: p.status, sku, adminUrl: adminUrl(p.id), publishedAt: Date.now() };
 }
 
 const ADDRESS_Q = `query($id: ID!) { order(id: $id) { id name email phone

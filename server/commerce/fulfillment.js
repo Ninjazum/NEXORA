@@ -9,7 +9,7 @@ import { bus } from "../bus.js";
 import { allOrders, setOrderSupplier } from "./shopify.js";
 import { supplierOrderStatus } from "./suppliers.js";
 
-const UNPAID = /CREATED|UNPAID|WAIT_?PAY|PENDING/i;
+const UNPAID = /CREATED|IN_CART|UNPAID|WAIT_?PAY|PENDING/i;
 const CANCELLED = /CANCEL/i;
 
 export async function reconcileSupplierOrders({ now = Date.now() } = {}) {

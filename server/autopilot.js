@@ -49,6 +49,12 @@ function findOrder(storeId, orderId) {
   return o;
 }
 
+/**
+ * The number CJ gets. "#1001" exists in every Shopify store, and CJ answers a number it already knows with the OLD order —
+ * the second store's customer would get nothing. The tail of Shopify's own order id makes it unique.
+ */
+export const supplierOrderNumber = (o) => `${o.name}-${String(o.id).split("/").pop()}`.replace(/\s+/g, "").slice(-50);
+
 /** Order lines mapped to linked CJ variants, with the estimated supplier cost. */
 export function supplierPlan(order) {
   const products = listProducts();
@@ -56,13 +62,15 @@ export function supplierPlan(order) {
   let cost = 0, logistic = null;
   const missing = [];
   for (const li of order.items) {
+    const quantity = li.toSend ?? li.quantity; // without items the customer cancelled or you already sent
+    if (!(quantity > 0)) continue;
     const p = products.find((x) => x.shopify && (x.shopify.variantId === li.variantId || x.shopify.productId === li.productId || (li.sku && x.shopify.sku === li.sku)));
     if (!p?.supplier?.vid) {
       missing.push(li.title);
       continue;
     }
-    lines.push({ vid: p.supplier.vid, quantity: li.quantity });
-    cost += (p.supplier.cost + p.supplier.shipping) * li.quantity;
+    lines.push({ vid: p.supplier.vid, quantity });
+    cost += (p.supplier.cost + p.supplier.shipping) * quantity;
     logistic ||= p.supplier.logistic;
   }
   return { lines, cost: +cost.toFixed(2), logistic, missing };
@@ -85,6 +93,8 @@ registerAction("cj.create_order", {
     if (o.supplier?.orderId) return { block: `вече има CJ поръчка ${o.supplier.orderId}` };
     if (o.financial !== "PAID") return { block: `плащането е „${o.financial}“, не PAID` };
     const plan = supplierPlan(o);
+    if (o.moreItems) return { block: "над 50 различни артикула — NEXORA не ги вижда всички, поръчай я ръчно в CJ" };
+    if (!plan.missing.length && !plan.lines.length) return { block: "няма артикули за изпращане" };
     if (plan.missing.length) return { block: `няма свързан доставчик за: ${plan.missing.join(", ")}` };
     const L = getPolicy().limits.fulfillment;
     // Both sides in EUR: order net (store currency -> EUR) vs CJ cost (USD -> EUR incl. the card conversion fee)
@@ -109,7 +119,7 @@ registerAction("cj.create_order", {
     if (o.supplier?.orderId) throw Object.assign(new Error(`вече има CJ поръчка ${o.supplier.orderId}`), { permanent: true });
     const plan = supplierPlan(o);
     const addr = await orderAddress(storeId, orderId); // protected customer data — read only now
-    const r = await createSupplierOrder({ orderNumber: o.name, address: addr.shippingAddress, lines: plan.lines, logisticName: logistic || plan.logistic || "CJPacket Ordinary", email: addr.email, phone: addr.phone });
+    const r = await createSupplierOrder({ orderNumber: supplierOrderNumber(o), address: addr.shippingAddress, lines: plan.lines, logisticName: logistic || plan.logistic || "CJPacket Ordinary", email: addr.email, phone: addr.phone });
     setOrderSupplier(storeId, orderId, { source: "cj", orderId: r.orderId, status: r.status, createdAt: Date.now(), estCost: plan.cost });
     return { orderId: r.orderId, status: r.status, actualAmount: plan.cost };
   },
@@ -224,7 +234,8 @@ registerJob("fulfillment.scan", async () => {
     if (o.cancelled || o.supplier?.orderId || o.financial !== "PAID" || !/UNFULFILLED|PARTIALLY/.test(o.fulfillment || "")) continue;
     if (now - Date.parse(o.createdAt) < L.minOrderAgeMin * 60_000) continue; // give the customer time to edit/cancel
     out.checked++;
-    if (supplierPlan(o).missing.length) continue;
+    const plan = supplierPlan(o);
+    if (plan.missing.length || !plan.lines.length || o.moreItems) continue;
     const r = await requestAction("cj.create_order", { storeId: o.storeId, orderId: o.id, orderName: o.name }, { trigger: "auto", requestedBy: "Fulfillment Engine", idemKey: `cj:${o.id}` }).catch((e) => ({ status: "error", reason: e.message }));
     if (r.status !== "skipped") out.requested++;
   }
