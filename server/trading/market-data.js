@@ -5,7 +5,8 @@ import { mt5Status, requestBars } from "./mt5.js";
 import { TF_MS } from "./backtest.js";
 import { checkCandles, recordReport, DataQualityError } from "./data-quality.js";
 
-const BINANCE = () => process.env.NEXORA_BINANCE_MOCK || "https://api.binance.com";
+// the second host serves public market data only and also answers where the main one is not reachable
+const BINANCE = () => (process.env.NEXORA_BINANCE_MOCK ? [process.env.NEXORA_BINANCE_MOCK] : ["https://api.binance.com", "https://data-api.binance.vision"]);
 const CRYPTO = { BTCUSD: "BTCUSDT", ETHUSD: "ETHUSDT" };
 const cache = new Map(); // `${symbol}|${tf}` → { at, candles, source }
 
@@ -17,15 +18,28 @@ function dropForming(candles, tf) {
   return candles.filter((c) => c.t + ms <= now);
 }
 
+async function klines(query) {
+  let last;
+  for (const host of BINANCE()) {
+    try {
+      const res = await fetch(`${host}/api/v3/klines?${query}`, { signal: AbortSignal.timeout(15000) });
+      if (res.ok) return await res.json();
+      last = new Error(`Binance ${res.status}`);
+      if (res.status === 400 || res.status === 429 || res.status === 418) break; // a wrong request or a rate limit is the same everywhere
+    } catch (err) {
+      last = err;
+    }
+  }
+  throw last;
+}
+
 async function fromBinance(symbol, tf, bars) {
   const sym = binanceSymbol(symbol);
   let out = [];
   let endTime;
   while (out.length < bars) {
     const limit = Math.min(1000, bars - out.length + 1);
-    const res = await fetch(`${BINANCE()}/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${limit}${endTime ? `&endTime=${endTime}` : ""}`, { signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`Binance ${res.status}`);
-    const rows = await res.json();
+    const rows = await klines(`symbol=${sym}&interval=${tf}&limit=${limit}${endTime ? `&endTime=${endTime}` : ""}`);
     if (!Array.isArray(rows) || !rows.length) break;
     out = rows.map((r) => ({ t: Number(r[0]), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] })).concat(out);
     endTime = rows[0][0] - 1;

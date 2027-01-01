@@ -60,26 +60,27 @@ export function atr(candles, n = 14) {
   return out;
 }
 
-/** Highest high of the PREVIOUS n bars (excludes the current bar, so breakouts are testable). */
-export function highest(candles, n) {
-  const out = new Array(candles.length).fill(NaN);
-  for (let i = n; i < candles.length; i++) {
-    let m = -Infinity;
-    for (let j = i - n; j < i; j++) m = Math.max(m, candles[j].h);
-    out[i] = m;
+/** Extreme of the PREVIOUS n values for every bar (monotonic queue: one pass whatever n is). */
+function rollingExtreme(values, n, better) {
+  const out = new Array(values.length).fill(NaN);
+  const queue = new Int32Array(values.length);
+  let head = 0, tail = 0;
+  for (let i = 0; i < values.length; i++) {
+    if (i >= n) {
+      while (head < tail && queue[head] < i - n) head++;
+      out[i] = values[queue[head]];
+    }
+    while (head < tail && !better(values[queue[tail - 1]], values[i])) tail--;
+    queue[tail++] = i;
   }
   return out;
 }
 
-export function lowest(candles, n) {
-  const out = new Array(candles.length).fill(NaN);
-  for (let i = n; i < candles.length; i++) {
-    let m = Infinity;
-    for (let j = i - n; j < i; j++) m = Math.min(m, candles[j].l);
-    out[i] = m;
-  }
-  return out;
-}
+/** Highest high of the PREVIOUS n bars (excludes the current bar, so breakouts are testable). */
+export const highest = (candles, n) => rollingExtreme(candles.map((c) => c.h), n, (a, b) => a > b);
+
+/** Lowest low of the PREVIOUS n bars. */
+export const lowest = (candles, n) => rollingExtreme(candles.map((c) => c.l), n, (a, b) => a < b);
 
 /** Wilder's ADX (trend strength 0-100; > 25 trending, < 20 ranging). */
 export function adx(candles, n = 14) {

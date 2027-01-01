@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { jsonFile } from "../jsonfile.js";
 import { ema, rsi, atr } from "./indicators.js";
 import { checkCandles } from "./data-quality.js";
+import { costModel } from "./costs.js";
 import { StrategySchema, TF_MS, backtestCandles } from "../../packages/backtest/index.js";
 export * from "../../packages/backtest/index.js";
 
@@ -192,8 +193,9 @@ export function deleteStrategy(id) {
 
 export function runBacktest(datasetId, strategyInput) {
   const { meta, candles } = getDataset(datasetId);
-  const r = backtestCandles(candles, strategyInput, { tf: datasetTf({ meta, candles }) });
-  return { dataset: meta, strategy: r.strategy, stats: r.stats, trades: r.trades.slice(-400), curve: r.curve, warning: r.trades.length < 30 ? "Под 30 сделки — резултатът не е статистически надежден." : null };
+  const costs = costModel(meta.symbol);
+  const r = backtestCandles(candles, strategyInput, { tf: datasetTf({ meta, candles }), costs });
+  return { dataset: meta, costs, strategy: r.strategy, stats: r.stats, trades: r.trades.slice(-400), curve: r.curve, warning: r.trades.length < 30 ? "Под 30 сделки — резултатът не е статистически надежден." : null };
 }
 
 // ── market snapshot for AI analysis ──────────────────────────

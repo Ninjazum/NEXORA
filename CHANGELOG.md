@@ -6,7 +6,14 @@
 
 Trading
 
-- Backtest (`@xaozz/nexora-backtest` source 0.2.1, not yet on npm): a candle that opens beyond the stop fills at that worse open; the last candle can hit the stop or target; weekly bars start on Monday; RSI of a flat market is 50. Results can be lower than in 1.2.0.
+- Real costs: backtests, the Strategy Lab, Discovery and the paper account charge commission, spread, slippage and overnight financing per market instead of a flat 0.05R. The defaults are assumptions; set your broker's own with `PUT /api/lab/costs/:symbol`.
+- Strategy Lab: up to 12,000 candles instead of 3,000–5,000; parameter sets are ranked with their neighbours, so one lucky result does not win; exits can let a profit run behind a trailing stop; the walk-forward trades must show a t-statistic of at least 1.5. Strategies validated earlier keep their status; validate them again to apply the new bar.
+- On data the design never used, strategies accepted by the new Lab averaged +0.08R per trade after costs, against −0.10R for the 1.2.1 gate. The gain over 1.2.1 is statistically clear; a profit as such is not (95 % interval 0.00 to +0.16R). Method, weak spots and numbers: [docs/TRADING-BENCHMARK.md](docs/TRADING-BENCHMARK.md).
+- Paper trading: stops and targets are now checked every minute against closed candles. Before, without MT5 connected, they were only checked when a new signal arrived. A price past the stop fills there, not at the stop.
+- Runner: indicators get enough candles to match the backtest; a strategy runs only on the timeframe it was validated on; one market without data no longer blocks the trailing stops of the others.
+- Health Monitor: the allowed losing streak follows the strategy's validated win rate; a strategy you resume after an automatic pause is judged from that moment; long histories are no longer cut to 300 trades.
+- New demo entries wait while an MT5 position has no stop loss.
+- Backtest (`@xaozz/nexora-backtest` source 0.3.0, not yet on npm): a candle that opens beyond the stop fills at that worse open; the last candle can hit the stop or target; weekly bars start on Monday; RSI of a flat market is 50. Results can be lower than in 1.2.0.
 - Strategy Lab optimisation no longer scores a trade with prices after its in-sample period.
 - MetaTrader 5 CSV exports (separate date and time), decimal commas and the candle timeframe are recognised. Times without a zone are read as UTC. The higher-timeframe filter now also works on CSV data.
 - Risk checks run again right before an order, so signals arriving together or a kill switch pressed during an AI review are respected. MT5 demo orders on their way count towards the limits, and the kill switch stops queued ones.

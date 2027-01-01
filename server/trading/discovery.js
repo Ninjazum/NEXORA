@@ -14,7 +14,9 @@ import { db, uid, kvGet, kvSet, execLog } from "../core/db.js";
 import { log, bus } from "../bus.js";
 import { getCandles, sourceFor } from "./market-data.js";
 import { saveStrategy, getStrategy, patchStrategy, deleteStrategy, listStrategies, backtestCandles, StrategySchema, TF_MS } from "./backtest.js";
-import { validateStrategy, strategyFromAi, rng } from "./lab.js";
+import { validateStrategy, strategyFromAi, rng, tStat, MAX_RESEARCH_BARS } from "./lab.js";
+import { costModel, stressCosts } from "./costs.js";
+export { tStat };
 
 // ── settings ─────────────────────────────────────────────────
 const Market = z.object({ symbol: z.string().regex(/^[A-Z0-9]{3,12}$/), tf: z.enum(["15m", "30m", "1h", "4h", "1d"]) });
@@ -25,7 +27,7 @@ const Settings = z.object({
   perRun: z.number().int().min(1).max(10),
   maxPerDay: z.number().int().min(1).max(100),
   maxPerMonth: z.number().int().min(1).max(2000),
-  bars: z.number().int().min(1000).max(5000),
+  bars: z.number().int().min(1000).max(MAX_RESEARCH_BARS),
   holdoutPct: z.number().min(10).max(40),
   alpha: z.number().min(0.001).max(0.5), // family-wise false-discovery level for the holdout test
   minHoldoutTrades: z.number().int().min(5).max(500),
@@ -36,7 +38,7 @@ const Settings = z.object({
   stressCostX: z.number().min(1).max(10), // the holdout must stay profitable with the costs multiplied by this
   autoPropose: z.boolean(), // passing strategies are proposed for demo trading (approval or, in AUTONOMOUS, deployed)
 });
-const DEFAULTS = { enabled: false, markets: [{ symbol: "BTCUSD", tf: "1h" }], generator: "auto", perRun: 2, maxPerDay: 6, maxPerMonth: 120, bars: 4000, holdoutPct: 20, alpha: 0.05, minHoldoutTrades: 30, minHoldoutPf: 1.1, improveOverBestPct: 10, autoPropose: true, vaultPct: 15, vaultMaxLooks: 40, stressCostX: 3 };
+const DEFAULTS = { enabled: false, markets: [{ symbol: "BTCUSD", tf: "1h" }], generator: "auto", perRun: 2, maxPerDay: 6, maxPerMonth: 120, bars: 12000, holdoutPct: 20, alpha: 0.05, minHoldoutTrades: 30, minHoldoutPf: 1.1, improveOverBestPct: 10, autoPropose: true, vaultPct: 15, vaultMaxLooks: 40, stressCostX: 2 };
 export const discoverySettings = () => ({ ...DEFAULTS, ...kvGet("discovery.settings", {}) });
 export function setDiscoverySettings(patch) {
   const next = Settings.parse({ ...discoverySettings(), ...patch, ...(patch.markets ? { markets: patch.markets.map((m) => ({ symbol: String(m.symbol).toUpperCase(), tf: m.tf })) } : {}) });
@@ -65,15 +67,6 @@ export function requiredT(experiments, alpha = 0.05) {
   const n = Math.max(1, experiments);
   const perTest = 1 - (1 - alpha) ** (1 / n); // Šidák
   return +invNorm(1 - perTest).toFixed(3);
-}
-
-/** t-statistic of the mean R per trade (is the average trade reliably above zero?). */
-export function tStat(rs) {
-  const n = rs.length;
-  if (n < 2) return 0;
-  const mean = rs.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
-  return sd ? +((mean / sd) * Math.sqrt(n)).toFixed(3) : mean > 0 ? 99 : 0;
 }
 
 // ── generators ───────────────────────────────────────────────
@@ -210,7 +203,7 @@ function countLook(market) {
   kvSet("discovery.vaults", all);
 }
 
-/** The strategy with its costs multiplied: an edge that only exists with cheap fills is not an edge. */
+/** The strategy with its flat costs multiplied (markets without a cost model): an edge that only exists with cheap fills is not an edge. */
 export function stressed(st, stressX) {
   return { ...st, costR: +Math.min(1, Math.max(st.costR * stressX, st.costR + 0.1)).toFixed(3) };
 }
@@ -280,13 +273,15 @@ async function experiment(market, allCandles, { generator, aiGenerate, seed }) {
 
   // 3. holdout: the validated (optimised) version on data nobody has seen
   const st = getStrategy(saved.id);
-  const ho = backtestCandles(candles, StrategySchema.parse(st), { from: split, to: n - 1, tf: market.tf });
+  const strat = StrategySchema.parse(st);
+  const costs = costModel(market.symbol), hardCosts = stressCosts(costs, S.stressCostX);
+  const hard = costs ? strat : stressed(strat, S.stressCostX);
+  const ho = backtestCandles(candles, strat, { from: split, to: n - 1, tf: market.tf, costs });
   const rs = ho.trades.map((t) => t.r);
   const t = tStat(rs);
   const holdout = { symbol: market.symbol, tf: market.tf, from: candles[split].t, to: candles[n - 1].t, bars: n - split, trades: ho.stats.trades, expR: ho.stats.expectancyR, pf: ho.stats.profitFactor, dd: ho.stats.maxDrawdownPct, winRate: ho.stats.winRate, t, need, tested };
-  const strat = StrategySchema.parse(st);
-  const hs = backtestCandles(candles, stressed(strat, S.stressCostX), { from: split, to: n - 1, tf: market.tf });
-  holdout.stress = { x: S.stressCostX, costR: stressed(strat, S.stressCostX).costR, expR: hs.stats.expectancyR, pf: hs.stats.profitFactor };
+  const hs = backtestCandles(candles, hard, { from: split, to: n - 1, tf: market.tf, costs: hardCosts });
+  holdout.stress = { x: S.stressCostX, costR: hs.stats.avgCostR, expR: hs.stats.expectancyR, pf: hs.stats.profitFactor };
   holdout.stability = stability(ho.trades, candles[split].t, candles[n - 1].t + 1);
   const reasons = [];
   if (ho.stats.trades < S.minHoldoutTrades) reasons.push(`holdout сделки ${ho.stats.trades} < ${S.minHoldoutTrades}`);
@@ -303,7 +298,7 @@ async function experiment(market, allCandles, { generator, aiGenerate, seed }) {
   // 4. the locked final test (vault), with stressed costs. Every look is counted.
   if (vaultStart > 0 && allCandles.length - vaultStart >= 20) {
     countLook(market);
-    const vb = backtestCandles(allCandles, stressed(strat, S.stressCostX), { from: vaultStart, to: allCandles.length - 1, tf: market.tf });
+    const vb = backtestCandles(allCandles, hard, { from: vaultStart, to: allCandles.length - 1, tf: market.tf, costs: hardCosts });
     const vs = vaultState(market);
     holdout.vault = { bars: allCandles.length - vaultStart, trades: vb.stats.trades, expR: vb.stats.expectancyR, pf: vb.stats.profitFactor, looks: vs.looks, worn: vs.worn };
     if (vb.stats.trades >= 5 && !(vb.stats.expectancyR > 0)) {
@@ -343,7 +338,7 @@ export async function runDiscovery({ trigger = "schedule", aiGenerate = null, ai
     try {
       // the research window (S.bars) plus everything in the locked vault
       const vs = vaultState(market);
-      if (!cache.has(key)) cache.set(key, (await getCandles(market.symbol, market.tf, Math.min(8000, S.bars + (vs?.bars ?? 0) + 2), { purpose: "research" })).candles);
+      if (!cache.has(key)) cache.set(key, (await getCandles(market.symbol, market.tf, Math.min(20000, S.bars + (vs?.bars ?? 0) + 2), { purpose: "research" })).candles);
       const candles = cache.get(key);
       if (candles.length < 1200) {
         runs.push({ market, verdict: "error", reasons: [`само ${candles.length} свещи — нужни са поне 1200`] });
