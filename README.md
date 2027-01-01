@@ -6,9 +6,13 @@
 
 NEXORA is a self-hosted workspace for one person who runs several things at once: testing trading strategies, a small online store, subscriptions and clients. It does the routine checks, prepares the next step and stops where a decision is yours. Everything runs on your computer with Node.js. Your data stays in a local folder.
 
-![Home screen: four lines for trading, store, orders and advertising meet at the point where you decide](docs/assets/home.png)
+[![Tour of seven NEXORA screens: the map, Strategy Lab, products, subscriptions, agents and Autopilot](docs/assets/tour.gif)](https://ninjazum.github.io/NEXORA/assets/tour.mp4)
 
-The home screen is a map. Each area is a line and its pages are the stops. A solid line runs on its own, a ring means it stops for your approval, and a dotted line is off or manual. The map draws the real Autopilot settings, so you always see what NEXORA may do without you. *Screenshots show sample data.*
+**[▶ Watch the full tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4)** · 2 min 8 s, captions, no sound
+
+The home screen is a map. Each area is a line and its pages are the stops. A solid line runs on its own, a ring means it stops for your approval, and a dotted line is off or manual. The map draws the real Autopilot settings, so you always see what NEXORA may do without you. *The tour and the screenshots show sample data.*
+
+![Home screen: four lines for trading, store, orders and advertising meet at the point where you decide](docs/assets/home.png)
 
 ## Who it helps
 
