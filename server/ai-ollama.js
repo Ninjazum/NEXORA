@@ -10,16 +10,31 @@ const url = () => gatewaySettings().ollamaUrl.replace(/\/$/, "");
 const model = () => ollamaModelName(); // the pinned local model, else the configured one
 export class OllamaError extends Error {}
 
+/**
+ * Ollama silently cuts whatever does not fit its context window — by default only a few thousand tokens, less than NEXORA's
+ * instructions and tool list. Ask for a window that fits this request, in a few fixed sizes (a new size reloads the model).
+ */
+export function contextFor(body) {
+  const fixed = Number(process.env.NEXORA_OLLAMA_CTX);
+  if (fixed >= 2048) return fixed;
+  const text = JSON.stringify({ m: (body.messages || []).map(({ images, ...m }) => m), t: body.tools, f: body.format });
+  const images = (body.messages || []).reduce((n, m) => n + (m.images?.length || 0), 0);
+  const need = [...text].reduce((n, c) => n + (c.charCodeAt(0) < 128 ? 0.3 : 0.6), 0) + images * 2000 + 3000; // + room for the answer
+  return [8192, 16384, 32768].find((n) => n >= need) || 65536;
+}
+
 async function chat(body, { signal = null } = {}) {
   return withSlot("ollama", async () => {
     const ctl = AbortSignal.timeout(180000);
     let res;
     try {
-      res = await fetch(`${url()}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: model(), stream: false, ...body }), signal: signal ? AbortSignal.any([signal, ctl]) : ctl });
+      res = await fetch(`${url()}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: model(), stream: false, options: { num_ctx: contextFor(body) }, ...body }), signal: signal ? AbortSignal.any([signal, ctl]) : ctl });
     } catch (err) {
       throw new OllamaError(`Ollama не отговаря на ${url()} (${err.message}) — пуснат ли е?`);
     }
     const j = await res.json().catch(() => ({}));
+    if (!res.ok && body.tools?.length && /does not support tools/i.test(j.error || "")) throw new OllamaError(`Ollama: моделът ${model()} не може да ползва инструменти — избери друг (напр. qwen3 или llama3.1) в Nexora › AI Gateway.`);
+    if (res.status === 404) throw new OllamaError(`Ollama: моделът ${body.model || model()} не е изтеглен — пусни „ollama pull ${body.model || model()}“.`);
     if (!res.ok) throw new OllamaError(`Ollama: ${j.error || res.status}`);
     stats.byProvider.ollama++;
     noteModelUse({ provider: "ollama", model: j.model || model(), tokensIn: j.prompt_eval_count || 0, tokensOut: j.eval_count || 0 });

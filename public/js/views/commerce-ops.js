@@ -208,6 +208,7 @@ const stores = {
       ? d.stores.map((s) => `<div class="item" data-store="${s.id}" style="cursor:pointer;${s.id === this.selected ? "border-color:var(--cyan)" : ""}"><div class="head"><b>${esc(s.name)}</b><span class="tag ${s.status === "ok" ? "ok" : "err"}">${s.status === "ok" ? "свързан" : "грешка"}</span></div>
           <div class="sub">${esc(s.domain)} · ${s.currency || ""} · ${s.products} продукта · ${s.orders} поръчки (90 д.) · ${s.auth === "client" ? "Dev Dashboard" : "токен"} · синхр. ${s.lastSync ? fmt.dt(s.lastSync) : "—"}</div>
           ${s.error ? `<div class="sub neg">${esc(s.error)}</div>` : ""}
+          ${s.missingScopes?.length ? `<div class="sub neg"><b>Липсват права в Shopify</b> <code>${esc(s.missingScopes.join(", "))}</code></div>` : ""}
           <div class="row-flex" style="margin-top:6px;justify-content:flex-end"><button class="chip" data-act="sync" style="flex:none">↻ СИНХРОНИЗИРАЙ</button><button class="chip" data-act="del" style="flex:none">✕</button></div></div>`).join("")
       : `<section class="panel"><div class="empty-big"><b>НЯМА МАГАЗИНИ</b>Свържи първия магазин отляво.</div></section>`;
     this.renderPublish(el);

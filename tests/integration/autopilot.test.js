@@ -59,14 +59,14 @@ describe("fulfillment engine", () => {
     await c.call("POST", `/api/commerce/stores/${storeId}/sync`);
     await c.call("PUT", "/api/autopilot", { engines: { fulfillment: { mode: "autonomous" } } });
     await runScan();
-    await until(() => mock.seen.cjOrders.some((o) => o.orderNumber === "#1002"));
+    await until(() => mock.seen.cjOrders.some((o) => o.orderNumber.startsWith("#1002-")));
     mock.state.orders.push(mock.order(1003, "#1003"));
     await c.call("POST", `/api/commerce/stores/${storeId}/sync`);
     await c.call("PUT", "/api/autopilot", { limits: { fulfillment: { maxOrderCost: 5 } } });
     await runScan();
     const a = await until(async () => (await state()).approvals.pending.find((x) => x.details.order === "#1003"));
     assert.match(a.details.reason, /лимит/);
-    assert.ok(!mock.seen.cjOrders.some((o) => o.orderNumber === "#1003"));
+    assert.ok(!mock.seen.cjOrders.some((o) => o.orderNumber.startsWith("#1003-")));
   });
 
   test("unpaid orders are never sent", async () => {
@@ -75,7 +75,7 @@ describe("fulfillment engine", () => {
     await c.call("PUT", "/api/autopilot", { limits: { fulfillment: { maxOrderCost: 60 } } });
     await runScan();
     await sleep(1500);
-    assert.ok(!mock.seen.cjOrders.some((o) => o.orderNumber === "#1004"));
+    assert.ok(!mock.seen.cjOrders.some((o) => o.orderNumber.startsWith("#1004-")));
     assert.ok(!(await state()).approvals.pending.some((x) => x.details.order === "#1004"));
   });
 });
