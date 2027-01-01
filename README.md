@@ -1,4 +1,4 @@
-![NEXORA. Trading research, commerce and AI workflows. Four lines meet where you decide.](docs/assets/banner.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg"><img src="docs/assets/banner.svg" alt="NEXORA. Does the routine work. Stops where you decide." width="1280"></picture>
 
 # NEXORA
 
