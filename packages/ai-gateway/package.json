@@ -14,5 +14,20 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ninjazum/NEXORA.git",
+    "directory": "packages/ai-gateway"
+  },
+  "bugs": {
+    "url": "https://github.com/Ninjazum/NEXORA/issues"
+  },
+  "homepage": "https://github.com/Ninjazum/NEXORA/tree/main/packages/ai-gateway#readme",
+  "keywords": [
+    "nexora",
+    "ai-gateway",
+    "javascript",
+    "nodejs"
+  ]
 }

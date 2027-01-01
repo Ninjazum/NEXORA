@@ -15,5 +15,20 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ninjazum/NEXORA.git",
+    "directory": "packages/risk-engine"
+  },
+  "bugs": {
+    "url": "https://github.com/Ninjazum/NEXORA/issues"
+  },
+  "homepage": "https://github.com/Ninjazum/NEXORA/tree/main/packages/risk-engine#readme",
+  "keywords": [
+    "nexora",
+    "risk-engine",
+    "javascript",
+    "nodejs"
+  ]
 }

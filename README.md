@@ -2,6 +2,8 @@
 
 # NEXORA
 
+[Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [Project website](https://ninjazum.github.io/NEXORA/) · [Releases](https://github.com/Ninjazum/NEXORA/releases) · [Starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
 A self-hosted Node.js workspace for replaying trading strategies, managing stores and running AI-assisted workflows. Keep the application on your machine or use the five libraries independently.
 
 [Български](README.bg.md) · [Watch the 18-second demo](docs/assets/demo.mp4) · [Developer guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
@@ -39,7 +41,11 @@ The optional HOLO viewer, external financial skill packs and their Python PDF ge
 
 ## Libraries
 
-Each package has an ES module entry point, a local installation example and an MIT license. The names below are proposed npm package names. Use the source folders until releases are available.
+Each package has an ES module entry point, a local installation example and an MIT license. Install a package directly from the [GitHub release](https://github.com/Ninjazum/NEXORA/releases/tag/v1.0.0). Each package README includes the exact command and an example. The package names in imports are the names inside the archives.
+
+~~~sh
+npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.0.0/nexora-backtest-0.1.0.tgz
+~~~
 
 | Package | Scope |
 | --- | --- |
