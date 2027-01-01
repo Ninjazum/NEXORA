@@ -63,7 +63,7 @@ const lab = {
   selected: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Strategy Lab</h1><p>Всяка стратегия минава оптимизация (само върху 70% от данните), тест върху останалите 30%, walk-forward и Monte Carlo. Само валидирани стратегии могат да отидат в Runner.</p></div></div>
+      <div class="page-head"><div><h1>Лаборатория</h1><p>Всяка стратегия минава оптимизация (само върху 70% от данните), тест върху останалите 30%, walk-forward и Monte Carlo. Само валидирани стратегии могат да отидат в Runner.</p></div></div>
       ${SAFETY}
       <div class="grid g3 lab-grid">
         <div class="stack">
@@ -190,7 +190,7 @@ const lab = {
       if (o) o.selected = true;
     }
     const c = $(".lab-curve", el);
-    if (c && v?.oosCurve) lineChart(c, [{ points: v.oosCurve.map((p) => ({ x: p.t, y: p.equity })), color: v.passed ? "#34d399" : "#f43f5e", fill: v.passed ? "rgba(52,211,153,0.18)" : "rgba(244,63,94,0.15)" }], { baseline: v.oosCurve[0]?.equity, xFormat: fmt.date });
+    if (c && v?.oosCurve) lineChart(c, [{ points: v.oosCurve.map((p) => ({ x: p.t, y: p.equity })), color: v.passed ? "var(--ok)" : "var(--err)", fill: true }], { baseline: v.oosCurve[0]?.equity, xFormat: fmt.date });
     if (running && !this.polling) {
       this.polling = true;
       this.poll(el, running.id).finally(() => (this.polling = false));
@@ -203,7 +203,7 @@ const lab = {
 const runner = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Strategy Runner</h1><p>Валидираните стратегии се проверяват на всяка затворена свещ (без TradingView). Всеки сигнал минава през Autopilot → Risk Manager → paper / MT5 demo. Една свещ = най-много един сигнал, дори след рестарт.</p></div>
+      <div class="page-head"><div><h1>Работещи стратегии</h1><p>Валидираните стратегии се проверяват на всяка затворена свещ (без TradingView). Всеки сигнал минава през Autopilot → Risk Manager → paper / MT5 demo. Една свещ = най-много един сигнал, дори след рестарт.</p></div>
         <div class="actions"><button class="btn small" id="rn-now">⟳ ПРОВЕРИ СЕГА</button><button class="btn small" id="rn-rec">⚖ СВЕРКА</button></div></div>
       ${SAFETY}
       <div class="kpis" id="rn-kpis"></div>
@@ -323,7 +323,7 @@ const REGIME_CLS = { "възходящ тренд": "pos", "низходящ т�
 const scanner = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Market Scanner</h1><p>Режим на пазара на 1h / 4h / 1d (ADX, EMA 20/50/200, волатилност спрямо медианата) и кои валидирани стратегии имат сигнал сега. Обновява се на 15 мин.</p></div>
+      <div class="page-head"><div><h1>Скенер</h1><p>Режим на пазара на 1h / 4h / 1d (ADX, EMA 20/50/200, волатилност спрямо медианата) и кои валидирани стратегии имат сигнал сега. Обновява се на 15 мин.</p></div>
         <div class="actions"><button class="btn small" id="sc-run">⟳ СКАНИРАЙ СЕГА</button></div></div>
       <section class="panel"><div id="sc-out"></div></section>`;
     $("#sc-run", el).addEventListener("click", async (e) => {

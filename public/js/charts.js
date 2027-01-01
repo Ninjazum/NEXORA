@@ -1,11 +1,11 @@
-// NEXORA chart engine (canvas): smooth monotone curves, animated draw-in, glow, crosshair + tooltip on hover,
+// NEXORA chart engine (canvas): smooth monotone curves, animated draw-in, crosshair + tooltip on hover,
 // live "last value" marker, profit/loss shading around a baseline, candles with volume and OHLC readout.
 // Same API as before: lineChart(canvas, series, opts) and candleChart(canvas, candles, opts).
+// Colours are theme tokens ("var(--ok)"), resolved when drawing, so a chart follows the light and dark theme.
 import { fx } from "./fx.js";
+import { tint } from "./tint.js";
 
-const FONT = '10.5px "JetBrains Mono", monospace';
-const MUTED = "rgba(120,155,172,0.9)";
-const GRID = "rgba(94,231,255,0.07)";
+const FONT = '12px "Sofia Sans", system-ui, sans-serif';
 const state = new WeakMap(); // canvas → { draw(progress, hover), sig, hover, raf, listeners }
 
 function setup(canvas) {
@@ -77,25 +77,22 @@ function tooltip(ctx, w, h, x, y, lines) {
   if (ty < 4) ty = y + 14;
   if (ty + th > h - 2) ty = h - th - 2;
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.6)";
-  ctx.shadowBlur = 14;
-  roundRect(ctx, tx, ty, tw, th, 7);
-  ctx.fillStyle = "rgba(6,12,24,0.94)";
+    roundRect(ctx, tx, ty, tw, th, 7);
+  ctx.fillStyle = tint("--panel");
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "rgba(94,231,255,0.45)";
+  ctx.strokeStyle = tint("--hair-2");
   ctx.stroke();
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
   lines.forEach((l, i) => {
     const ly = ty + pad + i * lh;
     if (l.color) {
-      ctx.fillStyle = l.color;
+      ctx.fillStyle = tint(l.color);
       ctx.beginPath();
       ctx.arc(tx + pad + 4, ly + 6, 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = l.head ? "#f8fafc" : l.color ? "#cfe9f3" : MUTED;
+    ctx.fillStyle = l.head ? tint("--ink") : l.color ? tint("--text") : tint("--muted");
     ctx.font = l.head ? `600 ${FONT}` : FONT;
     ctx.fillText(l.text, tx + pad + (l.color ? 14 : 0), ly);
   });
@@ -106,11 +103,9 @@ function valueTag(ctx, w, y, text, color) {
   ctx.font = FONT;
   const tw = ctx.measureText(text).width + 12;
   roundRect(ctx, w - tw - 2, y - 9, tw, 18, 5);
-  ctx.fillStyle = color;
-  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = tint(color);
   ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#001018";
+  ctx.fillStyle = tint("--lon");
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(text, w - tw + 4, y + 0.5);
@@ -160,11 +155,11 @@ function mount(canvas, sig, draw, { live = false } = {}) {
 }
 
 const emptyState = (ctx, w, h, text = "Няма достатъчно данни още") => {
-  ctx.fillStyle = "rgba(94,231,255,0.05)";
+  ctx.fillStyle = tint("--well");
   roundRect(ctx, w / 2 - 120, h / 2 - 22, 240, 44, 10);
   ctx.fill();
-  ctx.fillStyle = MUTED;
-  ctx.font = '12.5px "Exo 2", sans-serif';
+  ctx.fillStyle = tint("--muted");
+  ctx.font = '14px "Sofia Sans", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, w / 2, h / 2);
@@ -198,19 +193,19 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
     ctx.textBaseline = "middle";
     for (const v of ticks) {
       const y = Y(v);
-      ctx.strokeStyle = GRID;
+      ctx.strokeStyle = tint("--hair");
       ctx.setLineDash([2, 4]);
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(w - right, y);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = MUTED;
+      ctx.fillStyle = tint("--muted");
       ctx.fillText(yFormat(v), left - 8, y);
     }
     if (xFormat) {
       ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = MUTED;
+      ctx.fillStyle = tint("--muted");
       const n = Math.min(5, Math.max(2, Math.floor(W / 140)));
       for (let i = 0; i < n; i++) {
         const xv = x0 + ((x1 - x0) * i) / (n - 1);
@@ -220,7 +215,7 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
     }
     if (baseline != null) {
       ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = "rgba(248,250,252,0.28)";
+      ctx.strokeStyle = tint("--hair-2");
       ctx.beginPath();
       ctx.moveTo(left, Y(baseline));
       ctx.lineTo(w - right, Y(baseline));
@@ -258,30 +253,17 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
         };
         if (baseline != null) {
           const by = Y(baseline);
-          fillArea(top, by, "rgba(52,211,153,0.30)", "rgba(52,211,153,0.02)"); // above the start = profit
-          fillArea(by, top + H, "rgba(244,63,94,0.02)", "rgba(244,63,94,0.30)"); // below = loss
-        } else fillArea(top, top + H, ser.fill, "rgba(0,0,0,0)");
+          fillArea(top, by, tint("--ok", 0.24), tint("--ok", 0.03)); // above the start = profit
+          fillArea(by, top + H, tint("--err", 0.03), tint("--err", 0.24)); // below = loss
+        } else fillArea(top, top + H, tint(ser.color, 0.2), tint(ser.color, 0));
       }
-      // glow pass + crisp line
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.beginPath();
       smoothPath(ctx, pts);
-      ctx.strokeStyle = ser.color;
-      ctx.globalAlpha = 0.22;
-      ctx.lineWidth = (ser.width || 2) + 5;
+      ctx.strokeStyle = tint(ser.color);
+      ctx.lineWidth = ser.width || 2.5;
       ctx.stroke();
-      ctx.globalAlpha = 1;
-      const grad = ctx.createLinearGradient(left, 0, left + W, 0);
-      grad.addColorStop(0, ser.color + "66");
-      grad.addColorStop(0.35, ser.color);
-      grad.addColorStop(1, ser.color);
-      ctx.strokeStyle = ser.color.startsWith("#") && ser.color.length === 7 ? grad : ser.color;
-      ctx.lineWidth = ser.width || 2;
-      ctx.shadowColor = ser.color;
-      ctx.shadowBlur = 10;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
     }
     ctx.restore();
 
@@ -292,7 +274,7 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
         const lp = main.points.at(-1);
         const lx = X(lp.x), ly = Y(lp.y);
         const pulse = fx.level() === "full" ? (Math.sin((now || 0) / 380) + 1) / 2 : 0.5;
-        ctx.fillStyle = main.color;
+        ctx.fillStyle = tint(main.color);
         ctx.globalAlpha = 0.18 + pulse * 0.2;
         ctx.beginPath();
         ctx.arc(lx, ly, 6 + pulse * 5, 0, Math.PI * 2);
@@ -308,7 +290,7 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
     // crosshair + tooltip
     if (hover && hover.x >= left && hover.x <= left + W && progress >= 1) {
       const xv = x0 + ((hover.x - left) / W) * (x1 - x0);
-      ctx.strokeStyle = "rgba(94,231,255,0.35)";
+      ctx.strokeStyle = tint("--muted");
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.moveTo(hover.x, top);
@@ -322,8 +304,8 @@ export function lineChart(canvas, series, { yFormat = (v) => Math.round(v).toLoc
         let best = ser.points[0];
         for (const p of ser.points) if (Math.abs(p.x - xv) < Math.abs(best.x - xv)) best = p;
         const px = X(best.x), py = Y(best.y);
-        ctx.fillStyle = "#061020";
-        ctx.strokeStyle = ser.color;
+        ctx.fillStyle = tint("--panel");
+        ctx.strokeStyle = tint(ser.color);
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(px, py, 4.5, 0, Math.PI * 2);
@@ -367,14 +349,14 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
     for (const v of ticks) {
       const y = Y(v);
       if (y < top || y > priceBottom) continue;
-      ctx.strokeStyle = GRID;
+      ctx.strokeStyle = tint("--hair");
       ctx.setLineDash([2, 4]);
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(w - right, y);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = MUTED;
+      ctx.fillStyle = tint("--muted");
       ctx.fillText(v.toFixed(digits), left - 8, y);
     }
     // volume
@@ -382,7 +364,7 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
       const vmax = Math.max(...candles.map((c) => c.v || 0)) || 1;
       candles.forEach((c, i) => {
         const vh = ((c.v || 0) / vmax) * volH * progress;
-        ctx.fillStyle = c.c >= c.o ? "rgba(52,211,153,0.22)" : "rgba(244,63,94,0.22)";
+        ctx.fillStyle = c.c >= c.o ? tint("--ok", 0.22) : tint("--err", 0.22);
         ctx.fillRect(X(i) - Math.max(1, step * 0.62) / 2, mainH - vh, Math.max(1, step * 0.62), vh);
       });
     }
@@ -393,26 +375,18 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
       const mid = (c.o + c.c) / 2;
       const k = progress;
       const g = (v) => Y(mid + (v - mid) * k);
-      const col = up ? "#34d399" : "#f43f5e";
-      ctx.strokeStyle = col;
+      const col = up ? "var(--ok)" : "var(--err)";
+      ctx.strokeStyle = tint(col);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(X(i), g(c.h));
       ctx.lineTo(X(i), g(c.l));
       ctx.stroke();
       const y1 = g(Math.max(c.o, c.c)), y2 = g(Math.min(c.o, c.c));
-      const grad = ctx.createLinearGradient(0, y1, 0, y2 + 1);
-      grad.addColorStop(0, up ? "rgba(52,211,153,0.95)" : "rgba(244,63,94,0.65)");
-      grad.addColorStop(1, up ? "rgba(52,211,153,0.6)" : "rgba(244,63,94,0.95)");
-      ctx.fillStyle = grad;
-      if (i === candles.length - 1) {
-        ctx.shadowColor = col;
-        ctx.shadowBlur = 12;
-      }
+      ctx.fillStyle = tint(col);
       ctx.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1));
-      ctx.shadowBlur = 0;
     });
-    // overlays (EMA …) with glow
+    // overlays (EMA …)
     for (const o of overlays) {
       const pts = [];
       o.values.forEach((v, i) => Number.isFinite(v) && pts.push([X(i), Y(v)]));
@@ -423,10 +397,8 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
       ctx.clip();
       ctx.beginPath();
       smoothPath(ctx, pts);
-      ctx.strokeStyle = o.color;
-      ctx.lineWidth = 1.6;
-      ctx.shadowColor = o.color;
-      ctx.shadowBlur = 8;
+      ctx.strokeStyle = tint(o.color);
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.restore();
     }
@@ -435,41 +407,38 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
       const y = Y(l.price);
       if (y < top || y > priceBottom) continue;
       ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = l.color || "rgba(139,92,246,0.85)";
+      ctx.strokeStyle = tint(l.color || "--s2");
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(w - right, y);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = l.color || "#c4b5fd";
+      ctx.fillStyle = tint(l.color || "--s2");
       ctx.font = FONT;
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
       ctx.fillText(`${l.label}`, left + 6, y - 3);
-      valueTag(ctx, w, y, String(l.price), l.color || "#a78bfa");
+      valueTag(ctx, w, y, String(l.price), l.color || "--s2");
     }
     // trade markers
     for (const m of markers) {
       if (m.i < 0 || m.i >= candles.length) continue;
       const buy = m.side === "buy";
-      const col = buy ? "#34d399" : "#f43f5e";
+      const col = buy ? "var(--ok)" : "var(--err)";
       const y = buy ? Y(candles[m.i].l) + 12 : Y(candles[m.i].h) - 12;
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 10;
+      ctx.fillStyle = tint(col);
       ctx.beginPath();
       ctx.moveTo(X(m.i), y + (buy ? -7 : 7));
       ctx.lineTo(X(m.i) - 5, y + (buy ? 3 : -3));
       ctx.lineTo(X(m.i) + 5, y + (buy ? 3 : -3));
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
     // last price line + tag
     const last = candles.at(-1);
     if (progress >= 1) {
       const ly = Y(last.c);
-      const col = last.c >= last.o ? "#34d399" : "#f43f5e";
-      ctx.strokeStyle = col;
+      const col = last.c >= last.o ? "var(--ok)" : "var(--err)";
+      ctx.strokeStyle = tint(col);
       ctx.globalAlpha = 0.55;
       ctx.setLineDash([2, 3]);
       ctx.beginPath();
@@ -483,11 +452,11 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
     // RSI panel
     if (rsi) {
       const RY = (v) => rsiTop + (1 - v / 100) * rsiH;
-      ctx.fillStyle = "rgba(244,63,94,0.06)";
+      ctx.fillStyle = tint("--err", 0.08);
       ctx.fillRect(left, RY(100), W, RY(70) - RY(100));
-      ctx.fillStyle = "rgba(52,211,153,0.06)";
+      ctx.fillStyle = tint("--ok", 0.08);
       ctx.fillRect(left, RY(30), W, RY(0) - RY(30));
-      ctx.strokeStyle = "rgba(94,231,255,0.14)";
+      ctx.strokeStyle = tint("--hair");
       ctx.strokeRect(left, rsiTop, W, rsiH);
       ctx.font = FONT;
       for (const lv of [30, 70]) {
@@ -497,7 +466,7 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
         ctx.lineTo(left + W, RY(lv));
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = MUTED;
+        ctx.fillStyle = tint("--muted");
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
         ctx.fillText(lv, left - 8, RY(lv));
@@ -511,14 +480,12 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
         ctx.clip();
         ctx.beginPath();
         smoothPath(ctx, pts);
-        ctx.strokeStyle = "#a78bfa";
+        ctx.strokeStyle = tint("--s2");
         ctx.lineWidth = 1.5;
-        ctx.shadowColor = "#8b5cf6";
-        ctx.shadowBlur = 8;
         ctx.stroke();
         ctx.restore();
       }
-      ctx.fillStyle = "#a78bfa";
+      ctx.fillStyle = tint("--s2");
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(`RSI 14${Number.isFinite(rsi.at(-1)) ? ` · ${rsi.at(-1).toFixed(1)}` : ""}`, left + 6, rsiTop + 4);
@@ -527,7 +494,7 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
     if (hover && hover.x >= left && hover.x <= left + W && progress >= 1) {
       const i = Math.max(0, Math.min(candles.length - 1, Math.floor((hover.x - left) / step)));
       const c = candles[i];
-      ctx.strokeStyle = "rgba(94,231,255,0.35)";
+      ctx.strokeStyle = tint("--muted");
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.moveTo(X(i), top);
@@ -536,13 +503,13 @@ export function candleChart(canvas, candles, { overlays = [], levels = [], rsi =
       ctx.lineTo(w - right, hover.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      if (hover.y >= top && hover.y <= priceBottom) valueTag(ctx, w, hover.y, (min + (1 - (hover.y - top) / (priceBottom - top)) * (max - min)).toFixed(digits), "#5ee7ff");
+      if (hover.y >= top && hover.y <= priceBottom) valueTag(ctx, w, hover.y, (min + (1 - (hover.y - top) / (priceBottom - top)) * (max - min)).toFixed(digits), "--ink");
       const ch = c.o ? ((c.c - c.o) / c.o) * 100 : 0;
       tooltip(ctx, w, h, X(i), hover.y, [
         ...(c.t ? [{ text: new Date(c.t).toLocaleString("bg-BG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), head: true }] : []),
         { text: `O ${c.o.toFixed(digits)}   H ${c.h.toFixed(digits)}` },
         { text: `L ${c.l.toFixed(digits)}   C ${c.c.toFixed(digits)}` },
-        { text: `${ch >= 0 ? "▲" : "▼"} ${ch.toFixed(2)}%${c.v ? `   V ${Math.round(c.v).toLocaleString("bg-BG")}` : ""}`, color: ch >= 0 ? "#34d399" : "#f43f5e" },
+        { text: `${ch >= 0 ? "▲" : "▼"} ${ch.toFixed(2)}%${c.v ? `   V ${Math.round(c.v).toLocaleString("bg-BG")}` : ""}`, color: ch >= 0 ? "var(--ok)" : "var(--err)" },
       ]);
     }
   });

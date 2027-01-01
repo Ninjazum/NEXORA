@@ -23,7 +23,7 @@ const STEP_ST = { done: "ok", approved: "ok", simulated: "", waiting: "warn", re
 export const automations = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Автоматизации</h1><p>Процеси от стъпки: <b>задействане</b> (ръчно, по график, webhook или събитие) → условия, AI, агенти, проучвания, задачи, имейли. Преди активиране всеки процес се <b>проверява</b>: имейл или HTTP POST трябва да има стъпка <b>„Одобрение“</b> преди себе си по всеки път, без цикли. <b>Тестът</b> не изпълнява нищо навън. Всяко запазване е нова версия. Процесът не дава права: агентите остават със своята автономия.</p></div>
+      <div class="page-head"><div><h1>Процеси</h1><p>Процеси от стъпки: <b>задействане</b> (ръчно, по график, webhook или събитие) → условия, AI, агенти, проучвания, задачи, имейли. Преди активиране всеки процес се <b>проверява</b>: имейл или HTTP POST трябва да има стъпка <b>„Одобрение“</b> преди себе си по всеки път, без цикли. <b>Тестът</b> не изпълнява нищо навън. Всяко запазване е нова версия. Процесът не дава права: агентите остават със своята автономия.</p></div>
         <div class="actions"><button class="btn small" id="au-new">+ НОВ ПРОЦЕС</button></div></div>
       <section class="panel"><header class="panel-head"><span class="idx">AI</span><h2>ОПИШИ ПРОЦЕСА С ДУМИ</h2></header><div class="row-flex" style="gap:6px"><input id="au-desc" style="flex:1" placeholder="напр. Когато дойде ново запитване в LeadPilot за оферта, създай задача и ме уведоми" /><button class="btn primary small" id="au-propose">✎ ПРЕДЛОЖИ</button></div><p class="note">AI прави само чернова. Ти я проверяваш, тестваш и активираш.</p></section>
       <div id="au-list" style="margin-top:14px"></div>

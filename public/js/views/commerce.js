@@ -5,11 +5,11 @@ import { commerceNav } from "./commerce-ops.js";
 const VERDICT = { strong: "силен", test: "за тест", risky: "рисков", skip: "пропусни", unknown: "малко данни" };
 const STATUS = { research: "проучване", testing: "тест", winner: "победител", dropped: "отпаднал" };
 const SUB_LABEL = { demand: "Пазарно търсене", margin: "Потенциален марж", adPotential: "Рекламен потенциал", competition: "Конкуренция (обратна)", supplier: "Надеждност на доставчика" };
-const verdictColor = (v) => ({ strong: "#34d399", test: "#22d3ee", risky: "#f59e0b", skip: "#f43f5e" })[v] || "#6b8a9a";
+const verdictColor = (v) => ({ strong: "var(--ok)", test: "var(--s1)", risky: "var(--warn)", skip: "var(--err)" })[v] || "var(--muted)";
 
 function scoreRing(score) {
   const C = 389.6;
-  return `<div class="score-ring"><svg viewBox="0 0 150 150"><defs><linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+  return `<div class="score-ring"><svg viewBox="0 0 150 150"><defs><linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--s2)"/><stop offset="1" stop-color="var(--s1)"/></linearGradient></defs>
     <circle class="track" cx="75" cy="75" r="62"/><circle class="val" cx="75" cy="75" r="62" style="stroke-dashoffset:${C - (C * score) / 100}"/></svg>
     <div class="center"><b>${score}</b><small>/100</small></div></div>`;
 }
@@ -23,7 +23,7 @@ const research = {
   ai: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Product Research</h1><p>AI Product Research Engine: всеки продукт получава Opportunity Score от търсене, марж, рекламен потенциал, конкуренция и доставчик. Маржът се смята реално — след ДДС, такси, реклама и връщания.</p></div></div>
+      <div class="page-head"><div><h1>Проучване</h1><p>AI Product Research Engine: всеки продукт получава Opportunity Score от търсене, марж, рекламен потенциал, конкуренция и доставчик. Маржът се смята реално — след ДДС, такси, реклама и връщания.</p></div></div>
       <div class="tabs" id="rs-tabs"><button class="on" data-t="score">OPPORTUNITY SCORE</button><button data-t="profit">PROFIT CALCULATOR</button></div>
       <div data-tab="score">
         <div class="grid g-side">
@@ -226,7 +226,7 @@ const marketing = {
   selected: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>AI Marketing</h1><p>Заглавие, описание, булети, hooks за видео, текст за Meta реклама и UGC сценарий за всеки продукт. Без измислени твърдения, фалшив недостиг или фалшиви ревюта.</p></div></div>
+      <div class="page-head"><div><h1>AI текстове</h1><p>Заглавие, описание, булети, hooks за видео, текст за Meta реклама и UGC сценарий за всеки продукт. Без измислени твърдения, фалшив недостиг или фалшиви ревюта.</p></div></div>
       <div class="grid g-side">
         <section class="panel"><header class="panel-head"><span class="idx">IN</span><h2>ГЕНЕРАТОР</h2></header>
           <div class="field"><label>Продукт</label><select id="mk2-prod"></select></div>

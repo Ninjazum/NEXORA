@@ -1,5 +1,5 @@
 // Visual effects layer: quality level (full / lite / off), reduced-motion respect, automatic downgrade on slow machines,
-// count-up numbers, pointer spotlight on cards, staggered page entrance.
+// count-up numbers, page entrance.
 const KEY = "nx.fx";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -26,6 +26,7 @@ function apply() {
   const l = fx.level();
   document.body.classList.toggle("fx-lite", l === "lite");
   document.body.classList.toggle("fx-off", l === "off");
+  document.body.classList.toggle("fx-full", localStorage.getItem(KEY) === "full");
 }
 
 // ── automatic downgrade: if the machine cannot keep up, use lighter effects (once, remembered) ──
@@ -55,7 +56,7 @@ function watchFps() {
 const NUM = /(-|−)?\d{1,3}(?:[\s  ]\d{3})*(?:[.,]\d+)?|(-|−)?\d+(?:[.,]\d+)?/;
 export function countUp(root) {
   if (fx.level() !== "full") return;
-  const els = root.querySelectorAll(".kpi b, .hcard-big, .hcard-trio b, .ap-big, .kpis.mini .kpi b");
+  const els = root.querySelectorAll(".kpi b, .kpis.mini .kpi b");
   els.forEach((el) => {
     if (el.children.length || el.dataset.counted === el.textContent) return;
     const text = el.textContent;
@@ -91,24 +92,6 @@ export function countUp(root) {
   });
 }
 
-// ── spotlight: a soft light follows the pointer over panels and cards ──
-function spotlight() {
-  let raf = 0, last = null;
-  addEventListener("pointermove", (e) => {
-    last = e;
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      if (fx.level() === "off") return;
-      const el = last.target.closest?.(".view .panel, .hcard, .kpi, .pipe-card, .vc-card, .cr-card");
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${last.clientX - r.left}px`);
-      el.style.setProperty("--my", `${last.clientY - r.top}px`);
-    });
-  }, { passive: true });
-}
-
 /** Re-trigger the staggered entrance of a page's blocks. */
 export function enter(view) {
   if (fx.level() === "off") return;
@@ -122,5 +105,4 @@ export function initFx() {
   apply();
   reduced.addEventListener?.("change", apply);
   watchFps();
-  spotlight();
 }

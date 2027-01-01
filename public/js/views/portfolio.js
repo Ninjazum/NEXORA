@@ -2,12 +2,12 @@
 import { $, esc, fmt, api, withBusy, toast } from "../ui.js";
 
 const HEALTH = { healthy: ["здрава", "ok"], new: ["нова", ""], watch: ["под наблюдение", "warn"], degraded: ["влошена", "err"] };
-const COLORS = ["#22d3ee", "#34d399", "#a78bfa", "#f59e0b", "#f472b6", "#60a5fa", "#facc15", "#fb7185"];
+const COLORS = ["var(--l2)", "var(--l3)", "var(--l4)", "var(--l5)", "var(--l6)", "var(--l7)", "var(--l1)", "var(--warn)"];
 
 export const portfolio = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Портфейл от стратегии</h1><p>Всички работещи стратегии като един портфейл. <b>Health Monitor</b> сравнява реалните сделки с това, което валидирането е обещало, и спира стратегия, която явно не работи. <b>Разпределението</b> дава на всяка стратегия дял от портфейлния риск. Делът намалява при влошено здраве, висока корелация с другите стратегии или неподходящ пазарен режим. Може само да <b>намали</b> позицията, никога да я увеличи.</p></div>
+      <div class="page-head"><div><h1>Портфейл</h1><p>Всички работещи стратегии като един портфейл. <b>Health Monitor</b> сравнява реалните сделки с това, което валидирането е обещало, и спира стратегия, която явно не работи. <b>Разпределението</b> дава на всяка стратегия дял от портфейлния риск. Делът намалява при влошено здраве, висока корелация с другите стратегии или неподходящ пазарен режим. Може само да <b>намали</b> позицията, никога да я увеличи.</p></div>
         <div class="actions"><button class="btn primary small" id="pf-run">⟳ ОЦЕНИ СЕГА</button></div></div>
       <div class="kpis" id="pf-kpis"></div>
       <div class="grid g3">
@@ -65,7 +65,7 @@ export const portfolio = {
       : `<p class="note">—</p>`;
 
     if (items.length > 1) {
-      const cell = (v) => (v == null ? "" : `background:rgba(${v > 0 ? "248,113,113" : "52,211,153"},${Math.min(0.6, Math.abs(v) * 0.6)})`);
+      const cell = (v) => (v == null ? "" : `background:color-mix(in srgb, var(${v > 0 ? "--err" : "--ok"}) ${Math.round(Math.min(0.6, Math.abs(v) * 0.6) * 100)}%, transparent)`);
       $("#pf-corr", el).innerHTML = `<div class="tbl-wrap"><table class="tbl pf-corr"><tr><th></th>${items.map((it, i) => `<th title="${esc(it.name)}">${i + 1}</th>`).join("")}</tr>
         ${items.map((a, i) => `<tr><td><b>${i + 1}</b> ${esc(a.name.slice(0, 26))}</td>${items.map((b) => (a.id === b.id ? "<td>—</td>" : `<td style="${cell(a.corr?.[b.id])}" title="${a.corrSource?.[b.id] === "returns" ? "по дневен R" : "общ пазар/валута"}">${a.corr?.[b.id] ?? "—"}${a.corrSource?.[b.id] === "overlap" ? "*" : ""}</td>`)).join("")}</tr>`).join("")}</table></div>
         <p class="note">* оценено по общ пазар или валута — още няма достатъчно дни със сделки. Висока корелация = двете стратегии губят заедно → по-малък дял.</p>`;

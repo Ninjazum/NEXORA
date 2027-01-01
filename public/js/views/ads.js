@@ -96,8 +96,8 @@ const campaigns = {
       <div class="kpi"><span>Печалба (свързани)</span><b class="${fmt.cls(tot.profit)}">${money(tot.profit, cur)}</b><small>след себестойност, такси и реклама</small></div>
       <div class="kpi"><span>Активни бюджети</span><b>${money(s.spend.activeDailyBudgets, cur)}</b><small>на ден, сбор</small></div>`;
     lineChart($("#ac-chart", el), [
-      { label: "Приход", points: s.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "#34d399", fill: "rgba(52,211,153,0.16)" },
-      { label: "Разход", points: s.daily.map((d, i) => ({ x: i, y: d.spend })), color: "#f43f5e" },
+      { label: "Приход", points: s.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "var(--ok)", fill: true },
+      { label: "Разход", points: s.daily.map((d, i) => ({ x: i, y: d.spend })), color: "var(--err)" },
     ], { yFormat: (v) => fmt.num(v, 0), xFormat: (i) => { const d = s.daily[Math.round(i)]; return d ? new Date(d.date).toLocaleDateString("bg-BG", { day: "numeric", month: "short" }) : ""; } });
     const prodOpts = (sel) => `<option value="">— свържи с продукт —</option>${s.products.map((p) => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}${p.economics?.breakEvenRoas ? ` · BE ${p.economics.breakEvenRoas}` : ""}</option>`).join("")}`;
     $("#ac-list", el).innerHTML = !any
@@ -248,7 +248,7 @@ const accounts = {
             <div class="field"><label>Ad account ID</label><input id="ma-acc" placeholder="act_1234567890" /></div><div class="field"><label>Page ID</label><input id="ma-page" /></div>
             <div class="field full"><label>Pixel ID</label><input id="ma-pixel" /></div></div>
           <div class="row-flex" style="margin-top:8px;gap:6px"><button class="btn small primary" id="ma-save">СВЪРЖИ</button><button class="btn small ghost" id="ma-del">ИЗКЛЮЧИ</button></div>
-          <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--cyan)">Откъде да ги взема?</summary><ol class="note" style="padding-left:18px">
+          <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--lc)">Откъде да ги взема?</summary><ol class="note" style="padding-left:18px">
             <li>business.facebook.com → Настройки → Потребители → <b>System users</b> → Add (Admin) → Assign assets: рекламния акаунт (Manage), страницата, пикселa.</li>
             <li>Generate token → приложение с продукт Marketing API → права <code>ads_management</code>, <code>ads_read</code>, <code>business_management</code>, <code>pages_read_engagement</code>.</li>
             <li>Ad account ID: Ads Manager (act_…). Pixel ID: Events Manager. Page ID: страницата › About.</li></ol></details></section>
@@ -256,7 +256,7 @@ const accounts = {
           <div class="form-grid"><div class="field full"><label>Access token</label><input id="tt-token" type="password" /></div>
             <div class="field full"><label>Advertiser ID</label><input id="tt-adv" /></div></div>
           <div class="row-flex" style="margin-top:8px;gap:6px"><button class="btn small primary" id="tt-save">СВЪРЖИ</button><button class="btn small ghost" id="tt-del">ИЗКЛЮЧИ</button></div>
-          <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--cyan)">Откъде да ги взема?</summary><ol class="note" style="padding-left:18px">
+          <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--lc)">Откъде да ги взема?</summary><ol class="note" style="padding-left:18px">
             <li>business-api.tiktok.com → My Apps → Create (Marketing API) → права: Ad Account Management, Ads Management, Reporting.</li>
             <li>Authorize с рекламния акаунт → обмени auth_code за long-term access token.</li>
             <li>NEXORA чете, паузира ad group-и и сменя бюджета на кампании. Нови TikTok кампании (видео) — в TikTok Ads Manager.</li></ol></details></section>

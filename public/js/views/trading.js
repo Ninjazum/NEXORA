@@ -81,7 +81,7 @@ const market = {
   levels: [],
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Market Analysis</h1><p>Свещи, EMA 20/50/200 и RSI. AI прочита техническата картина и дава сценарии с условия за невалидност — анализ, не препоръка за сделка.</p></div></div>
+      <div class="page-head"><div><h1>Пазари и анализ</h1><p>Свещи, EMA 20/50/200 и RSI. AI прочита техническата картина и дава сценарии с условия за невалидност — анализ, не препоръка за сделка.</p></div></div>
       <div class="grid g-side">
         <div class="stack">
           <section class="panel"><header class="panel-head"><span class="idx">DATA</span><h2>ПАЗАРНИ ДАННИ</h2></header>${dataSourceForm("mk")}</section>
@@ -93,7 +93,7 @@ const market = {
         </div>
         <div class="stack">
           <section class="panel"><header class="panel-head"><span class="idx">CHART</span><h2 id="mk-title">—</h2>
-            <div class="legend"><span><i style="background:#22d3ee"></i>EMA 20</span><span><i style="background:#8b5cf6"></i>EMA 50</span><span><i style="background:#f59e0b"></i>EMA 200</span></div></header>
+            <div class="legend"><span><i style="background:var(--s1)"></i>EMA 20</span><span><i style="background:var(--s2)"></i>EMA 50</span><span><i style="background:var(--warn)"></i>EMA 200</span></div></header>
             <canvas id="mk-chart" class="chart chart-h420"></canvas>
           </section>
           <section class="panel" id="mk-ai-panel" hidden><header class="panel-head"><span class="idx">AI</span><h2>АНАЛИЗ</h2><em id="mk-bias"></em></header><div id="mk-ai"></div>${DISCLAIMER}</section>
@@ -136,9 +136,9 @@ const market = {
     const cut = (arr) => arr.slice(-show);
     candleChart($("#mk-chart", el), cut(c), {
       overlays: [
-        { values: cut(emaSeries(closes, 20)), color: "#22d3ee" },
-        { values: cut(emaSeries(closes, 50)), color: "#8b5cf6" },
-        { values: cut(emaSeries(closes, 200)), color: "#f59e0b" },
+        { values: cut(emaSeries(closes, 20)), color: "var(--s1)" },
+        { values: cut(emaSeries(closes, 50)), color: "var(--s2)" },
+        { values: cut(emaSeries(closes, 200)), color: "var(--warn)" },
       ],
       rsi: cut(rsiSeries(closes)),
       levels: this.levels,
@@ -180,7 +180,7 @@ const backtest = {
   mount(el) {
     this.draft ||= structuredClone(T().templates[0]);
     el.innerHTML = `
-      <div class="page-head"><div><h1>Strategy Builder · Backtesting</h1><p>Изгради стратегия с правила, тествай я върху исторически свещи и я запази като бот. Входът е на следващата свещ (без поглед в бъдещето); ако SL и TP са в една свещ, приема се SL.</p></div></div>
+      <div class="page-head"><div><h1>Конструктор и бектест</h1><p>Изгради стратегия с правила, тествай я върху исторически свещи и я запази като бот. Входът е на следващата свещ (без поглед в бъдещето); ако SL и TP са в една свещ, приема се SL.</p></div></div>
       <datalist id="ind-list">${INDICATORS.map((i) => `<option value="${i}">`).join("")}</datalist>
       <div class="grid g-side">
         <div class="stack">
@@ -238,9 +238,9 @@ const backtest = {
     return this.draft[side]
       .map(
         (r, i) => `<div class="rule" data-side="${side}" data-i="${i}">
-          <input list="ind-list" data-k="left" value="${esc(r.left)}" />
+          <input list="ind-list" aria-label="Индикатор" data-k="left" value="${esc(r.left)}" />
           <select data-k="op">${Object.entries(OPS).map(([k, v]) => `<option value="${k}" ${k === r.op ? "selected" : ""}>${v}</option>`).join("")}</select>
-          <input list="ind-list" data-k="right" value="${esc(r.right)}" />
+          <input list="ind-list" aria-label="Сравни със стойност или индикатор" data-k="right" value="${esc(r.right)}" />
           <button title="Премахни" data-del>✕</button></div>`,
       )
       .join("") || `<div class="note">Няма условия — тази посока не се търгува.</div>`;
@@ -314,7 +314,7 @@ const backtest = {
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Вход</th><th>Посока</th><th class="num">Вход</th><th class="num">Изход</th><th class="num">R</th><th class="num">%</th><th>Причина</th></tr></thead><tbody>
         ${trades.slice(-150).reverse().map((t) => `<tr><td class="muted">${fmt.dt(t.entryTime)}</td><td><span class="tag ${t.side}">${t.side}</span></td><td class="num">${t.entry}</td><td class="num">${t.exit}</td><td class="num ${fmt.cls(t.r)}">${fmt.signed(t.r)}</td><td class="num ${fmt.cls(t.pnlPct)}">${fmt.signed(t.pnlPct)}</td><td class="muted">${esc(t.reason)}</td></tr>`).join("")}
         </tbody></table></div>${DISCLAIMER}</section>`;
-    lineChart($("#bt-curve", el), [{ points: curve.map((p) => ({ x: p.t, y: p.equity })), color: "#22d3ee", fill: "rgba(34,211,238,0.25)" }], { baseline: 1000, yFormat: (v) => fmt.num(((v - 1000) / 10), 0) + "%", xFormat: fmt.date });
+    lineChart($("#bt-curve", el), [{ points: curve.map((p) => ({ x: p.t, y: p.equity })), color: "var(--s1)", fill: true }], { baseline: 1000, yFormat: (v) => fmt.num(((v - 1000) / 10), 0) + "%", xFormat: fmt.date });
   },
 };
 
@@ -335,7 +335,7 @@ function alertTemplate(strategy, action = "buy") {
 const bots = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Trading Bots</h1><p>Запазените стратегии. Включен бот приема сигнали от TradingView (полето <code>strategy</code> трябва да съвпада с името) и ги пуска през риск мениджъра към paper акаунта.</p></div>
+      <div class="page-head"><div><h1>TradingView сигнали</h1><p>Запазените стратегии. Включен бот приема сигнали от TradingView (полето <code>strategy</code> трябва да съвпада с името) и ги пуска през риск мениджъра към paper акаунта.</p></div>
         <div class="actions"><a class="btn primary" href="#/backtest">⊕ НОВА СТРАТЕГИЯ</a></div></div>
       <div id="bots-list" class="grid g2"></div>${DISCLAIMER}`;
     $("#bots-list", el).addEventListener("click", async (e) => {
@@ -398,7 +398,7 @@ const bots = {
 const risk = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Risk Manager</h1><p>Всяка поръчка — от TradingView, ръчна или предложена от AI — минава през тези проверки. AI не може да ги заобиколи. Без stop loss няма сделка.</p></div>
+      <div class="page-head"><div><h1>Риск и правила</h1><p>Всяка поръчка — от TradingView, ръчна или предложена от AI — минава през тези проверки. AI не може да ги заобиколи. Без stop loss няма сделка.</p></div>
         <div class="actions"><button class="btn danger" id="rk-halt">■ СПРИ ТЪРГОВИЯТА</button></div></div>
       <div class="kpis" id="rk-kpis"></div>
       <div class="grid g3">
@@ -462,7 +462,7 @@ const risk = {
             <div class="lbl">Alert съобщение (JSON)</div>
             <div class="code" id="wh-json"></div>
             <div class="row-flex"><button class="chip" id="wh-copy">⧉ КОПИРАЙ JSON</button><button class="chip" id="wh-rotate">⟲ НОВ SECRET</button></div>
-            <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--cyan)">Как да го свържа?</summary>
+            <details style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--lc)">Как да го свържа?</summary>
               <ol class="note" style="padding-left:18px">
                 <li>TradingView изисква публичен адрес. Пусни тунел: <code>cloudflared tunnel --url http://localhost:7777</code></li>
                 <li>URL = адресът от тунела + <code>/api/webhook/tradingview</code></li>
@@ -646,7 +646,7 @@ export function signalItem(s) {
 const journal = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Trading Journal</h1><p>Всяка затворена сделка се записва автоматично. Добави бележки и тагове (напр. „revenge“, „FOMO“, „по план“) — AI ги използва, за да намира повтарящи се грешки.</p></div>
+      <div class="page-head"><div><h1>Дневник</h1><p>Всяка затворена сделка се записва автоматично. Добави бележки и тагове (напр. „revenge“, „FOMO“, „по план“) — AI ги използва, за да намира повтарящи се грешки.</p></div>
         <div class="actions"><button class="btn primary" id="jr-ai">◉ AI АНАЛИЗ НА ДНЕВНИКА</button><button class="btn ghost" id="jr-csv">⇩ CSV</button></div></div>
       <div class="kpis" id="jr-kpis"></div>
       <div class="grid g-side-r">
@@ -681,7 +681,7 @@ const journal = {
       <div class="kpi"><span>Profit factor</span><b>${s.profitFactor ?? "∞"}</b><small>ср. печалба ${money(s.avgWin)} · загуба ${money(s.avgLoss)}</small></div>
       <div class="kpi"><span>Очакване</span><b class="${fmt.cls(s.expectancy)}">${money(s.expectancy)}</b><small>средно ${fmt.signed(s.avgR)}R на сделка</small></div>
       <div class="kpi"><span>Max drawdown</span><b class="neg">${money(s.maxDrawdown)}</b><small>${fmt.pct(s.maxDrawdownPct, 2)} · серия загуби ${s.worstLosingStreak}</small></div>`;
-    lineChart($("#jr-curve", el), [{ points: T().equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "#22d3ee", fill: "rgba(34,211,238,0.22)" }], { baseline: T().config.startingBalance, yFormat: (v) => fmt.num(v, 0) });
+    lineChart($("#jr-curve", el), [{ points: T().equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "var(--s1)", fill: true }], { baseline: T().config.startingBalance, yFormat: (v) => fmt.num(v, 0) });
     const table = (obj, title) =>
       `<div class="lbl" style="margin:6px 0 4px">${title}</div><table class="tbl"><tbody>${Object.entries(obj).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.trades}</td><td class="num">${fmt.pct((v.wins / v.trades) * 100, 0)}</td><td class="num ${fmt.cls(v.pnl)}">${money(v.pnl)}</td></tr>`).join("") || `<tr><td class="muted">—</td></tr>`}</tbody></table>`;
     $("#jr-by", el).innerHTML = table(s.bySymbol, "СИМВОЛИ") + table(s.byStrategy, "СТРАТЕГИИ");

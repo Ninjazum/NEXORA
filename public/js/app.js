@@ -1,4 +1,6 @@
-import { createCore, createBackground } from "./core.js";
+import { createCore } from "./core.js";
+import { labelFields } from "./labels.js";
+import { tint } from "./tint.js";
 import { createVoice, sfx } from "./voice.js";
 import { createNexoraVoice, cleanForSpeech } from "./nexora-voice.js";
 import { createLocalVoice, createPiperPlayer } from "./voice-local.js";
@@ -51,7 +53,7 @@ document.addEventListener("error", (e) => { if (e.target?.matches?.("img[data-hi
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtEur = (n) => "€" + Math.round(n || 0).toLocaleString("bg-BG");
-const fmtTime = (ts) => new Date(ts).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 const prefs = {
   tts: localStorage.getItem("nx.tts") !== "0",
@@ -72,7 +74,6 @@ const store = {
 };
 
 // ═══ visuals ═══════════════════════════════════════════════
-createBackground($("#bg-particles"));
 const core = createCore($("#core"));
 
 function updateCoreState() {
@@ -95,8 +96,8 @@ function updateCoreState() {
 // ═══ boot sequence ═════════════════════════════════════════
 const bootLines = [
   ["Initializing NEXORA kernel", "ok"],
-  ["Loading holographic interface", "ok"],
-  ["Calibrating neural core lattice", "ok"],
+  ["Loading interface", "ok"],
+  ["Connecting the seven lines", "ok"],
   ["Linking AI cognition module", null],
   ["Establishing Discord uplink", null],
   ["Mounting client pipeline", "ok"],
@@ -112,16 +113,6 @@ async function boot() {
   }
   const log = $("#boot-log");
   const bar = $("#boot-progress");
-  // decrypt-style title reveal
-  const title = document.querySelector(".boot-title");
-  if (title) {
-    const word = "NEXORA", glyphs = "▚▞▙▟◆◇⌬⏣01";
-    for (let f = 0; f <= 14; f++) {
-      title.innerHTML = word.split("").map((ch, i) => (f / 14 > i / word.length + 0.08 ? ch : `<span class="glyph">${glyphs[(Math.random() * glyphs.length) | 0]}</span>`)).join("");
-      await new Promise((r) => setTimeout(r, 45));
-    }
-    title.textContent = word;
-  }
   for (let i = 0; i < bootLines.length; i++) {
     const [text] = bootLines[i];
     let status = bootLines[i][1];
@@ -318,7 +309,7 @@ function drawSpark() {
   c.width = w * dpr; c.height = h * dpr;
   const x = c.getContext("2d");
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  x.strokeStyle = "rgba(34,211,238,0.08)";
+  x.strokeStyle = tint("--hair");
   for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, (h / 4) * i); x.lineTo(w, (h / 4) * i); x.stroke(); }
   const line = (data, color, fill) => {
     if (data.length < 2) return;
@@ -326,19 +317,19 @@ function drawSpark() {
     const off = w - (data.length - 1) * step;
     x.beginPath();
     data.forEach((v, i) => { const px = off + i * step, py = h - (v / 100) * (h - 4) - 2; i ? x.lineTo(px, py) : x.moveTo(px, py); });
-    x.strokeStyle = color; x.lineWidth = 1.5; x.shadowColor = color; x.shadowBlur = 6; x.stroke(); x.shadowBlur = 0;
+    x.strokeStyle = tint(color); x.lineWidth = 2; x.stroke();
     if (fill) {
       x.lineTo(w, h); x.lineTo(off, h); x.closePath();
       const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, fill); g.addColorStop(1, "rgba(0,0,0,0)");
+      g.addColorStop(0, tint(color, 0.2)); g.addColorStop(1, tint(color, 0));
       x.fillStyle = g; x.fill();
     }
   };
-  line(store.ramHistory, "#8b5cf6");
-  line(store.cpuHistory, "#22d3ee", "rgba(34,211,238,0.22)");
-  x.font = '10px "JetBrains Mono"';
-  x.fillStyle = "#22d3ee"; x.fillText("CPU", 4, 11);
-  x.fillStyle = "#8b5cf6"; x.fillText("RAM", 34, 11);
+  line(store.ramHistory, "--s2");
+  line(store.cpuHistory, "--s1", true);
+  x.font = '600 13px "Sofia Sans"';
+  x.fillStyle = tint("--s1"); x.fillText("CPU", 4, 12);
+  x.fillStyle = tint("--s2"); x.fillText("RAM", 36, 12);
 }
 
 let tickerSig = "";
@@ -346,13 +337,11 @@ function updateTicker(s) {
   const p = store.pipeline || { total: 0, openValue: 0 };
   const d = store.discord;
   const items = [
-    `<b>NEXORA</b> Intelligence. Automated.`,
     `<b>CPU</b> ${Math.round(s.cpu / 5) * 5}%`,
     `<b>RAM</b> ${Math.round(s.memPct)}%`,
     `<b>AI</b> ${store.ai?.enabled ? store.ai.model : "OFFLINE"}`,
     `<b>DISCORD</b> ${d?.guild?.name ?? d?.status ?? "—"}`,
     `<b>PIPELINE</b> ${p.total} клиента · ${fmtEur(p.openValue)} отворени`,
-    `<b>DIVISIONS</b> AI · FLOW · VOICE · LABS`,
     `<b>NODE</b> ${s.node}`,
   ];
   const sig = items.join("|");
@@ -798,7 +787,7 @@ setInterval(tick, 1000);
 tick();
 
 // ═══ router ════════════════════════════════════════════════
-const VIEWS = { home, voice: voicePage, discovery, watch, portfolio, launch, creative, commander, validation, aigateway, decisions, modules: modulesView, factory, memory, research, business, prospects, leadpilot, saas, workflows, mcp: mcpView, skills, finintel, galaxy, netguard, vision, overview, ...tradingViews, mt5: mt5View, ...commerceViews, ...commerceOps, ...systemViews, ...commandViews, ...autopilotViews, ...labViews, ...commerceAutoViews, ...adsViews };
+const VIEWS = { home, voice: voicePage, discovery, watch, portfolio, launch, creative, commander, validation, aigateway, decisions, modules: modulesView, factory, memory, "deep-research": research, business, prospects, leadpilot, saas, workflows, mcp: mcpView, skills, finintel, galaxy, netguard, vision, overview, ...tradingViews, mt5: mt5View, ...commerceViews, ...commerceOps, ...systemViews, ...commandViews, ...autopilotViews, ...labViews, ...commerceAutoViews, ...adsViews };
 const mounted = new Set();
 let currentRoute = null;
 
@@ -844,7 +833,7 @@ const VIEW_DEPS = {
   "change:brain": ["brain", "memory"],
   "change:security": ["security"],
   "change:products": ["overview", "research", "marketing", "suppliers", "stores", "pipeline", "pricing"],
-  "change:commerce": ["skills", "finintel", "decisions", "commander", "factory", "memory", "research", "business", "prospects", "leadpilot", "saas", "workflows", "mcp", "launch", "stores", "orders", "competitors", "commerce-analytics", "fulfillment", "support", "returns", "pricing", "ads", "ads-ab"],
+  "change:commerce": ["skills", "finintel", "decisions", "commander", "factory", "memory", "deep-research", "business", "prospects", "leadpilot", "saas", "workflows", "mcp", "launch", "stores", "orders", "competitors", "commerce-analytics", "fulfillment", "support", "returns", "pricing", "ads", "ads-ab"],
   "change:activity": ["overview", "notifications"],
   "change:events": ["notifications"],
   "change:ai": ["overview", "automations", "integrations", "billing", "settings"],
@@ -920,9 +909,11 @@ initShell();
 let attT;
 for (const ev of ["change:autopilot", "change:commerce", "change:tasks", "change:runner", "change:security"]) hubOn(ev, () => { clearTimeout(attT); attT = setTimeout(refreshAttention, 1500); });
 addEventListener("hashchange", showRoute);
+addEventListener("nx:theme", () => { drawSpark(); if (currentRoute) renderView(currentRoute); });
 let resizeT;
 addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => currentRoute && renderView(currentRoute), 150); });
 
+labelFields(document.body);
 updateCoreState();
 showRoute();
 connect();

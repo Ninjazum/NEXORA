@@ -34,7 +34,7 @@ class NetworkGraph {
     const depts = state.departments;
     const N = depts.length;
     const R1 = 240, R2 = 92, R3 = 430;
-    const nodes = [{ id: "brain", type: "brain", label: "МОЗЪКЪТ", x: 0, y: 0, color: "#22d3ee", r: 34 }];
+    const nodes = [{ id: "brain", type: "brain", label: "МОЗЪКЪТ", x: 0, y: 0, color: "#8ea6ff", r: 34 }];
     const edges = [];
     depts.forEach((d, i) => {
       const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
@@ -168,13 +168,13 @@ class NetworkGraph {
     const focus = (n) => !sel || n.dept === sel || n.type === "brain" || (n.type === "int");
 
     // rings
-    ctx.strokeStyle = "rgba(34,211,238,0.06)";
+    ctx.strokeStyle = "rgba(142,166,255,0.06)";
     ctx.lineWidth = 1 / s;
     for (const r of [240, 430]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); }
     ctx.save();
     ctx.rotate(t * 0.05);
     ctx.setLineDash([4, 10]);
-    ctx.strokeStyle = "rgba(34,211,238,0.18)";
+    ctx.strokeStyle = "rgba(142,166,255,0.18)";
     ctx.beginPath(); ctx.arc(0, 0, 120, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
     ctx.setLineDash([]);
@@ -234,9 +234,9 @@ class NetworkGraph {
       const isHover = hov === n;
       if (n.type === "brain") {
         this.hex(n.x, n.y, n.r * (1 + Math.sin(t * 2) * 0.04 + pulse * 0.15), n.color, 3, t * 0.3, true);
-        this.hex(n.x, n.y, n.r * 0.62, "#8b5cf6", 1.5, -t * 0.5);
+        this.hex(n.x, n.y, n.r * 0.62, "#bd9bff", 1.5, -t * 0.5);
         const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r * 1.8);
-        g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.2, "rgba(34,211,238,0.7)"); g.addColorStop(1, "rgba(34,211,238,0)");
+        g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.2, "rgba(142,166,255,0.7)"); g.addColorStop(1, "rgba(142,166,255,0)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.5, 0, Math.PI * 2); ctx.fill();
       } else if (n.type === "dept") {
         const working = n.status === "working";
@@ -258,10 +258,10 @@ class NetworkGraph {
       const fs = n.type === "dept" ? 13 : n.type === "brain" ? 14 : n.type === "agent" ? 10 : 11;
       ctx.font = `${n.type === "dept" || n.type === "brain" ? "700" : "500"} ${fs / Math.sqrt(s)}px Rajdhani, "Exo 2", sans-serif`;
       ctx.textAlign = "center";
-      ctx.fillStyle = n.type === "agent" ? "rgba(207,233,243,0.75)" : n.type === "int" ? (n.on ? "#a7f3d0" : "#6b8a9a") : "#f8fafc";
+      ctx.fillStyle = n.type === "agent" ? "rgba(210,218,221,0.75)" : n.type === "int" ? (n.on ? "#a7f3d0" : "#6b8a9a") : "#f8fafc";
       const ly = n.type === "agent" ? n.y + 13 / Math.sqrt(s) + n.r : n.type === "int" ? n.y + n.r + 16 / Math.sqrt(s) : n.y + n.r + 18 / Math.sqrt(s);
       if (n.type !== "agent" || s > 0.45 || isHover || sel === n.dept) ctx.fillText(n.type === "brain" ? "NEXORA" : n.label, n.x, ly);
-      if (n.type === "brain") { ctx.fillStyle = "#22d3ee"; ctx.fillText(n.label, n.x, ly + 15 / Math.sqrt(s)); }
+      if (n.type === "brain") { ctx.fillStyle = "#8ea6ff"; ctx.fillText(n.label, n.x, ly + 15 / Math.sqrt(s)); }
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -273,7 +273,7 @@ class NetworkGraph {
       ctx.font = '12px "Exo 2", sans-serif';
       const wBox = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18;
       const x = Math.min(this.mouse.x + 14, w - wBox - 4), y = Math.min(this.mouse.y + 14, h - lines.length * 16 - 14);
-      ctx.fillStyle = "rgba(6,12,24,0.94)"; ctx.strokeStyle = "rgba(34,211,238,0.5)";
+      ctx.fillStyle = "rgba(14,18,20,0.94)"; ctx.strokeStyle = "rgba(142,166,255,0.5)";
       ctx.fillRect(x, y, wBox, lines.length * 16 + 10); ctx.strokeRect(x, y, wBox, lines.length * 16 + 10);
       ctx.textAlign = "left";
       lines.forEach((l, i) => { ctx.fillStyle = i ? "#9fb8c6" : "#f8fafc"; ctx.fillText(l, x + 9, y + 18 + i * 16); });
@@ -286,7 +286,7 @@ class NetworkGraph {
     ctx.translate(x, y); ctx.rotate(rot);
     ctx.beginPath();
     for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-    ctx.fillStyle = `rgba(6,12,24,${fillAlpha})`;
+    ctx.fillStyle = `rgba(14,18,20,${fillAlpha})`;
     ctx.fill();
     ctx.strokeStyle = color; ctx.lineWidth = lw;
     if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 24; }
@@ -304,7 +304,7 @@ const network = {
       <div class="net-grid">
         <section class="panel net-canvas-panel">
           <header class="panel-head"><span class="idx">03</span><h2>НЕВРОННАТА МРЕЖА</h2><em id="nw-sub"></em></header>
-          <canvas id="nw-canvas"></canvas>
+          <canvas id="nw-canvas" class="dark-screen"></canvas>
           <div class="net-legend"><span><i class="lg-hex"></i>отдел</span><span><i class="lg-dot"></i>агент</span><span><i class="lg-dia"></i>интеграция</span><span><i class="lg-flow"></i>реално събитие</span><span class="note">колелце = зуум · влачи = местене · 2× клик = център · клик = избери отдел</span></div>
         </section>
         <div class="stack net-side">
@@ -313,7 +313,7 @@ const network = {
             <div data-tab="chat">
               <p class="note" style="margin-top:0">Пиши директно на <b id="nw-target"></b>. Кликни отдел или агент в мрежата, за да смениш. Важните неща агентите записват в Мозъка.</p>
               <div class="chips-row" id="nw-depts"></div>
-              <form id="nw-form" class="row-flex" style="margin-top:8px"><input id="nw-input" placeholder="> напиши команда или въпрос" autocomplete="off" /><button class="btn primary">ИЗПРАТИ</button></form>
+              <form id="nw-form" class="row-flex" style="margin-top:8px"><input id="nw-input" placeholder="напиши команда или въпрос" autocomplete="off" /><button class="btn primary">ИЗПРАТИ</button></form>
               <div id="nw-answer" class="net-answer"></div>
             </div>
             <div data-tab="playbooks" hidden><div id="nw-playbooks" class="list"></div></div>
@@ -368,8 +368,8 @@ const network = {
   },
   feedRow(m) {
     const d = this.state?.departments.find((x) => x.id === m.dept);
-    const color = d?.color || "#22d3ee";
-    return `<div class="feed-row"><time>${hhmmss(m.ts)}</time><b style="color:${color}">${esc((DEPT_LABEL[m.dept] || m.dept).toUpperCase())}</b><span><i>${esc(m.from)}</i> → <i>${esc(m.to)}</i>: ${esc(m.text)}</span></div>`;
+    const color = d?.color || "#8ea6ff";
+    return `<div class="feed-row"><time>${hhmmss(m.ts)}</time><b><i class="dot" style="background:${color}"></i>${esc((DEPT_LABEL[m.dept] || m.dept).toUpperCase())}</b><span><i>${esc(m.from)}</i> → <i>${esc(m.to)}</i>: ${esc(m.text)}</span></div>`;
   },
   select(el, dept, agent) {
     this.dept = dept;
@@ -388,7 +388,7 @@ const network = {
     if (!$("#nw-target", el).textContent) $("#nw-target", el).textContent = DEPT_LABEL[this.dept];
     $("#nw-depts-live", el).innerHTML = s.departments.map((d) => `
       <div class="dept-row" data-dept="${d.id}">
-        <div class="dept-count" style="border-color:${d.color};color:${d.color}">${d.roles.length}</div>
+        <div class="dept-count" style="border-color:${d.color}">${d.roles.length}</div>
         <div class="dept-main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.lastText || d.roles.join(" · "))}</span></div>
         <div class="dept-state"><em class="${d.status}">${d.status === "working" ? "РАБОТИ" : d.status === "online" ? "ОНЛАЙН" : "ЛОКАЛНО"}</em>${sparkline(d.activity, d.color)}</div>
       </div>`).join("");
@@ -451,7 +451,7 @@ const tasks = {
     const col = (status, title) => {
       const items = list.filter((t) => t.status === status).sort((a, b) => (a.priority === "high" ? -1 : 0) - (b.priority === "high" ? -1 : 0) || (a.due || "").localeCompare(b.due || "")).slice(status === "done" ? -30 : 0);
       return `<section class="panel kcol"><header class="panel-head"><span class="idx">${items.length}</span><h2>${title}</h2></header><div class="list">${items.map((t) => {
-        const color = network.state?.departments.find((d) => d.id === t.dept)?.color || "#22d3ee";
+        const color = network.state?.departments.find((d) => d.id === t.dept)?.color || "#8ea6ff";
         const overdue = t.status !== "done" && t.due && t.due < new Date().toLocaleDateString("sv-SE");
         return `<div class="item task ${t.priority}" data-task="${t.id}" style="border-left:3px solid ${color}">
           <div class="head"><b>${PRIO[t.priority][0]} ${esc(t.title)}</b></div>
@@ -670,10 +670,10 @@ const finance = {
       <div class="kpi violet"><span>Trading (${f.trading.venue === "mt5" ? "MT5 демо" : "paper"})</span><b class="${fmt.cls(f.trading.netPnl)}">${fmt.money(f.trading.netPnl, tc)}</b><small>симулирано · equity ${fmt.money(f.trading.equity, tc)}</small></div>
       <div class="kpi"><span>AI разходи</span><b class="warnc">$${f.ai.costUsd.toFixed(2)}</b><small>${f.ai.requests} заявки (тази сесия)</small></div>`;
     $("#fn-tr-venue", el).textContent = f.trading.venue === "mt5" ? "MT5 ДЕМО · СИМУЛИРАНО" : "PAPER · СИМУЛИРАНО";
-    lineChart($("#fn-eq", el), [{ points: f.trading.equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "#8b5cf6", fill: "rgba(139,92,246,0.18)" }], { baseline: f.trading.start });
+    lineChart($("#fn-eq", el), [{ points: f.trading.equityHistory.map((p, i) => ({ x: i, y: p.equity })), color: "var(--s2)", fill: true }], { baseline: f.trading.start });
     lineChart($("#fn-cm", el), [
-      { points: f.commerce.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "#22d3ee", fill: "rgba(34,211,238,0.12)" },
-      { points: f.commerce.daily.map((d, i) => ({ x: i, y: d.profit })), color: "#34d399" },
+      { points: f.commerce.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "var(--s1)", fill: true },
+      { points: f.commerce.daily.map((d, i) => ({ x: i, y: d.profit })), color: "var(--ok)" },
     ], { baseline: 0 });
   },
 };

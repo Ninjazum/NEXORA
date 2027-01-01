@@ -16,7 +16,7 @@ const suppliers = {
   open: {}, // pid → { variants, freight: {vid: options} }
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Suppliers</h1><p>Търсене на доставчици в CJ Dropshipping: цена, варианти и реална доставка до твоята държава. Свържи доставчик с продукт от Research — себестойността, доставката и сроковете се обновяват и продуктът се преоценява.</p></div></div>
+      <div class="page-head"><div><h1>Доставчици</h1><p>Търсене на доставчици в CJ Dropshipping: цена, варианти и реална доставка до твоята държава. Свържи доставчик с продукт от Research — себестойността, доставката и сроковете се обновяват и продуктът се преоценява.</p></div></div>
       <div id="sp-conn"></div>
       <section class="panel" style="margin-bottom:14px"><header class="panel-head"><span class="idx">CJ</span><h2>ТЪРСЕНЕ</h2></header>
         <form class="row-flex" id="sp-form"><input id="sp-q" placeholder="напр. sunset lamp, posture corrector, pet hair remover" /><select id="sp-country" style="max-width:90px">${COUNTRIES.map((c) => `<option>${c}</option>`).join("")}</select><button class="btn primary">⌕ ТЪРСИ</button></form>
@@ -76,8 +76,8 @@ const suppliers = {
         const o = this.open[p.pid];
         return `<section class="panel" data-pid="${esc(p.pid)}">
           <div style="display:grid;grid-template-columns:90px 1fr;gap:10px">
-            ${p.image ? `<img src="${esc(p.image)}" alt="" style="width:90px;height:90px;object-fit:cover;border:1px solid var(--line)" loading="lazy" />` : `<div></div>`}
-            <div><b style="color:var(--white)">${esc(p.name)}</b><div class="note">${esc(p.category || "")}</div>
+            ${p.image ? `<img src="${esc(p.image)}" alt="" style="width:90px;height:90px;object-fit:cover;border:1px solid var(--hair)" loading="lazy" />` : `<div></div>`}
+            <div><b style="color:var(--ink)">${esc(p.name)}</b><div class="note">${esc(p.category || "")}</div>
               <div style="margin-top:4px"><b class="pos" style="font-family:var(--f-mono)">$${esc(p.priceRange || p.price)}</b> <span class="note">· склад ${p.inventory ?? "?"} · ${esc(p.sku || "")}</span></div></div>
           </div>
           <div class="row-flex" style="margin-top:8px"><button class="chip" data-act="variants">${o ? "▲ СКРИЙ" : "▼ ВАРИАНТИ И ДОСТАВКА"}</button></div>
@@ -135,7 +135,7 @@ const stores = {
   mode: "client",
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>My Stores</h1><p>Свързване на Shopify магазини. NEXORA синхронизира продукти и поръчки на всеки 5 минути и публикува продукти от Research като <b>чернова</b> — ти ги преглеждаш и пускаш в Shopify.</p></div></div>
+      <div class="page-head"><div><h1>Shopify магазини</h1><p>Свързване на Shopify магазини. NEXORA синхронизира продукти и поръчки на всеки 5 минути и публикува продукти от Research като <b>чернова</b> — ти ги преглеждаш и пускаш в Shopify.</p></div></div>
       <div class="grid g-side">
         <section class="panel"><header class="panel-head"><span class="idx">+</span><h2>СВЪРЖИ МАГАЗИН</h2></header>
           <div class="tabs" id="st-mode"><button data-m="client" class="on">DEV DASHBOARD APP</button><button data-m="token">ADMIN API ТОКЕН</button></div>
@@ -146,7 +146,7 @@ const stores = {
             <div class="field full" data-m="token" hidden><label>Admin API access token</label><input id="st-token" type="password" placeholder="shpat_…" autocomplete="off" /></div>
             <button class="btn primary full">СВЪРЖИ</button>
           </form>
-          <details style="margin-top:10px" open><summary class="note" style="cursor:pointer;color:var(--cyan)">Как да взема достъп?</summary>
+          <details style="margin-top:10px" open><summary class="note" style="cursor:pointer;color:var(--lc)">Как да взема достъп?</summary>
             <div class="note" id="st-help"></div></details>
         </section>
         <div class="stack"><div id="st-list" class="list"></div>
@@ -205,7 +205,7 @@ const stores = {
       За изпращане към доставчик е нужен и достъп до <b>адреси на клиенти</b> (protected customer data) в настройките на приложението. API версия: <code>${esc(d.apiVersion)}</code>.`;
     this.selected ||= d.stores[0]?.id ?? null;
     $("#st-list", el).innerHTML = d.stores.length
-      ? d.stores.map((s) => `<div class="item" data-store="${s.id}" style="cursor:pointer;${s.id === this.selected ? "border-color:var(--cyan)" : ""}"><div class="head"><b>${esc(s.name)}</b><span class="tag ${s.status === "ok" ? "ok" : "err"}">${s.status === "ok" ? "свързан" : "грешка"}</span></div>
+      ? d.stores.map((s) => `<div class="item" data-store="${s.id}" style="cursor:pointer;${s.id === this.selected ? "border-color:var(--lc)" : ""}"><div class="head"><b>${esc(s.name)}</b><span class="tag ${s.status === "ok" ? "ok" : "err"}">${s.status === "ok" ? "свързан" : "грешка"}</span></div>
           <div class="sub">${esc(s.domain)} · ${s.currency || ""} · ${s.products} продукта · ${s.orders} поръчки (90 д.) · ${s.auth === "client" ? "Dev Dashboard" : "токен"} · синхр. ${s.lastSync ? fmt.dt(s.lastSync) : "—"}</div>
           ${s.error ? `<div class="sub neg">${esc(s.error)}</div>` : ""}
           ${s.missingScopes?.length ? `<div class="sub neg"><b>Липсват права в Shopify</b> <code>${esc(s.missingScopes.join(", "))}</code></div>` : ""}
@@ -253,7 +253,7 @@ const orders = {
   detail: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Orders</h1><p>Поръчките от Shopify. За всяка поръчка: изпращане към CJ (създава се <b>неплатена</b> поръчка, плащаш я в CJ), проверка на статуса и качване на tracking в Shopify. Нищо не се изпраща без твое потвърждение.</p></div></div>
+      <div class="page-head"><div><h1>Поръчки</h1><p>Поръчките от Shopify. За всяка поръчка: изпращане към CJ (създава се <b>неплатена</b> поръчка, плащаш я в CJ), проверка на статуса и качване на tracking в Shopify. Нищо не се изпраща без твое потвърждение.</p></div></div>
       <div class="kpis" id="or-kpis"></div>
       <div class="tabs" id="or-tabs"><button data-f="open" class="on">ЗА ИЗПЪЛНЕНИЕ</button><button data-f="supplier">ПРИ ДОСТАВЧИК</button><button data-f="done">ИЗПЪЛНЕНИ</button><button data-f="all">ВСИЧКИ</button></div>
       <div id="or-detail"></div>
@@ -298,7 +298,7 @@ const orders = {
             <td>${o.items.map((i) => `${i.quantity}× ${esc(i.title)}`).join("<br>")}</td><td class="num">${money(o.total, o.currency)}</td>
             <td><span class="tag ${o.financial === "PAID" ? "ok" : "warn"}">${FIN[o.financial] || esc(o.financial)}</span></td>
             <td><span class="tag ${o.fulfillment === "FULFILLED" ? "ok" : o.cancelled ? "err" : "test"}">${o.cancelled ? "отказана" : FUL[o.fulfillment] || esc(o.fulfillment)}</span>${o.tracking[0] ? `<div class="note">${esc(o.tracking[0].number)}</div>` : ""}</td>
-            <td class="muted">${s?.orderId ? `CJ ${esc(s.orderId)}<br>${esc(s.status || "")}${s.trackNumber ? ` · <a href="${esc(s.trackUrl)}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(s.trackNumber)}</a>` : ""}` : "—"}</td>
+            <td class="muted">${s?.orderId ? `CJ ${esc(s.orderId)}<br>${esc(s.status || "")}${s.trackNumber ? ` · <a href="${esc(s.trackUrl)}" target="_blank" rel="noopener" style="color:var(--lc)">${esc(s.trackNumber)}</a>` : ""}` : "—"}</td>
             <td style="white-space:nowrap">${action}</td></tr>`;
         }).join("")}</tbody></table>`
       : `<div class="empty-big"><b>НЯМА ПОРЪЧКИ ТУК</b>${this.list.length ? "Смени филтъра." : "Свържи Shopify магазин в My Stores."}</div>`;
@@ -314,7 +314,7 @@ const orders = {
     if (act === "preview") {
       const pv = await withBusy(btn, () => api(`${path}/fulfil-preview`));
       this.detail = { storeId, orderId, pv };
-      $("#or-detail", el).innerHTML = `<section class="panel" style="margin-bottom:14px;border-color:var(--cyan)"><header class="panel-head"><span class="idx">CJ</span><h2>ИЗПРАЩАНЕ НА ${esc(pv.order.name)} КЪМ CJ</h2><button class="chip" data-act="close">✕</button></header>
+      $("#or-detail", el).innerHTML = `<section class="panel" style="margin-bottom:14px;border-color:var(--lc)"><header class="panel-head"><span class="idx">CJ</span><h2>ИЗПРАЩАНЕ НА ${esc(pv.order.name)} КЪМ CJ</h2><button class="chip" data-act="close">✕</button></header>
         <table class="tbl"><tbody>${pv.lines.map((l) => `<tr><td>${l.quantity}× ${esc(l.title)}</td><td>${l.vid ? `<span class="pos">⛓ ${esc(l.supplierName)}</span>` : `<span class="neg">няма свързан доставчик — свържи го в Suppliers</span>`}</td><td class="num">${l.cost != null ? `$${(l.cost * l.quantity).toFixed(2)}` : "—"}</td><td class="muted">${esc(l.logistic || "")}</td></tr>`).join("")}</tbody></table>
         <p class="note">Очаквана себестойност ≈ <b>$${pv.estCost}</b> (продукт + доставка) срещу ${money(pv.order.total, pv.order.currency)} платени от клиента. NEXORA ще вземе адреса от Shopify и ще създаде <b>неплатена</b> поръчка в CJ — плащаш я в CJ dashboard.</p>
         ${pv.ready ? `<div class="row-flex"><input id="or-confirm" placeholder="напиши ${esc(pv.order.name)} за потвърждение" /><button class="btn primary" data-act="fulfil">СЪЗДАЙ CJ ПОРЪЧКА</button></div>` : ""}</section>`;
@@ -351,7 +351,7 @@ const competitors = {
   catalog: null,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Competitors</h1><p>Следене на конкурентни Shopify магазини по публичния им каталог: нови продукти, промени в цени, изчерпани артикули. Повтарящи се нови продукти при няколко конкурента = сигнал за тренд.</p></div></div>
+      <div class="page-head"><div><h1>Конкуренти</h1><p>Следене на конкурентни Shopify магазини по публичния им каталог: нови продукти, промени в цени, изчерпани артикули. Повтарящи се нови продукти при няколко конкурента = сигнал за тренд.</p></div></div>
       <div class="grid g-side">
         <div class="stack">
           <section class="panel"><header class="panel-head"><span class="idx">+</span><h2>ДОБАВИ КОНКУРЕНТ</h2></header>
@@ -423,7 +423,7 @@ const competitors = {
     $("#cp-events", el).innerHTML = d.events.length
       ? d.events.slice(0, 80).map((e) => {
           const [icon, label, cls] = KIND[e.kind] || ["•", e.kind, ""];
-          return `<div class="item"><div class="head"><b class="${cls}">${icon} ${esc(e.title)}</b><span class="note">${fmt.dt(e.ts)}</span></div><div class="sub">${esc(e.store)} · ${label}${e.kind === "price" ? ` · ${e.from} → <b>${e.to}</b> (${e.pct > 0 ? "+" : ""}${e.pct}%)` : e.price ? ` · ${e.price}` : ""}${e.url ? ` · <a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:var(--cyan)">виж</a>` : ""}</div></div>`;
+          return `<div class="item"><div class="head"><b class="${cls}">${icon} ${esc(e.title)}</b><span class="note">${fmt.dt(e.ts)}</span></div><div class="sub">${esc(e.store)} · ${label}${e.kind === "price" ? ` · ${e.from} → <b>${e.to}</b> (${e.pct > 0 ? "+" : ""}${e.pct}%)` : e.price ? ` · ${e.price}` : ""}${e.url ? ` · <a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:var(--lc)">виж</a>` : ""}</div></div>`;
         }).join("")
       : `<div class="note">Промените се появяват след втората проверка на магазин.</div>`;
     this.loadTrends(el);
@@ -433,7 +433,7 @@ const competitors = {
     $("#cp-trends", el).innerHTML = !t.stores
       ? `<div class="note">Добави конкуренти, за да се появят сигнали.</div>`
       : `<div class="lbl" style="margin:6px 0">СИГНАЛИ (повтарящи се при няколко магазина)</div>
-        ${t.signals.length ? `<div class="hbars">${t.signals.slice(0, 10).map((s) => `<div class="hbar"><span class="name"><b>${esc(s.term)}</b> <span class="note">· ${s.stores.length} магазина · ${s.count} продукта · ср. ${s.avgPrice}</span></span><b>${s.stores.length}</b><div class="bar"><i style="width:${Math.min(100, (s.stores.length / Math.max(2, t.stores)) * 100)}%;background:linear-gradient(90deg,var(--violet),var(--cyan))"></i></div></div>`).join("")}</div>` : `<div class="note">Още няма повтарящи се продукти.</div>`}
+        ${t.signals.length ? `<div class="hbars">${t.signals.slice(0, 10).map((s) => `<div class="hbar"><span class="name"><b>${esc(s.term)}</b> <span class="note">· ${s.stores.length} магазина · ${s.count} продукта · ср. ${s.avgPrice}</span></span><b>${s.stores.length}</b><div class="bar"><i style="width:${Math.min(100, (s.stores.length / Math.max(2, t.stores)) * 100)}%;background:linear-gradient(90deg,var(--s2),var(--lc))"></i></div></div>`).join("")}</div>` : `<div class="note">Още няма повтарящи се продукти.</div>`}
         <div class="lbl" style="margin:12px 0 6px">НОВИ ПРОДУКТИ ПРИ КОНКУРЕНТИТЕ</div>
         <div class="list" style="max-height:260px;overflow:auto">${t.recentLaunches.slice(0, 15).map((p) => `<div class="item"><div class="head"><b>${esc(p.title)}</b><button class="chip" data-research="${esc(p.title)}" data-price="${p.price ?? ""}">→ RESEARCH</button></div><div class="sub">${esc(p.store)} · ${p.price ?? "—"} · ${fmt.date(p.launchedAt)}</div></div>`).join("") || `<div class="note">Няма нови продукти за периода.</div>`}</div>`;
   },
@@ -450,12 +450,12 @@ const analytics = {
   days: 30,
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Commerce Analytics</h1><p>Реална печалба от Shopify поръчките: оборот без ДДС и върнати суми − себестойност (от свързания доставчик) − такси за плащане − реклама.</p></div>
+      <div class="page-head"><div><h1>Печалба</h1><p>Реална печалба от Shopify поръчките: оборот без ДДС и върнати суми − себестойност (от свързания доставчик) − такси за плащане − реклама.</p></div>
         <div class="actions"><select id="an-days" style="max-width:110px"><option value="7">7 дни</option><option value="30" selected>30 дни</option><option value="90">90 дни</option></select></div></div>
       <div id="an-warn"></div>
       <div class="kpis" id="an-kpis"></div>
       <div class="grid g-side-r">
-        <section class="panel"><header class="panel-head"><span class="idx">D</span><h2>ОБОРОТ И ПЕЧАЛБА ПО ДНИ</h2><div class="legend"><span><i style="background:#22d3ee"></i>оборот</span><span><i style="background:#34d399"></i>печалба</span><span><i style="background:#f43f5e"></i>реклама</span></div></header><canvas id="an-chart" class="chart chart-h260"></canvas></section>
+        <section class="panel"><header class="panel-head"><span class="idx">D</span><h2>ОБОРОТ И ПЕЧАЛБА ПО ДНИ</h2><div class="legend"><span><i style="background:var(--s1)"></i>оборот</span><span><i style="background:var(--ok)"></i>печалба</span><span><i style="background:var(--err)"></i>реклама</span></div></header><canvas id="an-chart" class="chart chart-h260"></canvas></section>
         <section class="panel"><header class="panel-head"><span class="idx">AD</span><h2>РЕКЛАМЕН РАЗХОД</h2></header>
           <form id="an-ad" class="form-grid"><div class="field"><label>Дата</label><input type="date" id="an-date" /></div><div class="field"><label>Платформа</label><select id="an-plat">${Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
             <div class="field"><label>Сума</label><input type="number" step="0.01" min="0" id="an-amount" /></div><div class="field"><label>Продукт</label><select id="an-prod"><option value="">— общо —</option></select></div><button class="btn primary small full">+ ДОБАВИ</button></form>
@@ -494,7 +494,7 @@ const analytics = {
     $("#an-warn", el).innerHTML = [
       r.currency === "MIXED" ? `<div class="dc-warning">Магазините са в различни валути — сумите са събрани без конвертиране.</div>` : "",
       r.unknownCostLines ? `<div class="dc-warning">${r.unknownCostLines} реда от поръчки нямат себестойност — свържи продуктите с доставчик (Suppliers) и с Shopify (My Stores), иначе печалбата е надценена.</div>` : "",
-      !r.orders ? `<div class="dc-warning" style="border-color:var(--cyan);color:var(--cyan)">Няма поръчки за периода${store.products.length ? "" : ""}. Свържи магазин в My Stores.</div>` : "",
+      !r.orders ? `<div class="dc-warning" style="border-color:var(--lc)">Няма поръчки за периода${store.products.length ? "" : ""}. Свържи магазин в My Stores.</div>` : "",
     ].join("");
     $("#an-kpis", el).innerHTML = `
       <div class="kpi"><span>Оборот (нето)</span><b>${m(r.revenue)}</b><small>${r.orders} поръчки · AOV ${m(r.aov)}</small></div>
@@ -502,11 +502,11 @@ const analytics = {
       <div class="kpi"><span>Такси</span><b>${m(r.fees)}</b><small>плащания</small></div>
       <div class="kpi"><span>Реклама</span><b>${m(r.adSpend)}</b><small>ROAS ${r.roas ?? "—"} · break-even ${r.breakEvenRoas ?? "—"}</small></div>
       <div class="kpi"><span>Нетна печалба</span><b class="${fmt.cls(r.profit)}">${m(r.profit)}</b><small>марж ${fmt.pct(r.marginPct)}</small></div>
-      <div class="kpi"><span>За изпълнение</span><b class="${r.unfulfilled ? "warnc" : ""}">${r.unfulfilled}</b><small><a href="#/orders" style="color:var(--cyan)">към Orders →</a></small></div>`;
+      <div class="kpi"><span>За изпълнение</span><b class="${r.unfulfilled ? "warnc" : ""}">${r.unfulfilled}</b><small><a href="#/orders" style="color:var(--lc)">към Orders →</a></small></div>`;
     lineChart($("#an-chart", el), [
-      { points: r.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "#22d3ee", fill: "rgba(34,211,238,0.15)" },
-      { points: r.daily.map((d, i) => ({ x: i, y: d.profit })), color: "#34d399" },
-      { points: r.daily.map((d, i) => ({ x: i, y: d.ads })), color: "#f43f5e", width: 1.2 },
+      { points: r.daily.map((d, i) => ({ x: i, y: d.revenue })), color: "var(--s1)", fill: true },
+      { points: r.daily.map((d, i) => ({ x: i, y: d.profit })), color: "var(--ok)" },
+      { points: r.daily.map((d, i) => ({ x: i, y: d.ads })), color: "var(--err)", width: 1.2 },
     ], { baseline: 0 });
     $("#an-adlist", el).innerHTML = adSpend.length
       ? adSpend.slice(0, 40).map((a) => `<div class="item" data-ad="${a.id}" style="padding:5px 9px"><div class="head"><span>${a.date} · ${PLATFORMS[a.platform]}${a.productId ? ` · ${esc(store.products.find((p) => p.id === a.productId)?.name || "")}` : ""}</span><b>${m(a.amount)} <button class="chip" style="padding:0 5px">✕</button></b></div></div>`).join("")

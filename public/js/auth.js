@@ -13,14 +13,15 @@ const overlay = (html) => {
   return el;
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const LOGO = `<svg viewBox="0 0 120 120" class="auth-logo"><polygon points="60,6 107,33 107,87 60,114 13,87 13,33"/><circle cx="60" cy="60" r="10"/></svg>`;
+const MARK = `<svg viewBox="0 0 100 100" class="mark" aria-hidden="true"><path d="M20 84V20L80 80V16"/><circle cx="50" cy="50" r="13"/></svg>`;
+const HEAD = `<div class="auth-head">${MARK}<h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button></div>`;
 
 async function start() {
   let s;
   try {
     s = await fetch("/api/auth/status").then((r) => r.json());
   } catch {
-    overlay(`<div class="auth-card">${LOGO}<h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button><p class="note">Сървърът не отговаря. Стартирай <code>start.bat</code>.</p></div>`);
+    overlay(`<div class="auth-card">${HEAD}<p class="note">Сървърът не отговаря. Стартирай <code>start.bat</code>.</p></div>`);
     return;
   }
   if (s.authed) return import("./app.js");
@@ -31,8 +32,7 @@ async function start() {
     const step = st.enroll ? "enroll" : st.need2fa ? "code" : "password";
     const el = overlay(`
       <form class="auth-card" id="auth-form" autocomplete="on">
-        ${LOGO}
-        <h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button>
+        ${HEAD}
         <div class="auth-sub">${setup ? "ПЪРВО СТАРТИРАНЕ" : "КОМАНДЕН ЦЕНТЪР"}${s.remote ? " · ОТДАЛЕЧЕН ДОСТЪП" : ""}</div>
         ${step === "password" ? `
           ${setup && s.needSetupToken ? `<input id="auth-token" placeholder="setup токен (от лога на сървъра)" autocomplete="off" spellcheck="false" />` : ""}
@@ -77,7 +77,7 @@ async function start() {
       const body = { password: st.password, setupToken: st.token, code, enrollId: st.enroll?.enrollId };
       const btn = el.querySelector("button.primary");
       btn.disabled = true;
-      const r = await fetch(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+      const r = await fetch(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-nexora-lang": document.documentElement.lang }, body: JSON.stringify(body) }).catch(() => null);
       const data = r ? await r.json().catch(() => ({})) : { error: "Няма връзка със сървъра." };
       btn.disabled = false;
       if (r?.ok) {

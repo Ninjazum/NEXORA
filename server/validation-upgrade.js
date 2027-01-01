@@ -82,6 +82,6 @@ export const UPGRADE_CHECKS = [
     const w = webAssetsAudit();
     if (!w.length) return pass("всичко се зарежда от NEXORA");
     const hosts = [...new Set(w.map((x) => x.host))];
-    return warn(`зарежда от ${hosts.join(", ")} (шрифтове) — в строго офлайн се пропускат`, "По желание: сложи шрифтовете в public/fonts/fonts.css, за да не се вика Google никога.");
+    return warn(`зарежда от ${hosts.join(", ")} (шрифтове) — в строго офлайн се пропускат`, "Само Creative Studio тегли шрифт на марката от Google. Самият интерфейс ползва вградени шрифтове.");
   } },
 ];

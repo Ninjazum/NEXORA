@@ -47,16 +47,16 @@ See [deployment notes in Bulgarian](DEPLOY.md) for additional hosting configurat
 
 ## Container
 
-The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.2.1. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
+The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.3.0. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
 
 ~~~sh
-docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.2.1
+docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.3.0
 ~~~
 
 Keep the three volumes across upgrades. Back up the master key separately from data. Never reuse live data for a demo.
 
 ## Localization
 
-The default dashboard and portal load English modules from /en/. The original static files remain available in Bulgarian. The server translates literal tokens with a local catalog. Known dynamic status labels are localized in the rendered view. To fix a phrase, edit server/core/ui-en.json or public/en-labels.json and verify both languages. Original records keep their stored language.
+The default dashboard and portal load English modules from /en/. The original static files remain available in Bulgarian. The server translates literal tokens with a local catalog. Known dynamic status labels are localized in the rendered view. Whole sentences live in server/core/ui-en-text.json and server messages in server/core/ui-en-messages.json. What is missing there falls back to the phrase lists in server/core/ui-en.json and public/en-labels.json. Verify both languages after a change. Original records keep their stored language.
 
 The initial catalog used the Bulgarian to English Argos 1.9 model based on OPUS-MT by Jörg Tiedemann and Santhosh Thottingal (2020). The model is not bundled. The playground includes Zod under its MIT license with the notice embedded in the bundle.

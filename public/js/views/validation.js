@@ -7,7 +7,7 @@ const ORDER = { fail: 0, warn: 1, pass: 2, skip: 3 };
 export const validation = {
   mount(el) {
     el.innerHTML = `
-      <div class="page-head"><div><h1>Production Validation</h1><p>Проверява дали NEXORA е готова за реална работа: <b>истинските</b> ти акаунти (Shopify, CJ, Meta, TikTok, MT5, AI, ElevenLabs, Telegram), тази машина (час, диск, база, графици), backup-ите (реално се отварят) и защитата. <b>Проверките само четат</b>: нищо не се купува, поръчва, публикува или харчи. Всеки ден в 06:40 се пускат сами. Нов проблем идва като известие и задача.</p></div>
+      <div class="page-head"><div><h1>Готовност</h1><p>Проверява дали NEXORA е готова за реална работа: <b>истинските</b> ти акаунти (Shopify, CJ, Meta, TikTok, MT5, AI, ElevenLabs, Telegram), тази машина (час, диск, база, графици), backup-ите (реално се отварят) и защитата. <b>Проверките само четат</b>: нищо не се купува, поръчва, публикува или харчи. Всеки ден в 06:40 се пускат сами. Нов проблем идва като известие и задача.</p></div>
         <div class="actions"><a class="btn small" id="vl-md" href="/api/validation/report.md">⬇ ОТЧЕТ (.md)</a><button class="btn primary small" id="vl-run">⟳ ПРОВЕРИ СЕГА</button></div></div>
       <div id="vl-gates" class="vl-gates"></div>
       <div id="vl-body"></div>`;

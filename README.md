@@ -1,62 +1,105 @@
-![NEXORA — Trading research, commerce and AI workflows](docs/assets/banner.svg)
+![NEXORA. Trading research, commerce and AI workflows. Four lines meet where you decide.](docs/assets/banner.svg)
 
 # NEXORA
 
-**v1.2.1** · [Explore all modules](docs/GUIDE.md) · [Interactive labs](https://ninjazum.github.io/NEXORA/#commerce) · [Watch the 2:08 tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Transcript](docs/TOUR.md)
+**v1.3.0** · [Български](README.bg.md) · [Website](https://ninjazum.github.io/NEXORA/) · [Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [2-minute tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Guide](docs/GUIDE.md) · [Releases](https://github.com/Ninjazum/NEXORA/releases)
 
-[Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Connect services](docs/INTEGRATIONS.md) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
+NEXORA is a self-hosted workspace for one person who runs several things at once: testing trading strategies, a small online store, subscriptions and clients. It does the routine checks, prepares the next step and stops where a decision is yours. Everything runs on your computer with Node.js. Your data stays in a local folder.
 
-[Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [Project website](https://ninjazum.github.io/NEXORA/) · [Releases](https://github.com/Ninjazum/NEXORA/releases) · [Starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+![Home screen: four lines for trading, store, orders and advertising meet at the point where you decide](docs/assets/home.png)
 
-A self-hosted Node.js workspace for replaying trading strategies, managing stores and running AI-assisted workflows. Keep the application on your machine or use the five libraries independently.
+The home screen is a map. Each area is a line and its pages are the stops. A solid line runs on its own, a ring means it stops for your approval, and a dotted line is off or manual. The map draws the real Autopilot settings, so you always see what NEXORA may do without you. *Screenshots show sample data.*
 
-[Български](README.bg.md) · [Watch the 18-second demo](docs/assets/demo.mp4) · [Developer guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+## Who it helps
 
-## Explore the application
-
-![Local workspace without connected accounts](docs/assets/home.png)
-
-| Open a guide | Try it | Availability |
+| You want to | NEXORA gives you | Where to look |
 | --- | --- | --- |
-| [Trading and strategy research](docs/GUIDE.md#trading) | [Synthetic strategies](https://ninjazum.github.io/NEXORA/demo.html) | Paper and MT5 demo execution only |
-| [Commerce](docs/GUIDE.md#commerce) | [Order margin](https://ninjazum.github.io/NEXORA/#commerce) | Local math, connected Shopify and CJ actions |
-| [AI and agents](docs/GUIDE.md#agents) | [Provider selection](https://ninjazum.github.io/NEXORA/#ai) | Local selection, configured models for inference |
-| [Automation and operations](docs/GUIDE.md#automation-and-operations) | [Approval paths](https://ninjazum.github.io/NEXORA/#automation) | Local validation, separately enabled actions |
-| [Advertising](docs/GUIDE.md#advertising) | [Pricing screen](docs/assets/pricing.png) | Connected accounts, experimental creative tools |
-| [Business and LeadPilot](docs/GUIDE.md#business) | [Business Hub](docs/assets/business.png) | Local workspace, connected email and billing |
+| **Test a trading idea honestly** | Backtests with commission, spread, slippage and financing, a check on data the strategy has not seen, then trading with pretend money | [Trading](docs/GUIDE.md#trading) |
+| **Run a small store** | Product research, real margin per order, price rules, Shopify drafts, supplier orders, returns | [Commerce](docs/GUIDE.md#commerce) |
+| **Manage subscriptions and clients** | Plans, payments, MRR and churn, and a list of what to do today | [Business](docs/GUIDE.md#business) |
+| **Use AI without losing control** | Local, free or paid models by your rules, a receipt for every answer, approval before actions | [Agents](docs/GUIDE.md#agents) |
+| **Automate repeated work** | Workflows with approval steps, budgets, schedules and one emergency stop | [Automation](docs/GUIDE.md#automation-and-operations) |
 
-![Browser, server and MCP dependencies](docs/assets/architecture.svg)
+## Start in three steps
 
-## Try Strategy Lab offline
-
-Download the source and open **[docs/demo.html](docs/demo.html)** in a browser. Switch between EMA crossover, RSI mean reversion and Donchian breakout. Then change the risk per trade and compare drawdown with net return.
-
-![Strategy Lab with simulated Donchian trades](docs/assets/preview.png)
-
-The demo contains nine precomputed runs on the same 2,400 synthetic hourly candles. It makes no network calls, reads no credentials and places no orders. Small samples and synthetic trends can produce misleading results. Run `npm run demo` to regenerate the page with the actual backtest engine.
-
-## Run the application
-
-Use Node.js 22.13+ and npm. From the repository root, install the locked dependencies with one command.
+You need [Node.js](https://nodejs.org) 22.13 or newer. No API keys and no accounts.
 
 ```sh
+git clone https://github.com/Ninjazum/NEXORA.git
+cd NEXORA
 npm run setup
+npm start
 ```
 
-Start the server with `npm start` and visit [127.0.0.1:7777](http://127.0.0.1:7777). Set an owner password on first use. Windows users can also run `start.bat`. Use a free port if another instance is running. English is the default. Use EN/BG at login or in the top bar to switch languages. Some generated messages, logs and historical documentation remain in Bulgarian. English UI strings include machine-assisted translations.
+1. Open [127.0.0.1:7777](http://127.0.0.1:7777) and set an owner password. On Windows you can also double-click `start.bat`.
+2. Choose English or Bulgarian with **EN/BG**, and a light or dark theme.
+3. Follow **Where to start** on the home screen: Trading, Store, or Subscriptions and clients. Each route has four steps.
 
-No API keys are needed to open the dashboard. For integrations, copy [.env.example](.env.example) to `.env` and configure only the services you intend to use. The full server can use credentials from your shell and reach external services. Use the HTML demo for a fully isolated preview.
+To try it without installing anything, open the [Strategy Lab demo](https://ninjazum.github.io/NEXORA/demo.html) or the [three small labs](https://ninjazum.github.io/NEXORA/#commerce) in your browser.
 
-## Workflows
+## A closer look
 
-| Area | What you can do |
-| --- | --- |
-| Research | Import candles, compare strategy versions and inspect out-of-sample results. Use the paper journal before considering any external integration. |
-| Commerce | Explore supplier costs, estimate margins and review Shopify drafts. Store and supplier actions require separate accounts. |
-| AI | Route requests between Ollama, Gemini and Anthropic according to configured privacy and spending preferences. |
-| Automation | Define triggers and steps, validate branches and simulate a run before enabling actions. |
+### Strategy Lab: reasons to say no
 
-The optional HOLO viewer, external financial skill packs and their Python PDF generators are distributed separately. They are absent from this repository. Historical upgrade notes describe the larger installation. See [integration boundaries](docs/DEVELOPMENT.md#optional-integrations).
+![Strategy Lab refusing a strategy because it was tested on synthetic prices](docs/assets/lab.png)
+
+The Lab tries 36 parameter sets on up to 12,000 candles and then checks the result on later data, in walk-forward windows and with Monte Carlo. A strategy must pass every criterion before it can run, and then it trades with pretend money. Above, strong numbers are still refused because the prices were synthetic.
+
+We measured the Lab itself on market data its design never used (2024 to 2026, plus six extra markets). Strategies it accepted averaged **+0.08R per trade after costs**, against −0.10R with the previous version. R is the amount risked on a trade.
+
+> **This does not prove a profit.** The 95 % interval is 0.00 to +0.16R, 4-hour strategies were slightly negative and nearly all tested markets were cryptocurrencies. Costs are assumptions you should replace with your broker's. Read the [method and weak spots](docs/TRADING-BENCHMARK.md). MT5 orders go to demo accounts only; trading on real accounts is blocked in the code.
+
+### Store: from an idea to a margin
+
+![Product pipeline with sample products from research to winner](docs/assets/pipeline.png)
+
+Each product moves from research to a verified supplier, a Shopify draft, a test and a decision. NEXORA counts VAT, delivery, fees, returns and advertising before it calls something a profit. It creates drafts in Shopify, and putting a product on sale is your decision.
+
+### Subscriptions: what to do today
+
+![SaaS Manager with sample subscriptions](docs/assets/saas.png)
+
+Plans, subscriptions and payments for what you sell, with MRR, churn and expected renewals. The daily list shows who owes money, whose trial is ending and which client may leave. Only payments you recorded or Stripe confirmed count as income.
+
+### Autopilot: you set the limits
+
+![Autopilot with three modes, engines and the emergency stop](docs/assets/autopilot.png)
+
+Three modes: **Manual**, **Assisted** (actions wait for approval) and **Autonomous** (within limits and budgets). The global mode is a ceiling for every engine. One button stops all automation.
+
+<details>
+<summary>Dark theme</summary>
+
+![Home screen in the dark theme](docs/assets/home-dark.png)
+
+</details>
+
+## Connect your services
+
+Everything is optional. The [setup guide](docs/INTEGRATIONS.md) has the steps for each service.
+
+| Service | Used for | Tested with |
+| --- | --- | --- |
+| Gemini | AI answers, free quota | The real service: text, structured answers, tool calls |
+| Claude, Ollama | AI answers, paid or local | A mock server built from the documentation |
+| Shopify, CJdropshipping | Products, orders, fulfilment | A mock server |
+| Meta and TikTok ads | Campaign results, budgets, pausing | A mock server |
+| Telegram | Messages and approvals in your chat | A mock server |
+| Discord | Bot and notifications | Offline behaviour only |
+| MCP | Tools from other servers | The official SDK server and a protocol mock |
+| MetaTrader 5 | Quotes and demo orders | Simulated bridge messages |
+
+"Mock server" means the code was checked against a local copy of the documented API, not with a real account. Start with a test store and a small limit. NEXORA creates CJ orders unpaid and Meta campaigns paused, so paying and starting stay your own steps.
+
+## Safety
+
+- The dashboard listens only on your computer and asks for a password. Two-factor sign-in is available.
+- Keys you enter in the app are encrypted on disk and never sent back to the browser.
+- Paid AI is off until you allow it. In strict offline mode only a local model can answer.
+- Prices, refunds and advertising have hard limits. Anything above them waits for you.
+- Backups are read back and checked after they are made. A damaged one never replaces the last good copy.
+
+Found a weakness? See [SECURITY.md](SECURITY.md).
 
 ## Libraries
 
@@ -85,10 +128,21 @@ npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-b
 
 Run `npm run examples` to exercise the five APIs, `npm run typecheck` to check [the TypeScript example](examples/typed.ts), and `npm run docs:build` to rebuild the browser playground. See [the MCP setup guide](docs/MCP.md) for a local, read-only connection to Claude or another stdio client.
 
-Build a local container with `docker build -t nexora:1.1.0 .` and run `docker run --name nexora-local -p 127.0.0.1:7777:7777 nexora:1.1.0`. See [container data and update notes](docs/DEVELOPMENT.md#container) before changing versions.
+Build a local container with `docker build -t nexora:1.3.0 .` and run `docker run --name nexora-local -p 127.0.0.1:7777:7777 nexora:1.3.0`. See [container data and update notes](docs/DEVELOPMENT.md#container) before changing versions.
 
-## Verification
+![Browser, server and MCP dependencies](docs/assets/architecture.svg)
 
-Run `npm test` for unit and integration tests. Run `npm run check` in a Git checkout to inspect tracked paths and common credential patterns. CI runs both checks and verifies that the demo can be regenerated.
+Guides: [development](docs/DEVELOPMENT.md) · [contributing](CONTRIBUTING.md) · [roadmap](ROADMAP.md) · [starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [discussions](https://github.com/Ninjazum/NEXORA/discussions)
 
-The [MIT license](LICENSE) covers the project source. Dependencies retain their own licenses. Trading tools are for research and simulations. External integrations may incur costs or change account data.
+## Tests
+
+`npm test` runs 391 unit and integration tests against temporary local servers. `npm run check` looks for private files and credential patterns. CI runs both, and verifies that the demo and the playground can be rebuilt from source.
+
+## Known limits
+
+- NEXORA is made for one owner on one computer or private server, not for a team.
+- Logs, a few generated messages and some deep documentation ([Autopilot](docs/AUTOPILOT.md), [deployment](docs/DEPLOY.md)) are in Bulgarian.
+- The 3D knowledge view needs the separate HOLO module, and some finance commands need separate skill packs. They are not in this repository. See [optional integrations](docs/DEVELOPMENT.md#optional-integrations).
+- Trading tools are for research and simulation. Connected services can cost money or change your accounts.
+
+[MIT license](LICENSE). Dependencies keep their own licenses.

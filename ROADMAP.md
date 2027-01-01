@@ -2,6 +2,12 @@
 
 [Discuss a use case](https://github.com/Ninjazum/NEXORA/discussions) · [Pick a starter issue](https://github.com/Ninjazum/NEXORA/issues)
 
+## In 1.3.0
+
+- New interface: a map of what runs on its own and what waits for you, in light and dark.
+- Strategy selection on real costs, with a published [benchmark](docs/TRADING-BENCHMARK.md).
+- A [setup guide](docs/INTEGRATIONS.md) for every connected service, and verified backups.
+
 ## In 1.2.0
 
 - [Operator guide](docs/GUIDE.md), screen gallery, architecture and [tour](docs/TOUR.md).
