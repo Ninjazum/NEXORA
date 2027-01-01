@@ -136,7 +136,7 @@ Guides: [development](docs/DEVELOPMENT.md) · [contributing](CONTRIBUTING.md) ·
 
 ## Tests
 
-`npm test` runs @@N@@ unit and integration tests against temporary local servers. `npm run check` looks for private files and credential patterns. CI runs both, and verifies that the demo and the playground can be rebuilt from source.
+`npm test` runs 391 unit and integration tests against temporary local servers. `npm run check` looks for private files and credential patterns. CI runs both, and verifies that the demo and the playground can be rebuilt from source.
 
 ## Known limits
 

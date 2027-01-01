@@ -792,5 +792,9 @@
 "−{} няма запитвания за 30 дни (формата работи ли?)": "−{} no inquiries for 30 days (is the form working?)",
 "−{} {} запитвания чакат одобрение над 2 дни": "−{} inquiries waiting for approval for over 2 days: {}",
 "−{} {} отворени проблема": "−{} open problems: {}",
-"−{} първи стъпки {}/{}": "−{} first steps {}/{}"
+"−{} първи стъпки {}/{}": "−{} first steps {}/{}",
+"{}: {} — похарчени {} от {} € за месеца": "{}: {}, spent {} of {} € this month",
+"{}: {} поредни месеца на загуба (средно {} €)": "{}: {} months of loss in a row (average {} €)",
+"{}: {} поредни месеца на загуба": "{}: {} months of loss in a row",
+"повтарящ се запис": "recurring entry"
 }
