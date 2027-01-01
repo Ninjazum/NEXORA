@@ -12,6 +12,7 @@ Interface
 - Every field has a name for screen readers, and clicking a caption focuses its field. Clear messages when the server is not running or the 3D module is missing.
 - Web research is reachable again at `#/deep-research`. It shared the `#/research` address with product research.
 - SaaS Manager: switch between products and add a new one. Before, only the first product was shown.
+- The README opens with a short animated tour, in English and in Bulgarian.
 - The website, demo page, API playground, screenshots and both videos use the new design and sample data.
 - Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.
 
