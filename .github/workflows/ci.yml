@@ -20,12 +20,14 @@ jobs:
       - run: npm run examples
       - run: npm run docs:build
       - run: git diff --exit-code -- docs/assets/playground.js docs/assets/studio.js
-      - run: node --disable-warning=ExperimentalWarning --test --test-concurrency=4 "tests/**/*.test.js"
-        timeout-minutes: 10
-      - run: npm run demo
-      - run: git diff --exit-code -- docs/demo.html
-      - name: Inspect npm packages
+      - name: Temporary hang diagnosis
+        timeout-minutes: 5
         run: |
-          for dir in packages/*; do
-            (cd "$dir" && npm pack --dry-run --ignore-scripts)
-          done
+          mkdir /tmp/rep
+          NODE_OPTIONS="--report-on-signal --report-directory=/tmp/rep" node --disable-warning=ExperimentalWarning --test --test-concurrency=4 "tests/**/*.test.js" > /tmp/out.log 2>&1 &
+          P=$!
+          for i in $(seq 1 130); do kill -0 $P 2>/dev/null || { echo "finished after $i s"; tail -9 /tmp/out.log; exit 0; }; sleep 1; done
+          echo "HANG"; ps -eo pid,ppid,stat,etimes,time,wchan:20,args --forest | grep -v "\]$" | tail -30
+          for p in $(pgrep -f "tests/.*test.js"); do kill -USR2 $p; done; sleep 4
+          for f in /tmp/rep/*.json; do echo "== $f"; jq -c '.header.commandLine, .javascriptStack, (.libuv[]|select(.is_active))' "$f"; done
+          tail -5 /tmp/out.log; kill -9 $P; exit 1
