@@ -19,6 +19,9 @@ function statRow(label, s) {
 }
 const STAT_HEAD = `<tr><th></th><th>Сделки</th><th>Win %</th><th>PF</th><th>Очакв.</th><th>Общо</th><th>Max DD</th><th>R/год</th></tr>`;
 
+/** A fixed target, or a trailing stop that lets the profit run. */
+const exitLabel = (p) => (p.trailAtr ? `trailing ${p.trailAtr}×ATR` : `TP ${p.tpRR}R`);
+
 function histogram(mc) {
   if (!mc?.histogram) return "";
   const { bins, lo, hi } = mc.histogram;
@@ -35,22 +38,23 @@ function reportHtml(v) {
   return `
     <div class="row-flex" style="justify-content:space-between;align-items:center">
       <div><b class="${v.passed ? "pos" : "neg"}" style="font-size:18px">${v.passed ? "✓ ВАЛИДИРАНА" : "✕ НЕ ПРЕМИНА"}</b>
-        <div class="note">v${v.version ?? "?"} · ${esc(v.data)} · ${v.bars} свещи · ${fmt.date(v.from)} → ${fmt.date(v.to)} · OOS от ${fmt.date(v.split)}</div></div>
+        <div class="note">v${v.version ?? "?"} · ${esc(v.data)} · ${v.bars} свещи · ${fmt.date(v.from)} → ${fmt.date(v.to)} · OOS от ${fmt.date(v.split)}</div>
+        ${v.costs ? `<div class="note">Разходи: ${v.costs.perSideBps} bp на вход и на изход + ${v.costs.carryBpsPerDay} bp на ден</div>` : ""}</div>
     </div>
     <div class="checks">${v.checks.map((c) => `<div><b class="${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✕"}</b><b>${esc(c.name)}</b><span>${esc(c.value)} (нужно ${esc(c.need)})</span></div>`).join("")}</div>
     <div class="tbl-wrap" style="margin-top:10px"><table class="tbl">${STAT_HEAD}${statRow("Базова (всичко)", v.baseline)}${statRow("In-sample (70%)", v.inSample)}${statRow("Out-of-sample (30%)", v.outOfSample)}</table></div>
     <div class="lbl" style="margin-top:10px">Out-of-sample крива</div>
     <canvas class="lab-curve" height="140"></canvas>
     <div class="grid g2" style="margin-top:10px">
-      <div><div class="lbl">Walk-forward · WFE ${v.walkForward.wfe}</div>
+      <div><div class="lbl">Walk-forward · WFE ${v.walkForward.wfe}${v.walkForward.t == null ? "" : ` · ${v.walkForward.oosTrades} сделки · ${fmt.signed(v.walkForward.oosExpR, 3)}R · t ${v.walkForward.t}`}</div>
         <div class="tbl-wrap"><table class="tbl"><tr><th>Фолд</th><th>Параметри</th><th>IS R/год</th><th>OOS сделки</th><th>OOS очакв.</th></tr>
-        ${v.walkForward.folds.map((f) => (f.skipped ? `<tr><td>${f.fold}</td><td colspan="4" class="note">${esc(f.skipped)}</td></tr>` : `<tr><td>${f.fold}</td><td>SL ${f.params.slAtr} · TP ${f.params.tpRR} · ×${f.params.scale}</td><td class="num">${fmt.num(f.is.rPerYear)}</td><td class="num">${f.oos.trades}</td><td class="num ${fmt.cls(f.oos.expR)}">${fmt.signed(f.oos.expR, 3)}R</td></tr>`)).join("")}</table></div></div>
+        ${v.walkForward.folds.map((f) => (f.skipped ? `<tr><td>${f.fold}</td><td colspan="4" class="note">${esc(f.skipped)}</td></tr>` : `<tr><td>${f.fold}</td><td>SL ${f.params.slAtr} · ${exitLabel(f.params)} · ×${f.params.scale}</td><td class="num">${fmt.num(f.is.rPerYear)}</td><td class="num">${f.oos.trades}</td><td class="num ${fmt.cls(f.oos.expR)}">${fmt.signed(f.oos.expR, 3)}R</td></tr>`)).join("")}</table></div></div>
       <div><div class="lbl">Monte Carlo</div>
         ${mc ? `<div class="kpis mini"><div class="kpi"><span>DD 50%</span><b>${mc.drawdown.p50}%</b></div><div class="kpi"><span>DD 95%</span><b class="warnc">${mc.drawdown.p95}%</b></div><div class="kpi"><span>Загуба</span><b>${(mc.probLoss * 100).toFixed(1)}%</b></div></div>${histogram(mc)}` : `<p class="note">Твърде малко сделки за симулация.</p>`}</div>
     </div>
     <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Оптимизация · ${v.optimization.tested} комбинации (само in-sample)</summary>
-      <div class="tbl-wrap"><table class="tbl"><tr><th>SL×ATR</th><th>TP R</th><th>Периоди</th><th>Сделки</th><th>Очакв.</th><th>PF</th><th>DD</th></tr>
-      ${v.optimization.top.map((r, i) => `<tr${i === 0 ? ' class="best"' : ""}><td>${r.params.slAtr}</td><td>${r.params.tpRR}</td><td>×${r.params.scale}</td><td class="num">${r.trades}</td><td class="num">${fmt.signed(r.expR, 3)}R</td><td class="num">${r.pf ?? "∞"}</td><td class="num">${fmt.pct(r.dd, 2)}</td></tr>`).join("")}</table></div></details>`;
+      <div class="tbl-wrap"><table class="tbl"><tr><th>SL×ATR</th><th>Начин на изход</th><th>Периоди</th><th>Сделки</th><th>Очакв.</th><th>PF</th><th>DD</th></tr>
+      ${v.optimization.top.map((r, i) => `<tr${i === 0 ? ' class="best"' : ""}><td>${r.params.slAtr}</td><td>${exitLabel(r.params)}</td><td>×${r.params.scale}</td><td class="num">${r.trades}</td><td class="num">${fmt.signed(r.expR, 3)}R</td><td class="num">${r.pf ?? "∞"}</td><td class="num">${fmt.pct(r.dd, 2)}</td></tr>`).join("")}</table></div></details>`;
 }
 
 // ═══════════════════ STRATEGY LAB ═══════════════════════
@@ -154,7 +158,7 @@ const lab = {
     $("#lb-ai-go", el).disabled = !st.aiEnabled;
     $("#lb-ai-go", el).title = st.aiEnabled ? "" : "AI ядрото е офлайн (ANTHROPIC_API_KEY)";
     const C = st.criteria;
-    const CRIT = [["minOosTrades", "Мин. OOS сделки", 1], ["minOosProfitFactor", "Мин. OOS PF", 0.05], ["minOosExpectancyR", "Мин. OOS очакв. R", 0.01], ["minWfe", "Мин. WFE", 0.05], ["maxMcDrawdown95", "Макс. MC DD 95% %", 1], ["maxMcProbLoss", "Макс. вероятн. загуба", 0.01], ["minForwardTrades", "Forward сделки за одобрение", 1]];
+    const CRIT = [["minOosTrades", "Мин. OOS сделки", 1], ["minWfT", "Мин. t-статистика", 0.1], ["minOosProfitFactor", "Мин. OOS PF", 0.05], ["minOosExpectancyR", "Мин. OOS очакв. R", 0.01], ["minWfe", "Мин. WFE", 0.05], ["maxMcDrawdown95", "Макс. MC DD 95% %", 1], ["maxMcProbLoss", "Макс. вероятн. загуба", 0.01], ["minForwardTrades", "Forward сделки за одобрение", 1]];
     if (!$("#lb-crit input", el)) $("#lb-crit", el).innerHTML = CRIT.map(([k, l, step]) => `<div class="field"><label>${l}</label><input type="number" step="${step}" data-k="${k}" value="${C[k]}" /></div>`).join("");
 
     const s = this.current();
@@ -172,7 +176,7 @@ const lab = {
       <div class="row-flex" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
         <div class="field"><label>Данни</label><select id="lb-src">${srcOpts || "<option disabled>няма източник — свържи MT5 или качи CSV</option>"}</select></div>
         <div class="field"><label>TF</label><select id="lb-tf">${TFS.map((t) => `<option ${t === (s.deployment?.tf || "1h") ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-        <div class="field"><label>Свещи</label><input id="lb-bars" type="number" value="3000" step="500" min="600" max="5000" style="width:90px" /></div>
+        <div class="field"><label>Свещи</label><input id="lb-bars" type="number" value="12000" step="500" min="600" max="12000" style="width:90px" /></div>
         <button class="btn primary small" id="lb-run" ${running ? "disabled" : ""} style="flex:none">▶ ВАЛИДИРАЙ</button>
         ${["validated", "forward", "approved"].includes(s.status) ? `<button class="btn ok small" id="lb-deploy" style="flex:none">→ КЪМ RUNNER</button>` : ""}
         <span id="lb-job" class="note">${running ? "⟳ изчислява…" : ""}</span>

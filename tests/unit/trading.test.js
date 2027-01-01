@@ -95,7 +95,7 @@ describe("strategy lab", () => {
   test("optimisation only sees in-sample data; walk-forward reports every fold", () => {
     const c = makeCandles(3000);
     const opt = lab.optimize(c, BREAKOUT, { from: 210, to: 2100, tf: "1h" });
-    assert.equal(opt.tested, 60);
+    assert.equal(opt.tested, 36);
     assert.ok(Number.isFinite(opt.best.score));
     const wf = lab.walkForward(c, BREAKOUT, { tf: "1h" });
     assert.equal(wf.folds.length, 4);

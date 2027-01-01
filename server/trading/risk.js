@@ -248,6 +248,9 @@ export function evaluateSignal(signal, account, { knownStrategies = [], enabledS
     add("Reward : Risk", tpSideOk && rr >= cfg.minRewardRisk, tpSideOk ? `1 : ${rr.toFixed(2)} (мин. ${cfg.minRewardRisk})` : "TP е от грешната страна");
   }
 
+  // a position without a stop can lose any amount: the limits below cannot be kept while it is open
+  if (account.unprotected) add("Позиции без stop loss", false, `${account.unprotected} без stop loss — сложи stop в MT5, за да се отварят нови`);
+
   const openCount = account.positions.length;
   add("Отворени позиции", openCount < cfg.maxOpenPositions, `${openCount} / ${cfg.maxOpenPositions}`);
   if (cfg.oneTradePerSymbol) {

@@ -25,4 +25,18 @@ const result = backtestCandles(bars, TEMPLATES[1], {tf:"1h"});
 console.log(result);
 ```
 
+## Real costs and many variants
+
+By default every trade pays a flat `strategy.costR`. Pass `costs` to charge the price instead, in basis points (0.01 %). A tight stop then costs more R than a wide one. The dearer of the two is used. `stats.avgCostR` shows the result.
+
+```js
+const data = prepareCandles(bars); // reuses indicators between runs; do not change the bars afterwards
+for (const slAtr of [1.5, 2, 3]) {
+  const {stats} = backtestCandles(data, {...TEMPLATES[0], slAtr}, {tf:"1h", costs:{perSideBps:7, carryBpsPerDay:3}});
+  console.log(slAtr, stats.expectancyR, stats.avgCostR, stats.openDrawdownPct);
+}
+```
+
+`prepareCandles`, `costs`, `end`, `avgCostR` and `openDrawdownPct` are in source version 0.3.0, which is not on npm yet.
+
 MIT · See LICENSE.

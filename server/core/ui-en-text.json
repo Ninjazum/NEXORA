@@ -2978,5 +2978,7 @@
 "Няма връзка със сървъра на NEXORA. Провери дали още е пуснат и опитай пак": "No connection to the NEXORA server. Check that it is still running and try again",
 "Опитай пак; подробностите са в лога му": "Try again; the details are in its log",
 "Сървърът върна грешка (": "The server returned an error (",
-"). Опитай пак; подробностите са в лога му": "). Try again; the details are in its log"
+"). Опитай пак; подробностите са в лога му": "). Try again; the details are in its log",
+"Мин. t-статистика": "Min. t-statistic",
+"Начин на изход": "Exit rule"
 }
