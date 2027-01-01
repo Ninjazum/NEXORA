@@ -29,3 +29,29 @@ jobs:
           for dir in packages/*; do
             (cd "$dir" && npm pack --dry-run --ignore-scripts)
           done
+  # Every system the README calls supported runs the whole test suite here.
+  systems:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04-arm]
+        node: [22]
+        include:
+          - os: macos-latest
+            node: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm run setup
+      - run: npm run check
+      - run: npm run examples
+      - run: node --disable-warning=ExperimentalWarning --test --test-concurrency=3 "tests/**/*.test.js"
+        timeout-minutes: 20
