@@ -14,6 +14,10 @@ The browser loads static assets from `public/`. The Node entry point in `server/
 
 The adapters import local ES modules, so working on the app does not depend on owning an npm scope. The root package is private to prevent accidental npm publication. Each library has its own manifest. Check its README for a runnable example.
 
+## Browser labs
+
+The [operator guide](GUIDE.md) describes the runtime boundaries. Edit scripts/scenarios.mjs for the sample assumptions and scripts/studio.mjs for the controls. Both commerce adapters import server/commerce/profit.js. Run npm run docs:build and commit both generated JavaScript files. Open docs/index.html locally. Move ad cost to €20, disable Ollama in strict offline mode and test the rejection bypass. Expect a loss, no route and a blocked workflow.
+
 ## Local checks
 
 ```sh
@@ -43,10 +47,10 @@ See [deployment notes in Bulgarian](DEPLOY.md) for additional hosting configurat
 
 ## Container
 
-The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.1.0. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
+The tagged image is built for Linux x86-64 by the container workflow. The GHCR path is ghcr.io/ninjazum/nexora:1.2.0. Registry permissions may require a signed-in account. You can also build from the tagged Dockerfile. Bind the dashboard to loopback during setup.
 
 ~~~sh
-docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.1.0
+docker run --name nexora-local -p 127.0.0.1:7777:7777 -v nx-data:/data -v nx-backups:/backups -v nx-keys:/keys ghcr.io/ninjazum/nexora:1.2.0
 ~~~
 
 Keep the three volumes across upgrades. Back up the master key separately from data. Never reuse live data for a demo.

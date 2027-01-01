@@ -2,6 +2,11 @@
 
 [Discuss a use case](https://github.com/Ninjazum/NEXORA/discussions) · [Pick a starter issue](https://github.com/Ninjazum/NEXORA/issues)
 
+## In 1.2.0
+
+- [Operator guide](docs/GUIDE.md), screen gallery, architecture and [tour](docs/TOUR.md).
+- Three interactive examples with shared application logic and regression tests.
+
 ## In 1.1.0
 
 - English and Bulgarian interfaces for the dashboard and portal.

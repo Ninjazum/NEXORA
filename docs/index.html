@@ -1,46 +1,44 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXORA · Strategy Lab and open-source automation tools</title>
-<meta name="description" content="Compare three trading rules on a reproducible synthetic dataset. Explore five open-source JavaScript packages for backtesting, AI routing and workflows.">
-<meta property="og:image" content="https://ninjazum.github.io/NEXORA/assets/preview.png">
-<link rel="icon" href="assets/logo.svg">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#091422;color:#f4f7ff;font:17px/1.6 system-ui,sans-serif}
-main,header,footer{width:min(1160px,90%);margin:auto}header,nav,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:26px;flex-wrap:wrap}
-header,footer{padding:24px 0;font-size:15px}header{border-bottom:1px solid #293953}a{color:inherit;text-decoration:none}a:hover{color:#68f5cc}
-.brand{font-size:21px;font-weight:750;letter-spacing:4px;display:flex;align-items:center;gap:10px}
-.hero{display:grid;grid-template-columns:1fr 1.17fr;gap:4%;align-items:center;padding:80px 0;background:radial-gradient(ellipse at 80% 50%,#143749,transparent 58%)}
-h1,h2,h3{line-height:1.04;letter-spacing:-.05em;margin:16px 0}h1{font-size:clamp(44px,5.3vw,74px)}h2{font-size:clamp(30px,4vw,48px)}
-p,footer{color:#afc2d7}small,code{font:14px/1.6 monospace;color:#68f5cc}small{letter-spacing:.12em;text-transform:uppercase}
-.actions{justify-content:flex-start;gap:18px;margin-top:30px;font-weight:600;font-size:16px}
-.cta{display:inline-block;background:#68f5cc;color:#091422;padding:13px 20px;border-radius:8px;font-weight:700}.cta:hover{background:#aafce5;color:#091422}
-.shot img{display:block;width:100%;border:1px solid #405776;border-radius:14px;box-shadow:0 20px 50px #0005}.shot span{display:block;text-align:center;color:#a6bad1;font-size:13px;margin-top:12px}
-section+section,footer{border-top:1px solid #293953}section+section{padding:50px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin-top:30px}
-.grid a{border:1px solid #2a405a;border-radius:12px;padding:24px;background:#101f31}.grid a:hover{border-color:#68f5cc}
-.grid p{font-size:16px;margin-bottom:0}h3{font-size:24px;margin-top:0}h3:after{content:" ↗";color:#68f5cc;float:right}
-p{max-width:62ch}.note{font-size:14px}footer{gap:12px}
-@media(max-width:850px){.hero{grid-template-columns:1fr;gap:34px;padding:44px 0}header,nav{gap:14px}nav{font-size:14px}.brand{font-size:17px}h1{max-width:14ch}}
-</style></head>
-<body><header><a class="brand" href="./"><img src="assets/logo.svg" width="38" height="38" alt="">NEXORA</a>
-<nav><a href="api.html">API playground</a><a href="#libraries">Libraries</a><a href="#contribute">Contribute</a><a href="https://github.com/Ninjazum/NEXORA">GitHub ↗</a></nav></header>
-<main><section class="hero"><div><small>Strategy Lab / Open source</small>
-<h1>Three strategies.<br>One market.</h1>
-<p>Replay the same 2,400 synthetic candles with three trading rules. Change the risk per trade and see how returns and drawdown move together.</p>
-<div class="actions"><a class="cta" href="demo.html">Open Strategy Lab →</a><a href="assets/demo.mp4">Watch 18s demo</a></div>
-<p class="note">Runs in your browser. No sign-in or API key required.</p></div>
-<a class="shot" href="demo.html"><img src="assets/preview.png" width="1280" style="height:auto" alt="Open the Strategy Lab interactive demo"><span>Simulated results on synthetic data. No live orders.</span></a></section>
-<section id="libraries"><div class="actions"><a class="cta" href="api.html">Run JavaScript examples →</a><a href="https://github.com/Ninjazum/NEXORA/blob/main/docs/MCP.md">Connect Claude via MCP ↗</a></div><br><small>Developer tools</small><h2>Use one library or run the workspace</h2>
-<p>NEXORA brings research, commerce and AI workflows into a self-hosted dashboard. Each JavaScript library also works independently in Node.js 22.13 or later.</p>
-<div class="grid">
-<a href="https://github.com/Ninjazum/NEXORA/tree/main/packages/backtest"><h3>Backtest</h3><p>Aggregate candles, apply indicators and replay rules across time frames.</p></a>
-<a href="https://github.com/Ninjazum/NEXORA/tree/main/packages/risk-engine"><h3>Risk engine</h3><p>Estimate simulated position sizes with contract specifications and conversion rates.</p></a>
-<a href="https://github.com/Ninjazum/NEXORA/tree/main/packages/ai-gateway"><h3>AI gateway</h3><p>Choose providers according to privacy preferences, availability and budget.</p></a>
-<a href="https://github.com/Ninjazum/NEXORA/tree/main/packages/agents"><h3>Agents</h3><p>Check schedules, permissions and tool limits before starting a task.</p></a>
-<a href="https://github.com/Ninjazum/NEXORA/tree/main/packages/automations"><h3>Automations</h3><p>Detect cycles and missing approval steps in a workflow graph.</p></a>
-<a href="https://github.com/Ninjazum/NEXORA/releases/latest"><h3>Get the release</h3><p>Download the source or install individual packages from the release assets.</p></a>
-</div></section>
-<section id="contribute"><small>Community</small><h2>Try a small change</h2><p>Pick a starter issue, reproduce a result or share a minimal example that surprised you. Please use synthetic inputs and leave account data out of reports.</p>
-<div class="actions"><a class="cta" href="https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Find a starter issue →</a><a href="https://github.com/Ninjazum/NEXORA/blob/main/CONTRIBUTING.md">Contribution guide</a><a href="https://github.com/Ninjazum/NEXORA/discussions">Discussions ↗</a></div></section>
-</main><footer><span>NEXORA 1.1.0 · MIT license</span><a href="https://github.com/Ninjazum/NEXORA/blob/main/SECURITY.md">Report a security issue</a></footer></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXORA · Trading research, commerce and AI automation</title>
+<meta name="description" content="Explore a self-hosted Node.js workspace for strategy testing, stores and AI workflows. Try three local simulations with no account.">
+<link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="studio.css"><script defer src="assets/studio.js"></script></head>
+<body><header><a class="brand" href="./"><img src="assets/logo.svg" width="39" alt="">NEXORA</a><nav><a href="#modules">Modules</a><a href="#commerce">Labs</a><a href="#tour">Tour</a><a href="api.html">API</a><a href="https://github.com/Ninjazum/NEXORA">GitHub ↗</a></nav></header>
+<main><section class="hero"><div><small>Self-hosted · MIT · v1.2.0</small><h1>Research, run<br>and <em>review.</em></h1>
+<p>Test trading strategies, manage a store and decide which AI actions need your approval. Run the workspace on your own machine.</p>
+<div class="links"><a class="button" href="#commerce">Try the labs ↓</a><a href="#tour">▶ Watch the tour</a></div></div>
+<figure><a href="assets/home.png"><img src="assets/home.png" alt="NEXORA dashboard on a clean installation" width="1440" height="900"></a><figcaption>01 / Local dashboard · Sample workspace</figcaption></figure></section>
+<section id="labs"><small>Interactive / Runs in your browser</small><h2>Change one decision.</h2><p>No account or API keys. These examples use the application’s calculation and validation code. No requests, orders or messages are sent by the simulations.</p>
+<div class="links tabs"><a href="#commerce">Commerce</a><a href="#ai">AI routing</a><a href="#automation">Automations</a><a href="demo.html">Strategy Lab ↗</a></div>
+<div class="panel"><div><form id="controls">
+<fieldset id="commerce"><legend>Can this order cover its costs?</legend>
+<label>Price incl. VAT <output></output><input type="range" min="25" max="120" value="60" id="price"></label>
+<label>Ads per order <output></output><input type="range" min="0" max="40" value="8" id="ads"></label>
+<label>Return rate <output></output><input type="range" min="0" max="40" value="4" id="returns"></label>
+<p>EUR · €22 product · €5 shipping · 20% VAT · payment fee 2.9% + €0.30</p></fieldset>
+<fieldset id="ai" hidden><legend>Which provider is eligible?</legend>
+<label>Privacy mode <select id="mode"><option value="strict-offline">Strict offline</option><option value="free-only">Free only</option><option value="hybrid">Hybrid</option><option value="paid">Paid first</option></select></label>
+<label><input id="local" type="checkbox" checked> Local Ollama available</label>
+<label><input id="pii" type="checkbox"> Contains personal data</label>
+<label><input id="paid" type="checkbox"> Allow paid calls with $1 left</label>
+<p>Assumes a free Gemini account and configured Anthropic access. Shows selection order only.</p></fieldset>
+<fieldset id="automation" hidden><legend>Can the report leave without review?</legend>
+<label><input type="checkbox" id="review" checked> Require human approval</label>
+<label><input type="checkbox" id="bypass"> Send even if rejected</label>
+<p>Manual trigger → optional review → HTTP POST. The validator inspects every path to the outgoing step.</p></fieldset>
+<button type="reset">Reset example ↺</button></form></div>
+<div class="result" aria-live="polite"><small id="metric"></small><strong id="answer"></strong><p id="detail"></p><code id="call"></code></div></div>
+<noscript>Enable JavaScript for the interactive examples.</noscript></section>
+<section id="modules"><small>Inside the application</small><h2>Explore the workspace.</h2><p>Open any screenshot at full size. The images show an isolated installation with no connected accounts.</p><div class="grid"><article><a href="assets/lab.png" aria-label="Enlarge lab screenshot"><img loading="lazy" src="assets/lab.png" width="1440" height="900" alt="lab screen from the local application"></a><div><small>01 / Research</small><h3>Trading research</h3><p>Build a strategy, test unseen data and track signals on paper. The MT5 bridge executes on demo accounts only.</p><a href="demo.html">Compare nine runs ↗</a></div></article>
+<article><a href="assets/pipeline.png" aria-label="Enlarge pipeline screenshot"><img loading="lazy" src="assets/pipeline.png" width="1440" height="900" alt="pipeline screen from the local application"></a><div><small>02 / Store</small><h3>Commerce</h3><p>Follow a product from supplier costs to a listing, then account for delivery, returns and advertising.</p><a href="#commerce">Test a margin ↗</a></div></article>
+<article><a href="assets/aigateway.png" aria-label="Enlarge aigateway screenshot"><img loading="lazy" src="assets/aigateway.png" width="1440" height="900" alt="aigateway screen from the local application"></a><div><small>03 / Models</small><h3>AI gateway</h3><p>Choose which models may handle a request under local, privacy and spending constraints.</p><a href="#ai">Route a request ↗</a></div></article>
+<article><a href="assets/autopilot.png" aria-label="Enlarge autopilot screenshot"><img loading="lazy" src="assets/autopilot.png" width="1440" height="900" alt="autopilot screen from the local application"></a><div><small>04 / Control</small><h3>Automations</h3><p>Review the effect of approvals, execution limits and the emergency stop before enabling a workflow.</p><a href="#automation">Check a workflow ↗</a></div></article>
+<article><a href="assets/business.png" aria-label="Enlarge business screenshot"><img loading="lazy" src="assets/business.png" width="1440" height="900" alt="business screen from the local application"></a><div><small>05 / Clients</small><h3>Business operations</h3><p>Separate budgets and client work. Follow an inquiry through a quote, appointment and payment.</p><a href="https://github.com/Ninjazum/NEXORA/blob/main/docs/GUIDE.md#business">Explore client tools ↗</a></div></article>
+<article><a href="assets/pricing.png" aria-label="Enlarge pricing screenshot"><img loading="lazy" src="assets/pricing.png" width="1440" height="900" alt="pricing screen from the local application"></a><div><small>06 / Pricing</small><h3>Advertising</h3><p>Set price constraints before adjusting campaigns. Review spend and product returns against margin.</p><a href="https://github.com/Ninjazum/NEXORA/blob/main/docs/GUIDE.md#advertising">Read the setup ↗</a></div></article>
+<article><a href="assets/factory.png" aria-label="Enlarge factory screenshot"><img loading="lazy" src="assets/factory.png" width="1440" height="900" alt="factory screen from the local application"></a><div><small>07 / Knowledge</small><h3>Agents & research</h3><p>Give agents objectives and limits. Inspect evidence and review proposed actions in the workspace.</p><a href="https://github.com/Ninjazum/NEXORA/blob/main/docs/GUIDE.md#agents">Inspect the controls ↗</a></div></article>
+<article><a href="assets/home.png" aria-label="Enlarge home screenshot"><img loading="lazy" src="assets/home.png" width="1440" height="900" alt="home screen from the local application"></a><div><small>08 / Code</small><h3>Developer tools</h3><p>Use five typed libraries independently or connect a local MCP client to the read-only simulation tools.</p><a href="api.html">Run the APIs ↗</a></div></article></div></section>
+<section id="tour"><small>Guided walkthrough / English captions</small><h2>From a rule to a result.</h2><video controls preload="none" playsinline poster="assets/home.png" src="assets/tour.mp4" aria-label="NEXORA walkthrough with on-screen explanations"></video><p><a href="assets/tour.mp4">Download MP4</a> · <a href="https://github.com/Ninjazum/NEXORA/blob/main/docs/TOUR.md">Read the transcript</a></p></section>
+<section><small>Architecture / Data flow</small><h2>What runs where?</h2><a href="assets/architecture.svg"><img src="assets/architecture.svg" alt="Browser and MCP clients use the same local libraries. The Node dashboard also uses storage and policy-controlled integrations. Open diagram to enlarge."></a>
+<p>The public playground runs locally in the browser. The full server can change external accounts. MT5 execution is limited to demo accounts. Research results are simulations.</p>
+<div class="links"><a class="button" href="https://github.com/Ninjazum/NEXORA/blob/main/docs/GUIDE.md">Read the module guide ↗</a><a href="https://github.com/Ninjazum/NEXORA/releases/tag/v1.2.0">Get v1.2.0</a><a href="https://github.com/Ninjazum/NEXORA/discussions">Discussions</a></div></section></main>
+<footer>NEXORA · MIT <a href="https://github.com/Ninjazum/NEXORA/blob/main/README.bg.md">Български</a><a href="https://github.com/Ninjazum/NEXORA/blob/main/SECURITY.md">Security</a></footer></body></html>

@@ -2,6 +2,8 @@
 
 # NEXORA
 
+**v1.2.0** · [Explore all modules](docs/GUIDE.md) · [Interactive labs](https://ninjazum.github.io/NEXORA/#commerce) · [Watch the 2:08 tour](https://ninjazum.github.io/NEXORA/assets/tour.mp4) · [Transcript](docs/TOUR.md)
+
 [Interactive API](https://ninjazum.github.io/NEXORA/api.html) · [Claude and MCP](docs/MCP.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/Ninjazum/NEXORA/discussions)
 
 [Live demo](https://ninjazum.github.io/NEXORA/demo.html) · [Project website](https://ninjazum.github.io/NEXORA/) · [Releases](https://github.com/Ninjazum/NEXORA/releases) · [Starter issues](https://github.com/Ninjazum/NEXORA/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
@@ -9,6 +11,21 @@
 A self-hosted Node.js workspace for replaying trading strategies, managing stores and running AI-assisted workflows. Keep the application on your machine or use the five libraries independently.
 
 [Български](README.bg.md) · [Watch the 18-second demo](docs/assets/demo.mp4) · [Developer guide](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Explore the application
+
+![Local workspace without connected accounts](docs/assets/home.png)
+
+| Open a guide | Try it | Availability |
+| --- | --- | --- |
+| [Trading and strategy research](docs/GUIDE.md#trading) | [Synthetic strategies](https://ninjazum.github.io/NEXORA/demo.html) | Paper and MT5 demo execution only |
+| [Commerce](docs/GUIDE.md#commerce) | [Order margin](https://ninjazum.github.io/NEXORA/#commerce) | Local math, connected Shopify and CJ actions |
+| [AI and agents](docs/GUIDE.md#agents) | [Provider selection](https://ninjazum.github.io/NEXORA/#ai) | Local selection, configured models for inference |
+| [Automation and operations](docs/GUIDE.md#automation-and-operations) | [Approval paths](https://ninjazum.github.io/NEXORA/#automation) | Local validation, separately enabled actions |
+| [Advertising](docs/GUIDE.md#advertising) | [Pricing screen](docs/assets/pricing.png) | Connected accounts, experimental creative tools |
+| [Business and LeadPilot](docs/GUIDE.md#business) | [Business Hub](docs/assets/business.png) | Local workspace, connected email and billing |
+
+![Browser, server and MCP dependencies](docs/assets/architecture.svg)
 
 ## Try Strategy Lab offline
 
@@ -50,7 +67,7 @@ npm install @xaozz/nexora-backtest @xaozz/nexora-risk-engine
 npm install @xaozz/nexora-ai-gateway @xaozz/nexora-agents @xaozz/nexora-automations
 ~~~
 
-For TypeScript, use the 0.2.0 archives from [v1.1.0](https://github.com/Ninjazum/NEXORA/releases/tag/v1.1.0). The earlier npm versions do not include declarations. Each package README links its archive.
+All five npm packages include TypeScript declarations in 0.2.0. The identical [v1.1.0 archives](https://github.com/Ninjazum/NEXORA/releases/tag/v1.1.0) remain available for pinned installs. Each package README links its archive.
 
 ~~~sh
 npm install https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-backtest-0.2.0.tgz

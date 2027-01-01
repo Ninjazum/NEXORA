@@ -8,7 +8,7 @@ Check a graph of up to 30 steps for invalid references, unreachable nodes, cycle
 npm install @xaozz/nexora-automations
 ~~~
 
-For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-automations-0.2.0.tgz). The registry may still serve 0.1.0.
+For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-automations-0.2.0.tgz). The same 0.2.0 package is also on npm.
 
 ## Example
 

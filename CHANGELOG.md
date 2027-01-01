@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Redesigned the project site with eight local screenshots, an architecture diagram, a captioned walkthrough and a timestamped transcript.
+- Added three in-browser experiments for order profit, AI routing and approval paths. The commerce server and site share one calculation module.
+- Documented prerequisites and limitations by module. The five independent npm packages stay at 0.2.0.
+- Added scenario regression tests and generated bundle checks. The release image is built from the published tag on manual dispatch.
+
 ## 1.1.0
 
 - English dashboard and LeadPilot interface with a persistent Bulgarian option. Logs and some runtime messages can retain their original language.

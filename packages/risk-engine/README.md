@@ -8,7 +8,7 @@ For simulation only. Pass finite positive prices, a positive risk amount and opt
 npm install @xaozz/nexora-risk-engine
 ~~~
 
-For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-risk-engine-0.2.0.tgz). The registry may still serve 0.1.0.
+For the TypeScript declarations in version 0.2.0, use the [release archive](https://github.com/Ninjazum/NEXORA/releases/download/v1.1.0/nexora-risk-engine-0.2.0.tgz). The same 0.2.0 package is also on npm.
 
 ## Example
 
