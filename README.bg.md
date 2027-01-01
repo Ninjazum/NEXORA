@@ -1,4 +1,4 @@
-![NEXORA. Търговски изследвания, магазин и AI процеси. Четири линии се срещат там, където решаваш ти.](docs/assets/banner.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.bg.svg"><img src="docs/assets/banner.bg.svg" alt="NEXORA. Върши рутината. Спира там, където решаваш ти." width="1280"></picture>
 
 # NEXORA
 
