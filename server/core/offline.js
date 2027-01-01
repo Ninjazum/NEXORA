@@ -106,7 +106,7 @@ export async function runOfflineDrill({ by = "ти" } = {}) {
       out.push(await step("Локален глас (Piper)", "local", async () => {
         const { piperStatus } = await import("../voice/local.js");
         const s = piperStatus();
-        if (!s.ready) throw new Error(`${s.why} (гласовете на Windows в браузъра също работят офлайн)`);
+        if (!s.ready) throw new Error(`${s.why} (гласовете на системата в браузъра също работят офлайн)`);
         return `Piper · ${s.voice}`;
       }));
       out.push(await step("MT5 мост (локален)", "local", async () => {

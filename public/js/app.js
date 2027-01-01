@@ -700,7 +700,7 @@ async function speakReply(text) {
     if (e === "piper" && localVoiceInfo.piper?.ready && (await piper.speak(cleanForSpeech(text), n))) return;
     if (e === "browser" && voice.ttsSupported && voice.speak(text, { localOnly: offline, chunkChars: n }) !== false) return;
   }
-  if (offline) toast("Строго офлайн: няма локален глас (Piper или гласове на Windows).", "info");
+  if (offline) toast("Строго офлайн: няма локален глас (Piper или гласове на системата).", "info");
 }
 function stopSpeaking() { nexoraVoice.cancel(); voice.cancelSpeak(); piper.cancel(); }
 loadStudio();

@@ -1,4 +1,25 @@
 import os from "node:os";
+import { execFile } from "node:child_process";
+
+/** Free + reclaimable bytes from the output of macOS `vm_stat`, or null. */
+export function parseVmStat(text) {
+  const page = Number(text.match(/page size of (\d+) bytes/)?.[1]);
+  const pages = ["free", "inactive", "speculative"].map((k) => Number(text.match(new RegExp(`Pages ${k}:\\s+(\\d+)`))?.[1]));
+  return page && pages.every(Number.isFinite) ? page * pages.reduce((a, b) => a + b, 0) : null;
+}
+
+// On macOS os.freemem() leaves out memory the system can take back at once, so a healthy Mac would always look full.
+let mac = { at: 0, free: null };
+/** Memory programs can still use, in bytes. */
+export function freeMemory() {
+  if (process.platform !== "darwin") return os.freemem();
+  if (Date.now() - mac.at > 5000) {
+    mac.at = Date.now();
+    execFile("/usr/bin/vm_stat", { timeout: 4000 }, (err, out) => (mac.free = err ? null : parseVmStat(out)));
+  }
+  return mac.free ?? os.freemem();
+}
+freeMemory(); // the first reading is ready before the dashboard asks
 
 let lastCpu = snapshot();
 
@@ -23,7 +44,7 @@ function cpuLoad() {
 
 export function systemStats() {
   const total = os.totalmem();
-  const free = os.freemem();
+  const free = freeMemory();
   const cpus = os.cpus();
   return {
     ts: Date.now(),

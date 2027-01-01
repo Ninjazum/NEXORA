@@ -35,11 +35,21 @@ npm run setup
 npm start
 ```
 
-1. Open [127.0.0.1:7777](http://127.0.0.1:7777) and set an owner password. On Windows you can also double-click `start.bat`.
+1. Open [127.0.0.1:7777](http://127.0.0.1:7777) and set an owner password. Or let one file do the install and the start: `start.bat` on Windows (double-click), `./start.sh` on macOS and Linux.
 2. Choose English or Bulgarian with **EN/BG**, and a light or dark theme.
 3. Follow **Where to start** on the home screen: Trading, Store, or Subscriptions and clients. Each route has four steps.
 
 To try it without installing anything, open the [Strategy Lab demo](https://ninjazum.github.io/NEXORA/demo.html) or the [three small labs](https://ninjazum.github.io/NEXORA/#commerce) in your browser.
+
+### Supported systems
+
+| System | Checked on every change | What is different |
+| --- | --- | --- |
+| **Windows** | Windows Server 2025, x64 | Everything works, including one-click setup of MetaTrader 5 |
+| **macOS** | Apple Silicon and Intel | MetaTrader 5 runs in Wine; you compile the bridge yourself |
+| **Linux** | Ubuntu, x64 and ARM | The same as macOS. Docker and a [systemd service](deploy/nexora.service) are available |
+
+"Checked" means the full test suite and a real first start and stop on GitHub's machines. The bridge has not been tried with a real MetaTrader 5 on macOS or Linux. [Details for each system](docs/DEVELOPMENT.md#systems).
 
 ## A closer look
 
@@ -145,6 +155,7 @@ Guides: [development](docs/DEVELOPMENT.md) · [contributing](CONTRIBUTING.md) ·
 ## Known limits
 
 - NEXORA is made for one owner on one computer or private server, not for a team.
+- On macOS and Linux the MetaTrader 5 bridge is untested with a real terminal, because MT5 itself is a Windows program that runs there through Wine.
 - Logs, a few generated messages and some deep documentation ([Autopilot](docs/AUTOPILOT.md), [deployment](docs/DEPLOY.md)) are in Bulgarian.
 - The 3D knowledge view needs the separate HOLO module, and some finance commands need separate skill packs. They are not in this repository. See [optional integrations](docs/DEVELOPMENT.md#optional-integrations).
 - Trading tools are for research and simulation. Connected services can cost money or change your accounts.

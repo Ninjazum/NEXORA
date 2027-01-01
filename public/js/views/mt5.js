@@ -55,7 +55,7 @@ export const mt5View = {
       const b = e.target.closest("[data-term]");
       if (!b) return;
       const r = await withBusy(b, () => api("/mt5/install", { method: "POST", body: { terminalId: b.dataset.term } }));
-      toast(r.ok ? "EA-то е инсталирано и компилирано. В MT5: Navigator › десен бутон › Refresh." : `Проблем: ${r.summary || ""}`, r.ok ? "ok" : "error");
+      toast(r.ok && !r.compiled ? "Файлът е копиран. Отвори MetaEditor, намери Experts › NEXORA › NexoraBridge и натисни Compile (F7)." : r.ok ? "EA-то е инсталирано и компилирано. В MT5: Navigator › десен бутон › Refresh." : `Проблем: ${r.summary || ""}`, r.ok ? "ok" : "error");
       if (!r.ok && r.log) console.warn(r.log);
       await this.load();
       this.renderStatic(el);
@@ -99,7 +99,7 @@ export const mt5View = {
     $("#m5-url", el).textContent = i.url;
     $("#m5-token", el).textContent = this.showToken ? i.token : i.token.slice(0, 4) + "•".repeat(20);
     $("#m5-terms", el).innerHTML = i.terminals.length
-      ? i.terminals.map((t) => `<div class="row-flex"><span><b>${esc(t.name)}</b> <span class="note">${t.installed ? `· инсталиран ${fmt.dt(t.installedAt)}` : ""}</span></span><button class="btn small ${t.installed ? "ghost" : "primary"}" data-term="${esc(t.id)}">${t.installed ? "ОБНОВИ" : "ИНСТАЛИРАЙ + КОМПИЛИРАЙ"}</button></div>`).join("")
+      ? i.terminals.map((t) => `<div class="row-flex"><span><b>${esc(t.name)}</b> <span class="note">${t.installed ? `· инсталиран ${fmt.dt(t.installedAt)}` : ""}</span></span><button class="btn small ${t.installed ? "ghost" : "primary"}" data-term="${esc(t.id)}">${t.installed ? "ОБНОВИ" : t.canCompile ? "ИНСТАЛИРАЙ + КОМПИЛИРАЙ" : "КОПИРАЙ EA-ТО"}</button></div>`).join("")
       : `<div class="note warn">Не е намерен MetaTrader 5 на този компютър.</div>`;
   },
   refresh(el) {
