@@ -29,11 +29,12 @@ test("state-changing calls need the X-NEXORA header (CSRF)", async () => {
   assert.equal((await c.call("POST", "/api/tasks", { title: "x" })).status, 200);
 });
 
-test("WebSocket refuses connections without a session", async () => {
-  const code = await new Promise((resolve) => {
+test("WebSocket refuses connections without a session", { timeout: 20_000 }, async () => {
+  const code = await new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port: c.port, path: "/ws", headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", host: `127.0.0.1:${c.port}` } });
-    req.on("upgrade", (_res, socket) => {
+    req.on("upgrade", (_res, socket, head) => {
       socket.on("error", () => {});
+      socket.on("close", () => reject(new Error("socket closed without a close frame")));
       socket.on("data", (d) => {
         // close frame: 0x88, then payload with code
         if (d[0] === 0x88) {
@@ -41,8 +42,11 @@ test("WebSocket refuses connections without a session", async () => {
           socket.destroy();
         }
       });
+      // The close frame can arrive in the same packet as the 101 answer. Node then hands it over as `head`
+      // and never emits it as "data" — ignoring it made this test wait forever (the CI hang).
+      if (head.length) socket.unshift(head);
     });
-    req.on("error", () => {});
+    req.on("error", reject);
     req.end();
   });
   assert.equal(code, 4401);

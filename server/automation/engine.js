@@ -87,8 +87,14 @@ function syncSchedule(w) {
 const parseR = (r) => r && { ...r, ctx: JSON.parse(r.ctx), steps: JSON.parse(r.steps), dry: Boolean(r.dry) };
 export const getRun = (id) => parseR(db.prepare("SELECT * FROM workflow_runs WHERE id = ?").get(id));
 export const listRuns = (workflowId, limit = 30) => db.prepare("SELECT * FROM workflow_runs WHERE workflow_id = ? ORDER BY started_at DESC LIMIT ?").all(workflowId, limit).map(parseR);
+/** JSON copy of at most `max` characters. Longer data keeps its beginning as text: cutting the JSON itself would not parse. */
+export function clip(value, max) {
+  const s = JSON.stringify(value ?? null);
+  return s.length <= max ? JSON.parse(s) : { truncated: true, preview: s.slice(0, max - 60) };
+}
+// a run you cancelled while a step was still working stays cancelled
 const saveRun = (r) => {
-  db.prepare("UPDATE workflow_runs SET status = ?, ctx = ?, steps = ?, current = ?, error = ?, finished_at = ?, resume_at = ? WHERE id = ?").run(r.status, JSON.stringify(r.ctx), JSON.stringify(r.steps), r.current, r.error ?? null, r.finished_at ?? null, r.resume_at ?? null, r.id);
+  db.prepare("UPDATE workflow_runs SET status = ?, ctx = ?, steps = ?, current = ?, error = ?, finished_at = ?, resume_at = ? WHERE id = ? AND status != 'cancelled'").run(r.status, JSON.stringify(r.ctx), JSON.stringify(r.steps), r.current, r.error ?? null, r.finished_at ?? null, r.resume_at ?? null, r.id);
   bus.emit("workflow.changed");
 };
 
@@ -104,7 +110,7 @@ export function startRun(workflowId, { trigger = "manual", input = {}, dry = fal
     if (dup) return { ...getRun(dup.id), duplicate: true };
   }
   const id = uid(12);
-  const clean = JSON.parse(JSON.stringify(input ?? {}).slice(0, 20000) || "{}");
+  const clean = clip(input ?? {}, 20000);
   db.prepare("INSERT INTO workflow_runs (id, workflow_id, version, trigger, dry, status, ctx, steps, current, idem_key, started_at) VALUES (?,?,?,?,?, 'running', ?, '[]', ?, ?, ?)").run(id, w.id, w.version, trigger, dry ? 1 : 0, JSON.stringify({ input: clean, steps: {}, vars: {}, by }), v.definition.steps[0].id, idemKey ? `${workflowId}:${idemKey}` : null, Date.now());
   enqueue("workflow.run", { runId: id }, { idemKey: `wfrun:${id}`, maxAttempts: 3, source: `процес ${w.name}` });
   bus.emit("workflow.changed");
@@ -138,8 +144,18 @@ function compare(l, op, r) {
   return false;
 }
 
+const executing = new Set(); // runs this process is working on right now
 /** Execute a run until it finishes or has to wait (approval, question, delay, research, retry). */
 export async function executeRun(runId) {
+  if (executing.has(runId)) return { skipped: "вече се изпълнява" };
+  executing.add(runId);
+  try {
+    return await stepThrough(runId);
+  } finally {
+    executing.delete(runId);
+  }
+}
+async function stepThrough(runId) {
   let r = getRun(runId);
   if (!r || !["running"].includes(r.status)) return { skipped: r?.status };
   const def = versionDef(r.workflow_id, r.version);
@@ -154,7 +170,7 @@ export async function executeRun(runId) {
     const C = s.config;
     const R = (t) => render(t, r.ctx, r.id);
     const rec = (status, output = null, note = "") => {
-      r.steps.push({ id: s.id, type: s.type, status, at: Date.now(), note: String(note).slice(0, 300), output: output == null ? null : JSON.parse(JSON.stringify(output).slice(0, 4000) || "null") });
+      r.steps.push({ id: s.id, type: s.type, status, at: Date.now(), note: String(note).slice(0, 300), output: output == null ? null : clip(output, 4000) });
       if (output != null) r.ctx.steps[s.id] = { output };
     };
     const attempts = r.steps.filter((x) => x.id === s.id && x.status === "error").length;
@@ -308,6 +324,8 @@ export async function executeRun(runId) {
 }
 function resume(runId) {
   const r = getRun(runId);
+  // "running" with nobody working on it: NEXORA stopped right after this resume began → go on from the saved step
+  if (r?.status === "running") return executeRun(runId);
   if (!r || r.status !== "waiting") return { skipped: r?.status };
   r.status = "running";
   r.resume_at = null;

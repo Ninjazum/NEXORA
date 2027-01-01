@@ -25,6 +25,9 @@ export function ema(values, n) {
   return out;
 }
 
+// no movement at all is neutral (50), not overbought
+const strength = (gain, loss) => (loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss));
+
 /** Wilder's RSI */
 export function rsi(values, n = 14) {
   const out = new Array(values.length).fill(NaN);
@@ -34,11 +37,11 @@ export function rsi(values, n = 14) {
     const g = Math.max(0, ch), l = Math.max(0, -ch);
     if (i <= n) {
       gain += g; loss += l;
-      if (i === n) { gain /= n; loss /= n; out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss); }
+      if (i === n) { gain /= n; loss /= n; out[i] = strength(gain, loss); }
     } else {
       gain = (gain * (n - 1) + g) / n;
       loss = (loss * (n - 1) + l) / n;
-      out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+      out[i] = strength(gain, loss);
     }
   }
   return out;

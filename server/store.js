@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "./config.js";
 import { bus } from "./bus.js";
+import { keepUnreadable } from "./jsonfile.js";
 
 const LEADS_FILE = path.join(DATA_DIR, "leads.json");
 
@@ -11,7 +12,8 @@ export const LEAD_STAGES = ["new", "contacted", "demo", "proposal", "won", "lost
 function load() {
   try {
     return JSON.parse(fs.readFileSync(LEADS_FILE, "utf8"));
-  } catch {
+  } catch (err) {
+    keepUnreadable(LEADS_FILE, err);
     return [];
   }
 }

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { jsonFile } from "../jsonfile.js";
 import { ema, rsi, atr } from "./indicators.js";
+import { checkCandles } from "./data-quality.js";
 import { StrategySchema, TF_MS, backtestCandles } from "../../packages/backtest/index.js";
 export * from "../../packages/backtest/index.js";
 
@@ -38,6 +39,22 @@ export function getDataset(id) {
   return d;
 }
 
+/** Timeframe of a dataset. A CSV carries no label, so it is read from the usual distance between its candles. */
+export function datasetTf({ meta, candles }) {
+  if (TF_MS[meta.interval]) return meta.interval;
+  const gaps = candles.slice(1).map((c, i) => c.t - candles[i].t).sort((a, b) => a - b);
+  const usual = gaps[Math.floor(gaps.length / 2)];
+  return Object.keys(TF_MS).find((k) => TF_MS[k] === usual) ?? null;
+}
+
+/** Time of a CSV row in ms. Text without a time zone is read as UTC, so the result does not depend on this computer. */
+function csvTime(text) {
+  if (/^\d{9,10}$/.test(text)) return Number(text) * 1000;
+  if (/^\d{12,13}$/.test(text)) return Number(text);
+  const m = text.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/);
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)) : Date.parse(text);
+}
+
 const BINANCE_INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"];
 
 /** Public crypto candles from Binance (no API key). Up to 3000 bars. */
@@ -61,28 +78,32 @@ export async function loadBinance({ symbol = "BTCUSDT", interval = "1h", bars = 
   return addDataset({ name: `${symbol} · ${interval}`, symbol, interval, source: "binance" }, candles);
 }
 
-/** CSV with columns time/date, open, high, low, close[, volume] — e.g. a TradingView chart export. */
+/** CSV with columns time/date, open, high, low, close[, volume] — e.g. a TradingView or a MetaTrader 5 export (separate date and time). */
 export function loadCsv({ name = "CSV", csv }) {
   const lines = String(csv || "").trim().split(/\r?\n/);
   if (lines.length < 2) throw new Error("Празен CSV.");
   const sep = lines[0].includes(";") && !lines[0].includes(",") ? ";" : lines[0].includes("\t") ? "\t" : ",";
-  const head = lines[0].toLowerCase().split(sep).map((h) => h.trim().replace(/"/g, ""));
-  const col = (...names) => head.findIndex((h) => names.some((n) => h === n || h.startsWith(n)));
+  const head = lines[0].toLowerCase().split(sep).map((h) => h.trim().replace(/["<>\uFEFF]/g, ""));
+  const col = (...names) => {
+    const exact = head.findIndex((h) => names.includes(h));
+    return exact >= 0 ? exact : head.findIndex((h) => names.some((n) => h.startsWith(n)));
+  };
   const ti = col("time", "date", "timestamp", "datetime");
+  const di = head.indexOf("date"), clock = head.indexOf("time");
+  const split = di >= 0 && clock >= 0; // the day and the hour are in two columns
   const [oi, hi, li, ci] = [col("open", "o"), col("high", "h"), col("low", "l"), col("close", "c")];
-  const vi = col("volume", "vol", "v");
+  const vi = col("volume", "tickvol", "vol", "v");
+  const num = (x) => (x === undefined || x === "" ? NaN : Number(sep === "," ? x : x.replace(",", "."))); // "1,0845" in European exports
   if ([ti, oi, hi, li, ci].some((i) => i < 0)) throw new Error("CSV трябва да има колони time, open, high, low, close.");
   const candles = [];
   for (const line of lines.slice(1)) {
     const f = line.split(sep).map((x) => x.trim().replace(/"/g, ""));
     if (f.length < 5) continue;
-    let t = f[ti];
-    t = /^\d{9,10}$/.test(t) ? Number(t) * 1000 : /^\d{12,13}$/.test(t) ? Number(t) : Date.parse(t);
-    const c = { t, o: +f[oi], h: +f[hi], l: +f[li], c: +f[ci], v: vi >= 0 ? +f[vi] || 0 : 0 };
-    if (Number.isFinite(t) && [c.o, c.h, c.l, c.c].every(Number.isFinite)) candles.push(c);
+    const t = csvTime(split ? `${f[di]} ${f[clock]}` : f[ti]);
+    candles.push({ t, o: num(f[oi]), h: num(f[hi]), l: num(f[li]), c: num(f[ci]), v: vi >= 0 ? num(f[vi]) || 0 : 0 });
   }
   const symbol = (name.match(/[A-Z]{3,6}\d{0,3}/) || [name])[0];
-  return addDataset({ name, symbol, interval: "csv", source: "csv" }, candles);
+  return addDataset({ name, symbol, interval: "csv", source: "csv" }, checkCandles(candles, "csv", 0, { source: "csv" }).candles); // sorted, without broken or repeated rows
 }
 
 /** Synthetic random-walk data with trending and ranging regimes. For trying the tools only. */
@@ -171,7 +192,7 @@ export function deleteStrategy(id) {
 
 export function runBacktest(datasetId, strategyInput) {
   const { meta, candles } = getDataset(datasetId);
-  const r = backtestCandles(candles, strategyInput, { tf: TF_MS[meta.interval] ? meta.interval : null });
+  const r = backtestCandles(candles, strategyInput, { tf: datasetTf({ meta, candles }) });
   return { dataset: meta, strategy: r.strategy, stats: r.stats, trades: r.trades.slice(-400), curve: r.curve, warning: r.trades.length < 30 ? "Под 30 сделки — резултатът не е статистически надежден." : null };
 }
 

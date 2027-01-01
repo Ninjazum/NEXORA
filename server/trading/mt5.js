@@ -99,6 +99,9 @@ export function mt5Status() {
   };
 }
 
+/** MT5 reports positions and deals in the broker's server time (often UTC+2/+3) → real time in ms. */
+const brokerToUtc = (sec) => (sec - (store.get().brokerOffsetSec ?? 0)) * 1000;
+
 /** Account snapshot in the same shape as the paper account, built from live MT5 data. */
 export function mt5Snapshot() {
   const a = live.account;
@@ -130,7 +133,7 @@ export function mt5Snapshot() {
       risk: risk == null ? null : +risk.toFixed(2),
       strategy: meta[p.id]?.strategy ?? (p.magic === MAGIC ? "NEXORA" : "ръчна в MT5"),
       source: p.magic === MAGIC ? "nexora" : "mt5",
-      openedAt: p.time * 1000,
+      openedAt: brokerToUtc(p.time),
     };
   });
   // Open risk = loss to stop for every position; a position without SL counts its full margin-free exposure as unknown → flagged.
@@ -194,6 +197,18 @@ export const mt5Knows = (symbol) => Boolean(live.symbols[symbol]?.broker);
 
 // ── commands ─────────────────────────────────────────────────
 
+/**
+ * Orders on their way: waiting for the EA, sent without an answer yet, or filled after the last position list we got.
+ * Shaped like positions, so the risk engine counts them. Otherwise several signals within one second would each see
+ * an empty account and together pass the limits.
+ */
+export function mt5InFlight() {
+  const now = Date.now();
+  return store.get().commands
+    .filter((c) => c.type === "open" && ((c.status === "pending" && now - c.createdAt <= PICKUP_MS) || (c.status === "sent" && now - c.sentAt <= RESULT_MS) || (c.status === "done" && c.doneAt >= live.lastSeen)))
+    .map((c) => ({ id: c.id, venue: "mt5", inFlight: true, symbol: c.symbol, side: c.side, lots: c.lots, entry: c.price, sl: c.sl, risk: c.risk ?? 0, strategy: c.strategy ?? null }));
+}
+
 function pushCommand(cmd) {
   const st = store.get();
   const full = { id: crypto.randomUUID().slice(0, 12), status: "pending", createdAt: Date.now(), ...cmd };
@@ -209,7 +224,7 @@ export function queueOrder({ signalId, symbol, side, lots, price, sl, tp, strate
 }
 export const queueClose = ({ signalId, symbol }) => pushCommand({ type: "close", signalId, symbol });
 export const queueCloseAll = (signalId = null) => pushCommand({ type: "close_all", signalId, symbol: "" });
-export const queueCloseTicket = (ticket) => pushCommand({ type: "close_ticket", ticket: Number(ticket), symbol: "" });
+export const queueCloseTicket = (ticket, signalId = null) => pushCommand({ type: "close_ticket", ticket: Number(ticket), signalId, symbol: "" });
 /** Move the stop (and optionally the target) of a NEXORA position — used by trailing stops. */
 export const queueModify = ({ ticket, sl, tp = 0, symbol = "" }) => pushCommand({ type: "modify", ticket: Number(ticket), sl, tp, symbol });
 
@@ -323,8 +338,9 @@ export function handlePoll(body) {
     st.seenDeals.push(d.ticket);
     const meta = st.positionMeta[d.positionId];
     if (!meta && d.magic !== MAGIC) continue; // a trade NEXORA did not open
-    bus.emit("mt5.deal", { deal: d, meta: meta ?? null });
-    delete st.positionMeta[d.positionId];
+    bus.emit("mt5.deal", { deal: d, meta: meta ?? null, closedAt: brokerToUtc(d.time) });
+    // after a partial close the rest of the position still belongs to its strategy
+    if (!live.positions.some((p) => p.id === d.positionId)) delete st.positionMeta[d.positionId];
   }
   if (st.seenDeals.length > 1000) st.seenDeals.splice(0, st.seenDeals.length - 1000);
 
@@ -341,6 +357,13 @@ export function handlePoll(body) {
   const now = Date.now();
   for (const c of st.commands) {
     if (c.status !== "pending" || now - c.createdAt > PICKUP_MS) continue;
+    if (c.type === "open" && cfg.halted) {
+      // the kill switch was pressed after the order was queued
+      c.status = "failed";
+      c.message = "търговията е спряна — поръчката не е изпратена";
+      bus.emit("mt5.result", { command: c, ok: false, message: c.message });
+      continue;
+    }
     c.status = "sent";
     c.sentAt = now;
     lines.push(["CMD", c.id, c.type, c.symbol || "", c.side || "", c.lots ?? 0, c.sl ?? 0, c.tp ?? 0, c.price ?? 0, c.ticket ?? 0, clean(`NX:${c.signalId ?? c.id}`.slice(0, 30))].map(clean).join("|"));

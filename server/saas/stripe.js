@@ -35,6 +35,10 @@ export function applyStripeEvent(ev) {
   const subRef = o.subscription || (ev.type?.startsWith("customer.subscription") ? o.id : null);
   const s = subByRef(subRef);
   if (!s) {
+    // Stripe may deliver the first invoice before checkout.session.completed. Refuse it for now: Stripe sends it again,
+    // and by then the subscription is linked. Answering "ok" here would lose the client's first payment.
+    const checkout = (o.subscription_details?.metadata || o.parent?.subscription_details?.metadata)?.nexora_checkout;
+    if (ev.type?.startsWith("invoice.") && checkout && db.prepare("SELECT 1 FROM saas_checkouts WHERE id = ? AND status = 'open'").get(checkout)) throw Object.assign(new Error("плащането дойде преди потвърждението на Checkout — Stripe ще го прати отново"), { status: 409 });
     log("info", "saas", `Stripe ${ev.type}: абонамент ${subRef || "?"} не е свързан в NEXORA — пропуснато`);
     return { ignored: "не е свързан" };
   }

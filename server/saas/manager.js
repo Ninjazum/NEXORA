@@ -80,13 +80,19 @@ export function createSubscription({ productId, planId, tenantId = null, custome
 }
 const addPeriod = (from, interval) => {
   const d = new Date(from);
+  const day = d.getDate();
+  d.setDate(1);
   interval === "year" ? d.setFullYear(d.getFullYear() + 1) : d.setMonth(d.getMonth() + 1);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); // 31 Jan → 28 Feb, not 3 March
   return d.getTime();
 };
 /** Your change of a subscription: status, plan (price snapshot), cancel with reason. */
 export function updateSubscription(id, { status, planId, cancelReason }, by = "ти") {
   const s = getSubscription(id);
   if (!s) throw new Error("Няма такъв абонамент.");
+  // check everything before the first write, so a refused change leaves nothing half done
+  if (status && !SUB_STATUS[status]) throw new Error("Непознат статус.");
+  if (s.status === "cancelled" && ((status && status !== s.status) || (planId && planId !== s.plan_id))) throw new Error("Прекратен абонамент не се връща — създай нов.");
   let h = s.history;
   if (planId && planId !== s.plan_id) {
     const p = listPlans(s.product_id).find((x) => x.id === planId && x.active);
@@ -95,8 +101,6 @@ export function updateSubscription(id, { status, planId, cancelReason }, by = "�
     h = [...h, { at: Date.now(), text: `план → ${p.name} ${p.priceEur} €`, by }];
   }
   if (status && status !== s.status) {
-    if (!SUB_STATUS[status]) throw new Error("Непознат статус.");
-    if (s.status === "cancelled") throw new Error("Прекратен абонамент не се връща — създай нов.");
     db.prepare("UPDATE saas_subscriptions SET status = ?, cancelled_at = ?, cancel_reason = ? WHERE id = ?").run(status, status === "cancelled" ? Date.now() : null, status === "cancelled" ? String(cancelReason || "").slice(0, 300) : null, id);
     h = [...h, { at: Date.now(), text: `статус: ${SUB_STATUS[s.status]} → ${SUB_STATUS[status]}${cancelReason ? ` (${cancelReason})` : ""}`, by }];
   }
@@ -122,18 +126,22 @@ export function recordPayment(subscriptionId, { amountEur, status = "paid", sour
     if (ref && db.prepare("SELECT 1 FROM saas_payments WHERE ref = ?").get(ref)) return { duplicate: true };
     const id = uid(10);
     const when = at || Date.now();
+    // the first payment is for the period the subscription already started with; only later ones add a period
+    const first = !s.trial_end && !db.prepare("SELECT 1 FROM saas_payments WHERE subscription_id = ? AND status = 'paid'").get(s.id);
+    const p = getProduct(s.product_id);
+    const bizId = p?.business_id || businessByType("leadpilot")?.id;
     db.prepare("INSERT INTO saas_payments (id, subscription_id, amount_cents, status, source, ref, period, note, at) VALUES (?,?,?,?,?,?,?,?,?)").run(id, s.id, cents, status, source, ref, new Date(when).toISOString().slice(0, 7), String(note).slice(0, 300), when);
     let next = s.status;
     if (status === "paid") {
       next = s.status === "cancelled" ? "cancelled" : "active";
-      db.prepare("UPDATE saas_subscriptions SET status = ?, current_period_end = ?, updated_at = ? WHERE id = ?").run(next, addPeriod(Math.max(when, s.current_period_end || when), s.interval), Date.now(), s.id);
-      const p = getProduct(s.product_id);
-      const bizId = p?.business_id || businessByType("leadpilot")?.id;
+      db.prepare("UPDATE saas_subscriptions SET status = ?, current_period_end = ?, updated_at = ? WHERE id = ?").run(next, first && s.current_period_end > when ? s.current_period_end : addPeriod(Math.max(when, s.current_period_end || when), s.interval), Date.now(), s.id);
       if (bizId) recordMoney(bizId, { direction: "revenue", amountEur: cents / 100, nature: "actual", note: `${p?.name || "SaaS"}: ${s.customer}`, source: source === "stripe" ? "Stripe (проверено)" : `плащане, записано от ${by}`, day: new Date(when).toLocaleDateString("sv-SE") });
     } else if (status === "failed" && s.status === "active") {
       next = "past_due";
       db.prepare("UPDATE saas_subscriptions SET status = 'past_due', updated_at = ? WHERE id = ?").run(Date.now(), s.id);
     }
+    // money given back lowers the real result of the business
+    if (status === "refunded" && bizId) recordMoney(bizId, { direction: "expense", category: "other", amountEur: cents / 100, nature: "actual", note: `${p?.name || "SaaS"}: върнато на ${s.customer}`, source: source === "stripe" ? "Stripe (проверено)" : `възстановяване, записано от ${by}`, day: new Date(when).toLocaleDateString("sv-SE") });
     db.prepare("UPDATE saas_subscriptions SET history = ? WHERE id = ?").run(JSON.stringify(hist(getSubscription(s.id), `плащане ${status === "paid" ? "получено" : status === "failed" ? "неуспешно" : "върнато"}: ${cents / 100} € (${source})`, by)), s.id);
     bus.emit("saas.changed");
     bus.emit("saas.payment", { id, subscriptionId: s.id, customer: s.customer, amountEur: cents / 100, status, source, subscriptionStatus: next });
@@ -148,8 +156,11 @@ export function productMetrics(productId) {
   const active = subs.filter((s) => s.status === "active");
   const mrrC = active.reduce((a, s) => a + monthly(s), 0);
   const monthAgo = Date.now() - 30 * 86400e3;
-  const churned = subs.filter((s) => s.status === "cancelled" && s.cancelled_at >= monthAgo);
-  const atStart = subs.filter((s) => s.started_at < monthAgo && (s.status !== "cancelled" || s.cancelled_at >= monthAgo) && s.status !== "trialing").length;
+  // churn = paying customers lost; a trial that never became a customer is not churn
+  const paying = subs.filter((s) => s.status !== "trialing" && !(s.status === "cancelled" && s.trial_end && s.cancelled_at <= s.trial_end));
+  const churned = paying.filter((s) => s.status === "cancelled" && s.cancelled_at >= monthAgo);
+  const startedBefore = paying.filter((s) => s.started_at < monthAgo && (s.status !== "cancelled" || s.cancelled_at >= monthAgo));
+  const atStart = startedBefore.length, lost = startedBefore.filter((s) => s.status === "cancelled").length; // the same group above and below the line
   const pays = db.prepare("SELECT p.* FROM saas_payments p JOIN saas_subscriptions s ON s.id = p.subscription_id WHERE s.product_id = ? AND p.at >= ?").all(productId, monthAgo);
   const collected = pays.filter((p) => p.status === "paid").reduce((a, p) => a + p.amount_cents, 0) - pays.filter((p) => p.status === "refunded").reduce((a, p) => a + p.amount_cents, 0);
   const prod = getProduct(productId);
@@ -157,7 +168,7 @@ export function productMetrics(productId) {
   const costs = biz ? businessFinance(biz.id).actual.expenses : null;
   return {
     mrrEur: +(mrrC / 100).toFixed(2), arrEur: +((mrrC * 12) / 100).toFixed(2), activeCustomers: active.length, trialing: subs.filter((s) => s.status === "trialing").length, pastDue: subs.filter((s) => s.status === "past_due").length,
-    arpaEur: active.length ? +(mrrC / active.length / 100).toFixed(2) : null, churned30: churned.length, churnRatePct: atStart ? +((churned.length / atStart) * 100).toFixed(1) : null,
+    arpaEur: active.length ? +(mrrC / active.length / 100).toFixed(2) : null, churned30: churned.length, churnRatePct: atStart ? +((lost / atStart) * 100).toFixed(1) : null,
     collected30Eur: collected / 100, operatingCostsMonthEur: costs, business: biz ? { id: biz.id, name: biz.name } : null,
     note: "MRR = само активни абонаменти (пробните са отделно). Събрано = само записани или проверени плащания. Разходи = реалните разходи на бизнеса този месец.",
   };
@@ -224,6 +235,7 @@ export const listTickets = (productId) => db.prepare("SELECT t.*, l.name AS tena
 export function updateTicket(id, { status, priority, vote }) {
   const t = db.prepare("SELECT * FROM saas_tickets WHERE id = ?").get(id);
   if (!t) throw new Error("Няма такъв запис.");
+  if (priority && !["low", "normal", "high", "critical"].includes(priority)) throw new Error("Приоритет.");
   db.prepare("UPDATE saas_tickets SET status = ?, priority = ?, votes = votes + ?, updated_at = ? WHERE id = ?").run(status && ["open", "in_progress", "done", "wontfix"].includes(status) ? status : t.status, priority || t.priority, vote ? 1 : 0, Date.now(), id);
   bus.emit("saas.changed");
 }
