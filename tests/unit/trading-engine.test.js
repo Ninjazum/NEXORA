@@ -140,4 +140,4 @@ describe("running strategies", () => {
   });
 });
 
-test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+test.after(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }); // Windows: the database is still open

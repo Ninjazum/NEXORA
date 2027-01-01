@@ -1,5 +1,6 @@
 // Finds MetaTrader 5 terminals on this PC and installs + compiles the NEXORA bridge EA into one of them.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { ROOT_DIR } from "../config.js";
@@ -7,8 +8,20 @@ import { ROOT_DIR } from "../config.js";
 export const EA_SOURCE = path.join(ROOT_DIR, "mt5", "NexoraBridge.mq5");
 const TERMINALS_DIR = path.join(process.env.APPDATA || "", "MetaQuotes", "Terminal");
 
+/** macOS and Linux: MetaQuotes' own installers run MT5 in Wine and keep its data here (metatrader5.com › Help). */
+export function wineTerminals(platform = process.platform, home = os.homedir()) {
+  const prefix = platform === "darwin" ? path.join(home, "Library", "Application Support", "net.metaquotes.wine.metatrader5") : path.join(home, ".mt5");
+  const dataDir = path.join(prefix, "drive_c", "Program Files", "MetaTrader 5");
+  if (!fs.existsSync(path.join(dataDir, "MQL5"))) return [];
+  const ex5 = path.join(dataDir, "MQL5", "Experts", "NEXORA", "NexoraBridge.ex5");
+  const installed = fs.existsSync(ex5);
+  // MetaEditor is a Windows program inside Wine: NEXORA copies the file, the person compiles it there (F7)
+  return [{ id: "wine", name: "MetaTrader 5 (Wine)", installDir: dataDir, dataDir, canCompile: false, installed, installedAt: installed ? fs.statSync(ex5).mtimeMs : null }];
+}
+
 /** Every MT5 data folder that has an MQL5 directory, with its install path and display name. */
 export function listTerminals() {
+  if (process.platform !== "win32") return wineTerminals();
   if (!fs.existsSync(TERMINALS_DIR)) return [];
   const out = [];
   for (const id of fs.readdirSync(TERMINALS_DIR)) {

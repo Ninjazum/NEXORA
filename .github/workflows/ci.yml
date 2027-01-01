@@ -55,3 +55,38 @@ jobs:
       - run: npm run examples
       - run: node --disable-warning=ExperimentalWarning --test --test-concurrency=3 "tests/**/*.test.js"
         timeout-minutes: 20
+      # the way a person starts it: first run installs, creates .env and answers in the browser language
+      - name: Start and stop like a user (macOS, Linux)
+        if: runner.os != 'Windows'
+        timeout-minutes: 5
+        run: |
+          rm -rf node_modules
+          ./start.command > start.log 2>&1 &
+          trap 'cat start.log' EXIT
+          curl --retry 60 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:7777/api/health
+          curl -fsS http://127.0.0.1:7777/ | grep -q 'lang="en"'
+          test -f .env
+          ./stop.sh | grep 'is stopped'
+          ./stop.sh | grep 'not running'
+      - name: Start and stop like a user (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force node_modules
+          Start-Process "$PWD\start.bat"
+          curl.exe --retry 60 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:7777/api/health
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path .env)) { throw "no .env" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\stop.ps1
+          Start-Sleep 2
+          curl.exe -fsS http://127.0.0.1:7777/api/health
+          if ($LASTEXITCODE -eq 0) { throw "still running" }
+          exit 0
+      - name: Docker image on ARM
+        if: matrix.os == 'ubuntu-24.04-arm'
+        run: |
+          docker build --tag nexora:ci .
+          docker run -d --name smoke -p 127.0.0.1:7777:7777 nexora:ci
+          trap 'docker logs smoke; docker rm -f smoke' EXIT
+          curl --retry 12 --retry-all-errors --retry-delay 3 -fsS http://127.0.0.1:7777/api/health

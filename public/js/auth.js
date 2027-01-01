@@ -21,7 +21,7 @@ async function start() {
   try {
     s = await fetch("/api/auth/status").then((r) => r.json());
   } catch {
-    overlay(`<div class="auth-card">${HEAD}<p class="note">Сървърът не отговаря. Стартирай <code>start.bat</code>.</p></div>`);
+    overlay(`<div class="auth-card">${HEAD}<p class="note">Сървърът не отговаря. Стартирай NEXORA отново.</p></div>`);
     return;
   }
   if (s.authed) return import("./app.js");

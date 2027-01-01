@@ -7,7 +7,8 @@ import path from "node:path";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-conn-"));
 Object.assign(process.env, { NEXORA_DATA_DIR: dir, NEXORA_MASTER_KEY_FILE: path.join(dir, "master.key"), NEXORA_FX_RATES: "USD=1.08,GBP=0.85,BGN=1.95583,JPY=162", ANTHROPIC_API_KEY: "", ANTHROPIC_AUTH_TOKEN: "", GEMINI_API_KEY: "", TELEGRAM_BOT_TOKEN: "", DISCORD_BOT_TOKEN: "" });
-process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }));
+// Windows cannot delete the open database of this process; the system cleans its temp folder
+process.on("exit", () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });
 
 /** answer({ path, query, method, headers, body, json, form }, res) → an object is sent as JSON; undefined = answered by hand. */
 export async function mockServer(answer) {

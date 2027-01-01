@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
+import { pythonCommand } from "../core/python.js";
 import { DATA_DIR } from "../config.js";
 import { db } from "../core/db.js";
 import { approvedScriptPath } from "../skills/registry.js";
@@ -114,7 +115,8 @@ export function missingKeys(scriptText, input) {
 }
 
 export function pythonStatus() {
-  const py = process.platform === "win32" ? "python" : "python3";
+  const py = pythonCommand();
+  if (!py) return { ok: false, why: "Python не е намерен" };
   const v = spawnSync(py, ["--version"], { encoding: "utf8", timeout: 8000, windowsHide: true });
   if (v.status !== 0) return { ok: false, why: "Python не е намерен" };
   const rl = spawnSync(py, ["-I", "-c", "import reportlab;print(reportlab.Version)"], { encoding: "utf8", timeout: 15000, windowsHide: true });
@@ -135,9 +137,9 @@ export async function makePdf(pack, a, outPath) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "nexora-pdf-"));
   const inPath = path.join(work, "in.json"), tmpOut = path.join(work, "out.pdf");
   fs.writeFileSync(inPath, JSON.stringify(input));
-  const env = { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work, PYTHONDONTWRITEBYTECODE: "1", PYTHONNOUSERSITE: "1" };
+  const env = { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work, TMPDIR: work, PYTHONDONTWRITEBYTECODE: "1", PYTHONNOUSERSITE: "1" };
   const code = await new Promise((resolve) => {
-    const p = spawn(process.platform === "win32" ? "python" : "python3", ["-I", sc.path, inPath, tmpOut], { cwd: work, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(pythonCommand(), ["-I", sc.path, inPath, tmpOut], { cwd: work, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     p.stderr.on("data", (d) => (err += d).length > 4000 && (err = err.slice(-4000)));
     const t = setTimeout(() => p.kill(), 60000);

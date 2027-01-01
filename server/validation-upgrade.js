@@ -67,7 +67,7 @@ export const UPGRADE_CHECKS = [
     const stt = await sttStatus(), pi = piperStatus(), st = studioSettings();
     if (st.wakeWord && !stt.ready) return fail("wake word е включен, но няма локален Whisper", "Инсталирай Whisper (Voice Studio) или изключи wake word.");
     if (!stt.ready && !pi.ready) return skip("не са инсталирани — слушането е през браузъра (облак)", "Voice Studio показва какво да инсталираш.");
-    return pass(`${stt.ready ? `разпознаване: ${stt.engine} · ${stt.model}` : "разпознаване: браузъра"} · ${pi.ready ? `глас: Piper` : "глас: ElevenLabs / Windows"}`);
+    return pass(`${stt.ready ? `разпознаване: ${stt.engine} · ${stt.model}` : "разпознаване: браузъра"} · ${pi.ready ? `глас: Piper` : "глас: ElevenLabs / системата"}`);
   } },
   { id: "offline", area: "core", title: "Офлайн тренировка", run: async () => {
     const { lastDrill } = await import("./core/offline.js");

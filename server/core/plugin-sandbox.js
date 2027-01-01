@@ -18,7 +18,9 @@ import { log } from "../bus.js";
 import { audit } from "../audit.js";
 import { ROOT_DIR } from "../config.js";
 
-const RUNNER = fileURLToPath(new URL("./plugin-runner.mjs", import.meta.url));
+// The permission model compares real paths, and import() resolves links first. Without realpath no plugin would load when
+// NEXORA or its data is behind a link (on macOS the temp folder /var is one).
+const RUNNER = fs.realpathSync(fileURLToPath(new URL("./plugin-runner.mjs", import.meta.url)));
 const ZOD_DIR = path.join(ROOT_DIR, "node_modules", "zod");
 const LIMITS = { rpcPerMin: 120, aiText: 20, notify: 10, addTask: 30, requestAction: 20 }; // per hour unless noted
 
@@ -65,10 +67,11 @@ export function startSandbox(m, deps) {
     s.usage.set(key, arr);
     return true;
   };
-  const entry = path.resolve(m.dir, m.entry);
+  const dir = fs.realpathSync(m.dir), zod = fs.realpathSync(ZOD_DIR);
+  const entry = path.resolve(dir, m.entry);
   const child = fork(RUNNER, [], {
-    execArgv: ["--experimental-permission", `--allow-fs-read=${m.dir}`, `--allow-fs-read=${RUNNER}`, `--allow-fs-read=${ZOD_DIR}`, "--max-old-space-size=128", "--disable-warning=ExperimentalWarning"],
-    env: { NEXORA_PLUGIN: JSON.stringify({ id: m.id, entry: pathToFileURL(entry).href, zod: pathToFileURL(path.join(ZOD_DIR, "index.js")).href }), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) },
+    execArgv: ["--experimental-permission", `--allow-fs-read=${dir}`, `--allow-fs-read=${RUNNER}`, `--allow-fs-read=${zod}`, "--max-old-space-size=128", "--disable-warning=ExperimentalWarning"],
+    env: { NEXORA_PLUGIN: JSON.stringify({ id: m.id, entry: pathToFileURL(entry).href, zod: pathToFileURL(path.join(zod, "index.js")).href }), ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
     serialization: "json",
   });

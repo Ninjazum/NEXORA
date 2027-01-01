@@ -16,6 +16,8 @@ import { kvGet, kvSet } from "../core/db.js";
 import { DATA_DIR, ROOT_DIR } from "../config.js";
 import { bus } from "../bus.js";
 import { gatewaySettings, isLocalUrl } from "../ai-gateway.js";
+import { pythonCommand } from "../core/python.js";
+import { freeMemory } from "../system.js";
 
 // ── Voice Studio settings ──
 const Studio = z.object({
@@ -67,20 +69,23 @@ export async function hardware() {
       for (const g of [].concat(JSON.parse(ps.stdout || "[]"))) if (g?.Name) gpus.push({ name: g.Name, vramGb: g.AdapterRAM ? +(g.AdapterRAM / 1073741824).toFixed(1) : null, source: "Windows (AdapterRAM — показва най-много 4 GB)", cuda: false });
     } catch {}
   }
-  const v = { ramGb: +(os.totalmem() / 1073741824).toFixed(1), freeRamGb: +(os.freemem() / 1073741824).toFixed(1), cpu: (os.cpus()[0]?.model || "?").trim(), cores: os.cpus().length, platform: `${os.platform()} ${os.arch()}`, gpus };
+  // Apple Silicon: the GPU uses the computer's own memory, so there is no separate video memory to report
+  if (!gpus.length && process.platform === "darwin" && process.arch === "arm64") gpus.push({ name: `${(os.cpus()[0]?.model || "Apple").trim()} GPU`, vramGb: null, source: "Apple Silicon (обща памет)", cuda: false, unified: true });
+  const v = { ramGb: +(os.totalmem() / 1073741824).toFixed(1), freeRamGb: +(freeMemory() / 1073741824).toFixed(1), cpu: (os.cpus()[0]?.model || "?").trim(), cores: os.cpus().length, platform: `${os.platform()} ${os.arch()}`, gpus };
   hwCache = { at: Date.now(), v };
   return v;
 }
-/** Which local models fit this machine (conservative: leave room for Windows and the browser). */
+/** Which local models fit this machine (conservative: leave room for the system and the browser). */
 export function recommend(hw) {
   const vram = Math.max(0, ...hw.gpus.filter((g) => g.cuda).map((g) => g.vramGb || 0));
   const ram = hw.ramGb;
-  const llm = vram >= 16 ? { model: "qwen3:14b", why: `${vram} GB видео памет — 14B модел се побира изцяло в GPU` } : vram >= 8 ? { model: "qwen3:8b", why: `${vram} GB видео памет — 8B модел (Q4) се побира в GPU` } : vram >= 6 ? { model: "qwen3:4b", why: `${vram} GB видео памет` } : ram >= 32 ? { model: "qwen3:8b", why: `без подходящ NVIDIA GPU; ${ram} GB RAM — 8B на процесора (бавно, но работи)` } : ram >= 16 ? { model: "qwen3:4b", why: `без подходящ GPU; ${ram} GB RAM` } : { model: "qwen3:1.7b", why: `малко памет (${ram} GB) — само малък модел` };
+  const unified = hw.gpus.some((g) => g.unified);
+  const llm = vram >= 16 ? { model: "qwen3:14b", why: `${vram} GB видео памет — 14B модел се побира изцяло в GPU` } : vram >= 8 ? { model: "qwen3:8b", why: `${vram} GB видео памет — 8B модел (Q4) се побира в GPU` } : vram >= 6 ? { model: "qwen3:4b", why: `${vram} GB видео памет` } : unified && ram >= 16 ? { model: ram >= 32 ? "qwen3:8b" : "qwen3:4b", why: `Apple Silicon с ${ram} GB обща памет — моделът работи на GPU` } : ram >= 32 ? { model: "qwen3:8b", why: `без подходящ NVIDIA GPU; ${ram} GB RAM — 8B на процесора (бавно, но работи)` } : ram >= 16 ? { model: "qwen3:4b", why: `без подходящ GPU; ${ram} GB RAM` } : { model: "qwen3:1.7b", why: `малко памет (${ram} GB) — само малък модел` };
   const whisper = vram >= 6 ? { model: "large-v3-turbo", why: "GPU с достатъчно памет — най-точно за български" } : vram >= 3 || ram >= 16 ? { model: "small", why: "добър баланс за български на процесора" } : { model: "base", why: "малко ресурси — по-неточно за български" };
   return {
     llm: { ...llm, install: `ollama pull ${llm.model}`, note: "Инсталира се от теб (Ollama от ollama.com). NEXORA не тегли модели сама." },
     whisper: { ...whisper, cpp: `whisper.cpp: свали ggml-${whisper.model}.bin и задай NEXORA_WHISPER_CPP (whisper-cli) и NEXORA_WHISPER_MODEL в .env`, python: `faster-whisper: python -m pip install faster-whisper, свали модела „${whisper.model}“ в папка и задай NEXORA_FW_MODEL_DIR` },
-    tts: { model: "Piper", install: "Piper (github.com/rhasspy/piper) + глас .onnx; задай NEXORA_PIPER и NEXORA_PIPER_VOICE. Без него: локалните гласове на Windows (Настройки › Час и език › Говор › добави български)." },
+    tts: { model: "Piper", install: "Piper (github.com/rhasspy/piper) + глас .onnx; задай NEXORA_PIPER и NEXORA_PIPER_VOICE. Без него: гласовете на системата (Windows: Настройки › Час и език › Говор; macOS: System Settings › Accessibility › Spoken Content) — добави български." },
   };
 }
 
@@ -94,7 +99,8 @@ async function fasterWhisper() {
   if (!dir) return { ready: false, why: "не е зададена NEXORA_FW_MODEL_DIR (папка с локален модел)" };
   if (!exists(dir)) return { ready: false, why: `папката ${dir} не съществува` };
   if (!pyCache || Date.now() - pyCache.at > 10 * 60e3) {
-    const r = await run(process.platform === "win32" ? "python" : "python3", ["-I", "-c", "import faster_whisper;print(faster_whisper.__version__)"], { timeout: 20000 });
+    const py = pythonCommand();
+    const r = py ? await run(py, ["-I", "-c", "import faster_whisper;print(faster_whisper.__version__)"], { timeout: 20000 }) : { ok: false, stdout: "" };
     pyCache = { at: Date.now(), ok: r.ok, v: r.stdout.trim() };
   }
   return pyCache.ok ? { ready: true, engine: "faster-whisper", model: path.basename(dir), version: pyCache.v } : { ready: false, why: "Python пакетът faster-whisper не е инсталиран" };
@@ -136,7 +142,7 @@ export async function transcribe(wav, { lang = null } = {}) {
     try {
       const inWav = path.join(work, "in.wav");
       fs.writeFileSync(inWav, wav);
-      const env = { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", PYTHONNOUSERSITE: "1" };
+      const env = { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work, TMPDIR: work, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", PYTHONNOUSERSITE: "1" };
       if (st.engine === "whisper.cpp") {
         const { file, pre } = cmdOf(process.env.NEXORA_WHISPER_CPP);
         const r = await run(file, [...pre, "-m", process.env.NEXORA_WHISPER_MODEL, "-f", inWav, "-l", language === "auto" ? "auto" : language, "-nt", "-otxt", "-of", path.join(work, "out")], { timeout: 120000, env, cwd: work });
@@ -144,7 +150,7 @@ export async function transcribe(wav, { lang = null } = {}) {
         if (!r.ok || !fs.existsSync(out)) throw Object.assign(new Error(`whisper.cpp: ${(r.stderr || r.err?.message || "грешка").trim().split("\n").slice(-1)[0].slice(0, 200)}`), { status: 500 });
         return { text: fs.readFileSync(out, "utf8").replace(/\s+/g, " ").trim(), engine: "whisper.cpp", model: st.model, language, ms: Date.now() - t0 };
       }
-      const r = await run(process.platform === "win32" ? "python" : "python3", ["-I", path.join(ROOT_DIR, "server", "voice", "stt_faster.py"), process.env.NEXORA_FW_MODEL_DIR, inWav, language], { timeout: 180000, env, cwd: work });
+      const r = await run(pythonCommand(), ["-I", path.join(ROOT_DIR, "server", "voice", "stt_faster.py"), process.env.NEXORA_FW_MODEL_DIR, inWav, language], { timeout: 180000, env, cwd: work });
       const line = r.stdout.trim().split(/\r?\n/).pop() || "{}";
       let j = {};
       try {
@@ -176,7 +182,7 @@ export async function piperSpeak(text) {
     const out = path.join(work, "out.wav");
     const { file: bin, pre } = cmdOf(process.env.NEXORA_PIPER);
     const r = await new Promise((resolve) => {
-      const p = spawn(bin, [...pre, "--model", process.env.NEXORA_PIPER_VOICE, "--output_file", out], { cwd: work, windowsHide: true, shell: false, env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work } });
+      const p = spawn(bin, [...pre, "--model", process.env.NEXORA_PIPER_VOICE, "--output_file", out], { cwd: work, windowsHide: true, shell: false, env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT || "", TEMP: work, TMP: work, TMPDIR: work } });
       let err = "";
       p.stderr.on("data", (d) => (err += d).length > 3000 && (err = err.slice(-3000)));
       const t = setTimeout(() => p.kill(), 60000);
