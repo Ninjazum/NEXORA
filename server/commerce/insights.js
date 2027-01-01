@@ -5,6 +5,7 @@ import { jsonFile } from "../jsonfile.js";
 import { allOrders } from "./shopify.js";
 import { listProducts, costsBase } from "./products.js";
 import { toBaseSafe, BASE } from "../core/money.js";
+import { orderNet, linesNet } from "./order-net.js";
 
 const db = jsonFile("commerce-insights.json", { adSpend: [], settings: { paymentFeePct: 2.9, paymentFeeFixed: 0.3 } });
 
@@ -92,7 +93,7 @@ export function profitReport({ days = 30 } = {}) {
   for (const o of orders) {
     currencies.add(o.currency);
     // everything in EUR: revenue converted from the store currency, costs from the supplier currency
-    const net = eur(o.total - o.tax - o.refunded, o.currency); // VAT is not your money
+    const net = eur(orderNet(o), o.currency); // VAT is not your money
     const fee = o.total > 0 ? eur((o.total * s.paymentFeePct) / 100, o.currency) + s.paymentFeeFixed : 0;
     let c = 0;
     for (const li of o.items) {
@@ -150,7 +151,7 @@ export function profitReport({ days = 30 } = {}) {
 
 /**
  * Real economics of one product since a moment (its test start), in EUR:
- * revenue without VAT and minus refunds, supplier cost (converted), payment fees, the product's synced ad spend,
+ * revenue without VAT, after discounts and refunds, supplier cost (converted), payment fees, the product's synced ad spend,
  * returned units. This is what decides "winner" — not just the number of orders.
  */
 export function productEconomics(product, since, { returnsForOrder = null } = {}) {
@@ -174,10 +175,8 @@ export function productEconomics(product, since, { returnsForOrder = null } = {}
     const lines = o.items.filter((li) => ids.has(li.productId) || ids.has(li.variantId));
     if (!lines.length) continue;
     orders++;
-    const gross = lines.reduce((a, li) => a + li.price * li.quantity, 0);
-    const share = o.subtotal > 0 ? gross / o.subtotal : 1;
-    const netFactor = o.total > 0 ? (o.total - o.tax) / o.total : 1; // prices include VAT
-    revenue += eur(gross * netFactor - o.refunded * share, o.currency);
+    const { share, revenue: net } = linesNet(o, lines);
+    revenue += eur(net, o.currency);
     fees += o.total > 0 ? eur(((o.total * s.paymentFeePct) / 100) * share, o.currency) + s.paymentFeeFixed * share : 0;
     for (const li of lines) {
       units += li.quantity;

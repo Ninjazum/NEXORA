@@ -13,7 +13,7 @@ const overlay = (html) => {
   return el;
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const MARK = `<svg viewBox="0 0 100 100" class="mark" aria-hidden="true"><path d="M20 84V20L80 80V16"/><circle cx="50" cy="50" r="13"/></svg>`;
+const MARK = `<svg viewBox="0 0 100 100" class="mark" aria-hidden="true"><path d="M21 84V29.45A3.5 3.5 0 0 1 26.97 26.97L42.58 42.58M57.42 57.42L73.03 73.03A3.5 3.5 0 0 0 79 70.55V16"/><circle cx="50" cy="50" r="10.5"/></svg>`;
 const HEAD = `<div class="auth-head">${MARK}<h1>NEXORA</h1><button type="button" class="btn ghost small" data-ui-lang>EN / BG</button></div>`;
 
 async function start() {

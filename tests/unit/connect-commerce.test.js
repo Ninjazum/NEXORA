@@ -50,6 +50,7 @@ Object.assign(process.env, { NEXORA_SHOPIFY_MOCK: shopify.url, NEXORA_CJ_MOCK: c
 const S = await import("../../server/commerce/shopify.js");
 const ops = await import("../../server/commerce/shopify-ops.js");
 const C = await import("../../server/commerce/suppliers.js");
+const { profitReport, productEconomics } = await import("../../server/commerce/insights.js");
 const { supplierPlan, supplierOrderNumber } = await import("../../server/autopilot.js");
 after(() => {
   shopify.close();
@@ -110,6 +111,40 @@ describe("Shopify", () => {
     assert.equal(again.status, "ACTIVE");
     assert.deepEqual(Object.keys(shop.updates[0]).sort(), ["descriptionHtml", "id", "title"], "no status, tags or variants");
     assert.equal(shop.prices[0][0].price, "25.00");
+  });
+
+  describe("what an order really brings in", () => {
+    const product = { id: "x", shopify: { variantId: "v1" }, supplierCost: 2, shippingCost: 0 };
+    const other = (price) => ({ ...line("other", 1, 1, 1), variant: { id: "v2" }, product: { id: "p2" }, originalUnitPriceSet: m(price) });
+    // VAT 20 % is inside the prices unless an amount says otherwise
+    const sold = async (items, amounts) => {
+      shop.orders = [{ ...order(9, 1, items), ...Object.fromEntries(Object.entries(amounts).map(([k, v]) => [k, m(v)])) }];
+      await S.syncStore(id);
+      return { all: profitReport().revenue, product: productEconomics(product, Date.now() - 5 * day) };
+    };
+    const vat = { totalPriceSet: 120, subtotalPriceSet: 120, totalTaxSet: 20 };
+    test("a full refund leaves nothing, not minus the VAT", async () => {
+      const r = await sold([line("a", 12, 0, 0)], { ...vat, totalRefundedSet: 120 });
+      assert.equal(r.all, 0);
+      assert.equal(r.product.revenue, 0);
+    });
+    test("half refunded = half of the net revenue", async () => {
+      const r = await sold([line("a", 12, 6, 0)], { ...vat, totalRefundedSet: 60 });
+      assert.equal(r.all, 50);
+      assert.equal(r.product.revenue, 50);
+    });
+    test("a discount code lowers the product's revenue, split by line value", async () => {
+      // list prices 120 + 120, half off: 120 paid, of which 60 for each product
+      const r = await sold([line("a", 12, 12, 12), other(120)], { ...vat, totalDiscountsSet: 120 });
+      assert.equal(r.all, 100);
+      assert.equal(r.product.revenue, 50);
+      assert.equal(r.product.fees, +((120 * 0.029 + 0.3) / 2).toFixed(2), "half of the order's payment fee");
+    });
+    test("tax added on top of the price is not taken off twice", async () => {
+      const r = await sold([line("a", 10, 10, 10)], { totalPriceSet: 115, subtotalPriceSet: 100, totalShippingPriceSet: 5, totalTaxSet: 10 });
+      assert.equal(r.all, 105);
+      assert.equal(r.product.revenue, 100);
+    });
   });
 });
 
