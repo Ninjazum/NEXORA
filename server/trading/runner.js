@@ -10,7 +10,7 @@ import { addTask, listTasks } from "../tasks.js";
 import { getCandles, sourceFor } from "./market-data.js";
 import { makeSeriesResolver, adx, atr as atrSeries, ema } from "./indicators.js";
 import { listStrategies, getStrategy, patchStrategy, setStrategyEnabled, makeRuleChecker, StrategySchema, TF_MS } from "./backtest.js";
-import { handleSignal, tradingState, journalStats, updatePositionSl } from "./engine.js";
+import { handleSignal, tradingState, venueTrades, journalStats, updatePositionSl, paperPositions, applyPaperBars } from "./engine.js";
 import { getRiskConfig } from "./risk.js";
 import { mt5Status, queueModify } from "./mt5.js";
 import { getCriteria } from "./lab.js";
@@ -25,22 +25,29 @@ export function deployStrategy(id, { symbols, tf }) {
   if (!s) throw new Error("Няма такава стратегия.");
   if (!["validated", "forward", "approved"].includes(s.status)) throw new Error("Само валидирани стратегии могат да търгуват — първо мини Strategy Lab.");
   if (!TF_MS[tf]) throw new Error("Невалиден таймфрейм.");
+  const tested = s.validation?.version === s.version ? s.validation : null;
+  if (tested?.tf && tested.tf !== tf) throw new Error(`Валидирана е на ${tested.tf}, не на ${tf}. Валидирай я на ${tf} или избери ${tested.tf}.`);
   const syms = [...new Set((symbols || []).map((x) => String(x).toUpperCase().trim()).filter(Boolean))].slice(0, 12);
   if (!syms.length) throw new Error("Избери поне един символ.");
   const allowed = getRiskConfig().allowedSymbols;
   const blocked = syms.filter((x) => !allowed.includes(x));
   if (blocked.length) throw new Error(`Не са в разрешените символи на Risk Manager: ${blocked.join(", ")}`);
   setStrategyEnabled(id, true);
-  const deployment = { symbols: syms, tf, version: s.version, startedAt: s.deployment?.version === s.version ? s.deployment.startedAt : Date.now(), paused: false, lastRun: null, lastSignals: [] };
+  const deployment = { symbols: syms, tf, version: s.version, startedAt: s.deployment?.version === s.version ? s.deployment.startedAt : Date.now(), paused: false, lastRun: null, lastSignals: [], ...(s.deployment?.version === s.version ? health(s.deployment) : {}) };
   const out = patchStrategy(id, { deployment, status: s.status === "approved" ? "approved" : "forward" });
+  const untested = tested?.symbol ? syms.filter((x) => x !== tested.symbol) : [];
+  if (untested.length) log("warn", "bots", `Runner: ${s.name} е валидирана само на ${tested.symbol}, не и на ${untested.join(", ")}`);
   log("ok", "bots", `Runner: ${s.name} v${s.version} търгува ${syms.join(", ")} на ${tf} (forward test)`);
   return out;
 }
 
-export function pauseDeployment(id, paused) {
+/** After an automatic pause the Health Monitor judges only the trades since you resumed; otherwise it would pause again at once. */
+const health = (d) => (d.autoPaused ? { autoPaused: false, healthFrom: Date.now() } : d.healthFrom ? { healthFrom: d.healthFrom } : {});
+
+export function pauseDeployment(id, paused, { auto = false } = {}) {
   const s = getStrategy(id);
   if (!s?.deployment) throw new Error("Стратегията не е пусната.");
-  patchStrategy(id, { deployment: { ...s.deployment, paused: Boolean(paused) } });
+  patchStrategy(id, { deployment: { ...s.deployment, paused: Boolean(paused), ...(paused ? (auto ? { autoPaused: true } : {}) : health(s.deployment)) } });
   setStrategyEnabled(id, !paused);
   log("info", "bots", `Runner: ${s.name} ${paused ? "на пауза" : "продължава"}`);
 }
@@ -65,7 +72,7 @@ export const deployments = () => listStrategies().filter((s) => s.deployment && 
 export function forwardStats(s) {
   if (!s?.deployment) return null;
   const C = getCriteria();
-  const trades = tradingState().trades.filter((t) => t.strategy === s.name && t.closedAt >= s.deployment.startedAt);
+  const trades = venueTrades().filter((t) => t.strategy === s.name && t.closedAt >= s.deployment.startedAt);
   const st = journalStats(trades);
   const oosExp = s.validation?.outOfSample?.expectancyR ?? null;
   const ddLimit = s.validation?.monteCarlo?.drawdown?.p95 ?? null;
@@ -82,9 +89,15 @@ function closedIndex(candles) {
   return candles.length - 1; // market-data already removed the forming bar
 }
 
+/** Enough bars for the longest indicator to settle, so the live signal equals the one in the backtest. */
+function warmupBars(...rules) {
+  const longest = Math.max(0, ...rules.flat().flatMap((c) => [c.left, c.right]).map((ref) => Number(String(ref).split(":")[1]) || 0));
+  return Math.max(400, Math.min(990, longest * 4));
+}
+
 async function evaluate(s, symbol) {
   const strat = StrategySchema.parse(s);
-  const { candles } = await getCandles(symbol, s.deployment.tf, 400);
+  const { candles } = await getCandles(symbol, s.deployment.tf, warmupBars(strat.long, strat.short));
   const i = closedIndex(candles);
   const bar = candles[i];
   const series = makeSeriesResolver(candles);
@@ -92,7 +105,7 @@ async function evaluate(s, symbol) {
   let side = check(strat.long, i) ? "buy" : check(strat.short, i) ? "sell" : null;
   let htfNote = null;
   if (side && strat.htf) {
-    const h = await getCandles(symbol, strat.htf.tf, 300);
+    const h = await getCandles(symbol, strat.htf.tf, warmupBars(strat.htf.long, strat.htf.short));
     const hc = makeRuleChecker(makeSeriesResolver(h.candles));
     const conds = side === "buy" ? strat.htf.long : strat.htf.short;
     if (conds.length && !hc(conds, h.candles.length - 1)) {
@@ -144,6 +157,7 @@ async function runOne(s, symbol, out) {
 /** One pass over every active deployment (called by the scheduled job every minute). */
 export async function runnerTick() {
   const result = [];
+  await watchPaperPositions();
   for (const s of deployments()) {
     if (s.deployment.paused) continue;
     if (s.deployment.version !== s.version) {
@@ -171,12 +185,38 @@ export async function runnerTick() {
 
 // ── trailing stops ───────────────────────────────────────────
 
+/**
+ * Stops and targets of the paper account. Without a broker nothing else watches them, so every pass replays the candles
+ * closed since the last one: 1-minute candles normally, larger ones after a long stop of the program.
+ */
+async function watchPaperPositions() {
+  const since = new Map(); // symbol → the oldest moment not checked yet
+  for (const p of paperPositions()) since.set(p.symbol, Math.min(since.get(p.symbol) ?? Infinity, p.checkedTo ?? p.openedAt));
+  for (const [symbol, from] of since) {
+    if (sourceFor(symbol) !== "binance") continue; // MT5 quotes arrive every second and are checked there
+    const need = (tf) => Math.ceil((Date.now() - from) / TF_MS[tf]) + 2;
+    const tf = ["1m", "15m", "1h"].find((k) => need(k) <= 990) ?? "1d";
+    try {
+      const { candles } = await getCandles(symbol, tf, Math.max(60, Math.min(990, need(tf))));
+      applyPaperBars(symbol, candles, TF_MS[tf]);
+    } catch (err) {
+      log("warn", "bots", `Paper позиции ${symbol}: ${err.message}`);
+    }
+  }
+}
+
 async function trailStops() {
   const byName = new Map(deployments().map((s) => [s.name, s]));
   for (const p of tradingState().account.positions) {
     const s = byName.get(p.strategy);
     if (!s || !(s.trailAtr > 0) || !p.sl) continue;
-    const { candles } = await getCandles(p.symbol, s.deployment.tf, 200);
+    let candles;
+    try {
+      ({ candles } = await getCandles(p.symbol, s.deployment.tf, 200));
+    } catch (err) {
+      log("warn", "bots", `trailing ${p.symbol}: ${err.message}`); // the other positions still get theirs
+      continue;
+    }
     const i = candles.length - 1;
     const a = atrSeries(candles, s.atrPeriod)[i];
     if (!(a > 0)) continue;

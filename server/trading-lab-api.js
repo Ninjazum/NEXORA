@@ -5,11 +5,12 @@ import { generateStrategy } from "./ai.js";
 import { enqueue, getJob, listJobs } from "./core/queue.js";
 import { budgetLeft, requestAction } from "./core/policy.js";
 import { listStrategies, getStrategy, saveStrategy, listDatasets } from "./trading/backtest.js";
-import { getCriteria, setCriteria, strategyFromAi } from "./trading/lab.js";
+import { getCriteria, setCriteria, strategyFromAi, RESEARCH_BARS } from "./trading/lab.js";
 import { deployStrategy, pauseDeployment, retireStrategy, approveStrategy, deployments, forwardStats, lastReconcile, reconcile, lastScan, scanMarkets } from "./trading/runner.js";
 import { calendarState, refreshCalendar } from "./trading/calendar.js";
 import { sourceFor } from "./trading/market-data.js";
 import { getRiskConfig } from "./trading/risk.js";
+import { costModel, setCosts } from "./trading/costs.js";
 import { watchState, setWatchSettings, ackAlerts } from "./trading/watch.js";
 import { portfolioSettings, setPortfolioSettings, portfolioReport } from "./trading/portfolio.js";
 import { qualityReports, quoteStates } from "./trading/data-quality.js";
@@ -29,19 +30,22 @@ export function mountTradingLabApi(api, broadcast) {
     res.json({
       strategies: listStrategies().map(view),
       criteria: getCriteria(),
+      researchBars: RESEARCH_BARS,
       datasets: listDatasets(),
-      symbols: getRiskConfig().allowedSymbols.map((s) => ({ symbol: s, source: sourceFor(s) })),
+      symbols: getRiskConfig().allowedSymbols.map((s) => ({ symbol: s, source: sourceFor(s), costs: costModel(s) })),
       jobs: listJobs(80).filter((j) => j.type === "lab.validate").slice(0, 10),
       aiEnabled: aiEnabled(),
     }),
   );
   api.put("/lab/criteria", (req, res) => res.json(setCriteria(req.body)));
+  /** Your broker's costs for a market; an empty body restores the defaults. */
+  api.put("/lab/costs/:symbol", (req, res) => res.json(setCosts(String(req.params.symbol).toUpperCase(), req.body?.perSideBps == null ? null : req.body)));
 
   /** Validation is heavy → runs as a persistent background job; progress via the job record. */
   api.post("/lab/strategies/:id/validate", (req, res) => {
     const s = getStrategy(req.params.id);
     if (!s) throw new Error("Няма такава стратегия.");
-    const src = req.body.datasetId ? { datasetId: String(req.body.datasetId) } : { symbol: String(req.body.symbol || "").toUpperCase(), tf: String(req.body.tf || "1h"), bars: Number(req.body.bars) || 3000 };
+    const src = req.body.datasetId ? { datasetId: String(req.body.datasetId) } : { symbol: String(req.body.symbol || "").toUpperCase(), tf: String(req.body.tf || "1h"), bars: Number(req.body.bars) || undefined };
     if (!src.datasetId && !sourceFor(src.symbol)) throw new Error(`Няма данни за ${src.symbol}: свържи MT5 (EA v1.1) или избери крипто символ / качен CSV.`);
     const jobId = enqueue("lab.validate", { strategyId: s.id, src }, { source: `Lab · ${s.name}`, maxAttempts: 1 });
     res.json({ jobId });

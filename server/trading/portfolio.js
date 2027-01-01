@@ -9,7 +9,7 @@ import { z } from "zod";
 import { kvGet, kvSet, execLog } from "../core/db.js";
 import { bus, log } from "../bus.js";
 import { addTask, listTasks } from "../tasks.js";
-import { tradingState } from "./engine.js";
+import { venueTrades } from "./engine.js";
 import { getRiskConfig } from "./risk.js";
 import { deployments, pauseDeployment, lastScan } from "./runner.js";
 import { symbolCurrencies } from "./calendar.js";
@@ -64,9 +64,19 @@ export function regimeFit(s, scan = lastScan()) {
   return vals.length ? { score: r2(mean(vals)), family: fam } : { score: null, family: fam };
 }
 
+/**
+ * Losses in a row that mean trouble. A strategy that lets profits run loses often by design: with 35 % winners eight
+ * losses in a row are ordinary. So the limit grows to the streak a healthy strategy reaches in 1 of 100 such periods.
+ */
+export function streakLimit(oos, trades, base) {
+  const lose = 1 - (oos?.winRate ?? 100) / 100;
+  if (!(oos?.trades >= 20) || !(lose > 0 && lose < 0.95)) return base;
+  return Math.max(base, Math.ceil(Math.log(0.01 / Math.max(30, trades)) / Math.log(lose)));
+}
+
 /** Health of one deployment from its forward trades against its validation. */
 export function strategyHealth(s, trades, S = portfolioSettings()) {
-  const mine = trades.filter((t) => t.strategy === s.name && t.closedAt >= (s.deployment?.startedAt ?? 0) && t.r != null).sort((a, b) => a.closedAt - b.closedAt);
+  const mine = trades.filter((t) => t.strategy === s.name && t.closedAt >= (s.deployment?.healthFrom ?? s.deployment?.startedAt ?? 0) && t.r != null).sort((a, b) => a.closedAt - b.closedAt);
   const rs = mine.map((t) => t.r);
   let cum = 0, peak = 0, ddR = 0, streak = 0, worst = 0;
   for (const r of rs) {
@@ -82,12 +92,13 @@ export function strategyHealth(s, trades, S = portfolioSettings()) {
   const se = rs.length >= 2 ? sd(rs) / Math.sqrt(rs.length) : null;
   const z = expR != null && se ? (mean(rs) - expR) / se : null;
   const reasons = [], watch = [];
-  if (worst >= S.maxLossStreak) reasons.push(`${worst} загуби подред (лимит ${S.maxLossStreak})`);
+  const maxStreak = streakLimit(s.validation?.outOfSample, rs.length, S.maxLossStreak);
+  if (worst >= maxStreak) reasons.push(`${worst} загуби подред (лимит ${maxStreak})`);
   if (mcR != null && ddR > S.ddVsMc * mcR) reasons.push(`спад ${r2(ddR)}R > Monte Carlo 95% (${r2(mcR)}R)`);
   if (rs.length >= S.minTrades && z != null && z < S.degradeT) reasons.push(`средно ${r2(mean(rs))}R при очаквани ${expR}R (z ${r2(z)})`);
   if (!reasons.length) {
     if (rs.length >= 5 && expR != null && mean(rs) < expR * 0.5) watch.push(`средно ${r2(mean(rs))}R < половината от очакваното (${expR}R)`);
-    if (worst >= Math.ceil(S.maxLossStreak * 0.7)) watch.push(`${worst} загуби подред`);
+    if (worst >= Math.ceil(maxStreak * 0.7)) watch.push(`${worst} загуби подред`);
     if (mcR != null && ddR > 0.7 * mcR) watch.push(`спад ${r2(ddR)}R близо до Monte Carlo (${r2(mcR)}R)`);
   }
   const status = reasons.length ? "degraded" : rs.length < 5 ? "new" : watch.length ? "watch" : "healthy";
@@ -153,7 +164,7 @@ export function allocate(items, S = portfolioSettings()) {
 /** One pass: health of every deployment, auto-pause by policy, correlations, allocation, portfolio report. */
 export function runPortfolio({ trigger = "schedule" } = {}) {
   const S = portfolioSettings();
-  const trades = tradingState().trades;
+  const trades = venueTrades();
   const deps = deployments();
   const scan = lastScan();
   const items = deps.map((s) => ({ id: s.id, name: s.name, version: s.version, symbols: s.deployment.symbols, tf: s.deployment.tf, paused: Boolean(s.deployment.paused), status: s.status, health: strategyHealth(s, trades, S), fit: regimeFit(s, scan) }));
@@ -161,7 +172,7 @@ export function runPortfolio({ trigger = "schedule" } = {}) {
   const paused = [];
   for (const it of items) {
     if (it.paused || it.health.status !== "degraded" || !S.autoPause) continue;
-    pauseDeployment(it.id, true);
+    pauseDeployment(it.id, true, { auto: true });
     it.paused = true;
     it.autoPaused = true;
     paused.push(it);

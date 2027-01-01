@@ -7,6 +7,8 @@ import { getRiskConfig, evaluateSignal, riskLimits, propStatus, rollTradingDay, 
 import { mt5Snapshot, mt5Status, mt5Sizer, mt5Knows, mt5InFlight, queueOrder, queueClose, queueCloseTicket, queueCloseAll, resetMt5Tracking } from "./mt5.js";
 import { newsBlackout } from "./calendar.js";
 import { quoteCheck } from "./data-quality.js";
+import { costModel } from "./costs.js";
+import { tradeCost } from "../../packages/backtest/index.js";
 
 const store = jsonFile("trading-account.json", {
   balance: null,
@@ -156,11 +158,46 @@ export function updatePrice(symbol, price, source = "webhook", persist = true) {
     if (p.symbol !== symbol) continue;
     const hitSl = p.side === "buy" ? price <= p.sl : price >= p.sl;
     const hitTp = p.tp && (p.side === "buy" ? price >= p.tp : price <= p.tp);
-    if (hitSl) closePosition(p.id, p.sl, "stop loss");
+    // the price we see is already past the stop: a real stop order fills there, not back at its level
+    if (hitSl) closePosition(p.id, price, "stop loss");
     else if (hitTp) closePosition(p.id, p.tp, "take profit");
   }
   if (persist) store.save();
 }
+
+/** Open positions of the simulated account, whatever venue is active. */
+export const paperPositions = () => acct().positions;
+
+/**
+ * Check paper positions against closed candles, as a broker would: a bar that reaches the stop closes the position, at
+ * the bar's open when it gapped past the level. If both levels are inside one bar, the stop is assumed first.
+ */
+export function applyPaperBars(symbol, bars, barMs) {
+  const a = acct();
+  if (!bars.length) return;
+  for (const p of [...a.positions]) {
+    if (p.symbol !== symbol) continue;
+    const buy = p.side === "buy";
+    for (const b of bars) {
+      if (b.t < (p.checkedTo ?? p.openedAt)) continue;
+      if (buy ? b.l <= p.sl : b.h >= p.sl) {
+        closePosition(p.id, buy ? Math.min(p.sl, b.o) : Math.max(p.sl, b.o), "stop loss", b.t + barMs);
+        break;
+      }
+      if (p.tp && (buy ? b.h >= p.tp : b.l <= p.tp)) {
+        closePosition(p.id, p.tp, "take profit", b.t + barMs);
+        break;
+      }
+      p.checkedTo = b.t + barMs;
+    }
+  }
+  const last = bars.at(-1);
+  if (!(a.prices[symbol]?.ts > last.t + barMs)) a.prices[symbol] = { price: last.c, ts: last.t + barMs, source: "candles" };
+  store.save();
+}
+
+/** Every closed trade of the active venue (tradingState() carries only the newest ones for the screen). */
+export const venueTrades = () => acct().trades.filter((t) => (t.venue || "paper") === activeVenue());
 
 /** Move the stop of a paper position (trailing). Only tightening is allowed. */
 export function updatePositionSl(positionId, sl) {
@@ -175,13 +212,16 @@ export function updatePositionSl(positionId, sl) {
   return p;
 }
 
-export function closePosition(positionId, price, reason = "manual") {
+export function closePosition(positionId, price, reason = "manual", at = Date.now()) {
   const a = acct();
   const i = a.positions.findIndex((p) => p.id === positionId);
   if (i < 0) throw new Error("Няма такава позиция.");
   const p = a.positions[i];
   const exit = Number.isFinite(price) && price > 0 ? price : a.prices[p.symbol]?.price ?? p.entry;
-  const pnl = +positionPnl(a, p, exit).toFixed(2);
+  // commission, spread and swap: the same costs the backtest charges, so the two can be compared
+  const model = costModel(p.symbol);
+  const costs = model ? +(tradeCost(model, p.entry, exit, at - p.openedAt) * p.lots * vpp(a, p.symbol, exit)).toFixed(2) : 0;
+  const pnl = +(positionPnl(a, p, exit) - costs).toFixed(2);
   a.positions.splice(i, 1);
   a.balance = +(a.balance + pnl).toFixed(2);
   const trade = {
@@ -195,13 +235,14 @@ export function closePosition(positionId, price, reason = "manual") {
     sl: p.sl,
     tp: p.tp,
     risk: p.risk,
+    costs,
     pnl,
     r: p.risk ? +(pnl / p.risk).toFixed(2) : null,
     strategy: p.strategy,
     timeframe: p.timeframe,
     source: p.source,
     openedAt: p.openedAt,
-    closedAt: Date.now(),
+    closedAt: at,
     reason,
     notes: "",
     tags: [],
