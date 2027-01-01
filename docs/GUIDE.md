@@ -18,7 +18,7 @@ npm run setup
 npm start
 ~~~
 
-Open http://127.0.0.1:7777 and set an owner password. Pick EN or BG. Follow **Where to start** on the home screen, or use the sidebar search to find the screens below. Keep the first session in Manual mode with no credentials. Check Settings and Integrations before enabling any background job. Use a clean shell because the server can inherit credentials. Stop the local process with Ctrl+C.
+Open http://127.0.0.1:7777 and set an owner password. Pick EN or BG. Follow **Where to start** on the home screen, or use the sidebar search to find the screens below. Keep the first session in Manual mode with no credentials. Check Settings and Integrations before enabling any background job. Use a clean shell because the server can inherit credentials. Stop the local process with Ctrl+C. Each system also has its own [start and stop files](DEVELOPMENT.md#systems).
 
 ### Reading the status labels
 

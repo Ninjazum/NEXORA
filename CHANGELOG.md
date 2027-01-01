@@ -16,6 +16,14 @@ Interface
 - The website, demo page, API playground, screenshots and both videos use the new design and sample data.
 - Use Nexora consistently in the assistant, search, voice controls, prompts, notices, documentation and visual tour. Existing skill grants and voice API clients retain their original identifiers.
 
+Windows, macOS and Linux
+
+- `start.sh` and `stop.sh` for macOS and Linux, `start.command` to double-click on a Mac. The first run installs the dependencies and creates `.env`, as `start.bat` does.
+- Every change is tested on Windows, macOS (Apple Silicon and Intel) and Linux (x64 and ARM), including a real first start and stop.
+- Plugins did not load when NEXORA or its data was in a folder behind a link. Fixed.
+- macOS: the memory gauge no longer counts reclaimable memory as used, Apple Silicon is recognised when recommending a local model, and a missing Python no longer opens Apple's developer tools window.
+- MT5 Bridge page finds the official MetaTrader 5 package for macOS and Linux and copies the bridge there. Compiling stays manual. Not tested with a real terminal on those systems.
+
 Trading
 
 - Real costs: backtests, the Strategy Lab, Discovery and the paper account charge commission, spread, slippage and overnight financing per market instead of a flat 0.05R. The defaults are assumptions; set your broker's own with `PUT /api/lab/costs/:symbol`.
