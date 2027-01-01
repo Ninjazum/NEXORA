@@ -3,7 +3,7 @@
 // NEXORA creates everything PAUSED; activating spend is a separate action that always needs your approval.
 import { log } from "../bus.js";
 import { audit } from "../audit.js";
-import { adsSecrets, replacePlatform, key } from "./store.js";
+import { adsDb, adsSecrets, replacePlatform, key } from "./store.js";
 
 export const META_VERSION = process.env.META_GRAPH_VERSION || "v26.0";
 const BASE = () => process.env.NEXORA_META_MOCK || `https://graph.facebook.com/${META_VERSION}`;
@@ -21,13 +21,23 @@ async function graph(path, { method = "GET", params = {}, token = sec()?.token }
   }
   let last;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { method, headers: { authorization: `Bearer ${token}`, ...(method === "GET" ? {} : { "content-type": "application/x-www-form-urlencoded" }) }, body: method === "GET" ? undefined : body, signal: AbortSignal.timeout(30000) });
+    let res;
+    try {
+      res = await fetch(url, { method, headers: { authorization: `Bearer ${token}`, ...(method === "GET" ? {} : { "content-type": "application/x-www-form-urlencoded" }) }, body: method === "GET" ? undefined : body, signal: AbortSignal.timeout(30000) });
+    } catch (err) {
+      last = new Error(`Meta: няма връзка (${err.message})`);
+      if (method !== "GET") throw last;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      continue;
+    }
     const data = await res.json().catch(() => ({}));
     if (res.ok && !data.error) return data;
     const e = data.error || {};
-    last = new Error(`Meta: ${e.error_user_msg || e.message || `HTTP ${res.status}`}${e.code ? ` (код ${e.code})` : ""}`);
-    // 4/17/32/613 = rate limits → back off; everything else is final
-    if (![4, 17, 32, 613].includes(e.code) && res.status < 500) throw last;
+    last = new Error(`Meta: ${e.code === 190 ? "токенът е изтекъл или отнет — създай нов на System User и свържи отново. " : ""}${e.error_user_msg || e.message || `HTTP ${res.status}`}${e.code ? ` (код ${e.code})` : ""}`);
+    // Rate limits (refused before anything happened) → back off. A server error is repeated only for reads: after a failed
+    // POST the campaign may exist, and a second POST would create it twice.
+    const limited = [4, 17, 32, 613, 80000, 80003, 80004, 80014].includes(e.code);
+    if (!limited && !(method === "GET" && (res.status >= 500 || [1, 2].includes(e.code)))) throw last;
     await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
   }
   throw last;
@@ -36,7 +46,8 @@ async function graph(path, { method = "GET", params = {}, token = sec()?.token }
 async function all(path, params) {
   const out = [];
   let after = null;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; ; i++) {
+    if (i >= 250) throw new Error("Meta: твърде много редове за един период."); // never report half of the spend as all of it
     const d = await graph(path, { params: { ...params, limit: 200, ...(after ? { after } : {}) } });
     if (!Array.isArray(d.data)) throw new Error("Meta върна неочакван отговор.");
     out.push(...d.data);
@@ -52,8 +63,8 @@ export async function connectMeta({ token, accountId, pageId = "", pixelId = "" 
   token = String(token || "").trim();
   if (token.length < 20) throw new Error("Невалиден access token.");
   if (!/^(act_)?\d{5,20}$/.test(String(accountId || "").trim())) throw new Error("Ad account ID е число (може с act_).");
-  const acc = await graph(actId(accountId.trim()), { params: { fields: "name,currency,account_status,timezone_name" }, token });
-  adsSecrets.get().meta = { token, accountId: actId(accountId.trim()), pageId: String(pageId).trim(), pixelId: String(pixelId).trim() };
+  const acc = await graph(actId(String(accountId).trim()), { params: { fields: "name,currency,account_status,timezone_name" }, token });
+  adsSecrets.get().meta = { token, accountId: actId(String(accountId).trim()), currency: acc.currency, pageId: String(pageId).trim(), pixelId: String(pixelId).trim() };
   adsSecrets.save();
   audit("info", "credentials", `Meta Ads достъп записан за ${acc.name}`);
   log("ok", "ads", `Meta Ads: свързан ${acc.name} (${acc.currency})`);
@@ -67,7 +78,11 @@ export function disconnectMeta() {
 export const metaStatus = () => (sec() ? { connected: true, accountId: sec().accountId, pageId: sec().pageId || null, pixelId: sec().pixelId || null } : { connected: false });
 
 const ACCOUNT_STATUS = { 1: "ACTIVE", 2: "DISABLED", 3: "UNSETTLED", 7: "PENDING_RISK_REVIEW", 8: "PENDING_SETTLEMENT", 9: "IN_GRACE_PERIOD", 100: "PENDING_CLOSURE", 101: "CLOSED" };
-const minor = (v) => (v == null || v === "" ? null : Number(v) / 100); // Meta budgets are in cents
+// Meta budgets are in the currency's smallest unit: cents, except for these currencies, which Meta counts in whole units
+const WHOLE = new Set(["CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TWD", "VND"]);
+const currencyNow = () => sec()?.currency || adsDb.get().accounts?.meta?.currency || "EUR";
+const unit = (cur = currencyNow()) => (WHOLE.has(cur) ? 1 : 100);
+const minor = (v, cur) => (v == null || v === "" ? null : Number(v) / unit(cur));
 const sumActions = (list, types) => {
   for (const t of types) {
     const hit = (list || []).find((a) => a.action_type === t);
@@ -82,11 +97,16 @@ export async function syncMeta({ days = 30 } = {}) {
   if (!s) return null;
   const a = s.accountId;
   const acc = await graph(a, { params: { fields: "name,currency,account_status,timezone_name,amount_spent,spend_cap" } });
+  const cur = acc.currency;
+  if (s.currency !== cur) {
+    s.currency = cur;
+    adsSecrets.save();
+  }
   const campaigns = (await all(`${a}/campaigns`, { fields: "id,name,status,effective_status,objective,daily_budget,lifetime_budget,created_time" })).map((c) => ({
-    platform: "meta", id: c.id, key: key("meta", c.id), name: c.name, status: c.status, effective: c.effective_status, objective: c.objective, dailyBudget: minor(c.daily_budget), lifetimeBudget: minor(c.lifetime_budget), createdAt: c.created_time,
+    platform: "meta", id: c.id, key: key("meta", c.id), name: c.name, status: c.status, effective: c.effective_status, objective: c.objective, dailyBudget: minor(c.daily_budget, cur), lifetimeBudget: minor(c.lifetime_budget, cur), createdAt: c.created_time,
   }));
   const adsets = (await all(`${a}/adsets`, { fields: "id,name,status,effective_status,campaign_id,daily_budget,lifetime_budget" })).map((x) => ({
-    platform: "meta", id: x.id, key: key("meta", x.id), name: x.name, status: x.status, effective: x.effective_status, campaignId: x.campaign_id, dailyBudget: minor(x.daily_budget), lifetimeBudget: minor(x.lifetime_budget),
+    platform: "meta", id: x.id, key: key("meta", x.id), name: x.name, status: x.status, effective: x.effective_status, campaignId: x.campaign_id, dailyBudget: minor(x.daily_budget, cur), lifetimeBudget: minor(x.lifetime_budget, cur),
   }));
   const ads = (await all(`${a}/ads`, { fields: "id,name,status,effective_status,adset_id,campaign_id" })).map((x) => ({ platform: "meta", id: x.id, key: key("meta", x.id), name: x.name, status: x.status, effective: x.effective_status, adsetId: x.adset_id, campaignId: x.campaign_id }));
   const since = new Date(Date.now() - days * 86400_000).toLocaleDateString("sv-SE");
@@ -113,12 +133,12 @@ export async function metaSetStatus(id, status) {
 
 /** Daily budget in account currency (sent in cents). Campaign (CBO) or ad set — wherever the budget lives. */
 export async function metaSetDailyBudget(id, amount) {
-  const cents = Math.round(Number(amount) * 100);
-  if (!(cents >= 100)) throw new Error("Дневният бюджет трябва да е поне 1.");
+  const cents = Math.round(Number(amount) * unit());
+  if (!(Number(amount) >= 1)) throw new Error("Дневният бюджет трябва да е поне 1.");
   await graph(id, { method: "POST", params: { daily_budget: cents } });
   const back = await graph(id, { params: { fields: "daily_budget" } });
   if (Number(back.daily_budget) !== cents) throw new Error("Meta не потвърди новия бюджет.");
-  return { id, dailyBudget: cents / 100 };
+  return { id, dailyBudget: cents / unit() };
 }
 
 /** Upload image bytes to the ad account's image library. Returns the image hash used by ad creatives. */
@@ -138,13 +158,23 @@ export async function metaCreateCampaign({ name, dailyBudget, country, ageMin = 
   const s = sec();
   if (!s?.pageId || !s?.pixelId) throw new Error("За създаване на кампании са нужни Facebook Page ID и Pixel ID (Реклама › Акаунти).");
   const a = s.accountId;
-  const camp = await graph(`${a}/campaigns`, { method: "POST", params: { name, objective: "OUTCOME_SALES", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION" } });
+  const camp = await graph(`${a}/campaigns`, { method: "POST", params: { name, objective: "OUTCOME_SALES", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION", is_adset_budget_sharing_enabled: false } }); // required since v24 when the budget is on the ad set
   if (!camp.id) throw new Error("Meta не върна ID на кампанията.");
+  try {
+    return await fillCampaign(s, camp, { name, dailyBudget, country, ageMin, ageMax, link, variants });
+  } catch (err) {
+    // a half-made campaign (nothing in it ever ran) would pile up with every attempt → remove it, or say where it is
+    const gone = await graph(camp.id, { method: "DELETE" }).then(() => true, () => false);
+    throw new Error(`${err.message}${gone ? "" : ` В Meta остана непълна спряна кампания ${camp.id} — изтрий я там.`}`);
+  }
+}
+async function fillCampaign(s, camp, { name, dailyBudget, country, ageMin, ageMax, link, variants }) {
+  const a = s.accountId;
   const adset = await graph(`${a}/adsets`, {
     method: "POST",
     params: {
-      name: `${name} · ${country}`, campaign_id: camp.id, status: "PAUSED", daily_budget: Math.round(dailyBudget * 100), billing_event: "IMPRESSIONS", optimization_goal: "OFFSITE_CONVERSIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-      promoted_object: { pixel_id: s.pixelId, custom_event_type: "PURCHASE" }, targeting: { geo_locations: { countries: [country] }, age_min: ageMin, age_max: ageMax },
+      name: `${name} · ${country}`, campaign_id: camp.id, status: "PAUSED", daily_budget: Math.round(dailyBudget * unit()), billing_event: "IMPRESSIONS", optimization_goal: "OFFSITE_CONVERSIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP",
+      promoted_object: { pixel_id: s.pixelId, custom_event_type: "PURCHASE" }, targeting: { geo_locations: { countries: [country] }, age_min: ageMin, age_max: ageMax, targeting_automation: { advantage_audience: 0 } }, // 0 = exactly the country and ages you approved
     },
   });
   if (!adset.id) throw new Error("Meta не върна ID на ad set-а.");
@@ -181,8 +211,8 @@ export async function metaProbe() {
   };
   return {
     name: acc.name, currency: acc.currency, status: Number(acc.account_status), disableReason: acc.disable_reason ?? null, timezone: acc.timezone_name,
-    // Meta returns spend_cap and amount_spent in the account currency's minor units; 0 = no cap
-    spendCap: acc.spend_cap ? Number(acc.spend_cap) / 100 : null, amountSpent: acc.amount_spent ? Number(acc.amount_spent) / 100 : 0,
+    // Meta returns spend_cap and amount_spent in the account currency's smallest unit; 0 = no cap
+    spendCap: Number(acc.spend_cap) ? minor(acc.spend_cap, acc.currency) : null, amountSpent: minor(acc.amount_spent, acc.currency) ?? 0,
     page: await check(s.pageId), pixel: await check(s.pixelId),
   };
 }

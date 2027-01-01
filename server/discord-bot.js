@@ -84,7 +84,14 @@ function fail(err) {
       : String(err?.message || err);
   log("error", "discord", state.error);
   emitState();
+  // no internet at start-up (a computer that just woke up) must not switch Discord off until the next restart
+  if (!/DISCORD_BOT_TOKEN/.test(state.error)) {
+    const t = setTimeout(startDiscord, retryMs);
+    t.unref?.();
+    retryMs = Math.min(10 * 60_000, retryMs * 2);
+  }
 }
+let retryMs = 30_000, refreshTimer = null;
 
 async function login(withMessageContent) {
   if (client) client.destroy();
@@ -108,6 +115,7 @@ async function login(withMessageContent) {
 
 async function onReady(c) {
   state.status = "online";
+  retryMs = 30_000;
   state.error = null;
   state.botTag = c.user.tag;
   state.botAvatar = c.user.displayAvatarURL({ size: 128 });
@@ -116,7 +124,8 @@ async function onReady(c) {
   log("ok", "discord", `Свързан като ${c.user.tag} · сървъри: ${c.guilds.cache.size}`);
   await resolveTarget();
   emitState();
-  setInterval(() => refreshGuild().then(emitState).catch(() => {}), 60_000);
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => refreshGuild().then(emitState).catch(() => {}), 60_000);
 }
 
 /** The ID from .env can be a server, a channel, a user or the bot's own application. Work out which. */
@@ -285,6 +294,8 @@ async function onInteraction(interaction) {
       log("ok", "crm", `Нов клиент от Discord: ${lead.company}`);
       await interaction.reply({ embeds: [leadEmbed(lead, "Нов клиент добавен")] });
     } else if (interaction.commandName === "pipeline") {
+      // unlike the other commands, this one shows clients and sums → closed until NEXORA knows who the owner is
+      if (!owners.length || !isOwner) return interaction.reply({ content: owners.length ? "Само собственикът вижда клиентите и сумите." : "Попълни DISCORD_OWNER_ID в .env, за да виждаш клиентите и сумите тук.", ephemeral: true });
       const p = pipelineSummary();
       const lines = Object.entries(p.byStage).map(([s, n]) => `\`${s.padEnd(9)}\` ${"█".repeat(n)} ${n}`);
       const embed = new EmbedBuilder()
@@ -445,5 +456,5 @@ function splitMessage(text, max = 1900) {
     rest = rest.slice(cut);
   }
   out.push(rest);
-  return out;
+  return out.filter((x) => x.trim()).length ? out.filter((x) => x.trim()) : ["…"]; // Discord refuses empty messages
 }

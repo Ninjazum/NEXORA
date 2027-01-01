@@ -1,6 +1,6 @@
 > [Модули и ограничения на английски](docs/GUIDE.md) · [Нови демонстрации](https://ninjazum.github.io/NEXORA/#commerce) · [Видео](https://ninjazum.github.io/NEXORA/assets/tour.mp4)
 
-> Версия 1.2.1 · Използвай EN/BG за български интерфейс. [Интерактивен API](https://ninjazum.github.io/NEXORA/api.html) · [MCP](docs/MCP.md)
+> Версия 1.2.1 · Използвай EN/BG за български интерфейс. [Интерактивен API](https://ninjazum.github.io/NEXORA/api.html) · [Свързване на услуги](docs/INTEGRATIONS.bg.md) · [MCP](docs/MCP.md)
 
 > Публично издание · [English](README.md) · [Демо](docs/demo.html). Външните пакети за HOLO, финансовите рубрики и Python PDF генераторите се добавят отделно. Описанията по-долу включват и тези опции.
 

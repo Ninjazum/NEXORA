@@ -14,40 +14,60 @@ import { remember } from "./brain.js";
 import { listApprovals, decideApproval, emergencyStop } from "./core/policy.js";
 
 const API = () => process.env.NEXORA_TELEGRAM_MOCK || "https://api.telegram.org";
-const st = secureJsonFile("telegram.json", { token: process.env.TELEGRAM_BOT_TOKEN || null, ownerChatId: null, ownerName: null, pairCode: null, offset: 0, bot: null, notify: true });
+const st = secureJsonFile("telegram.json", { token: process.env.TELEGRAM_BOT_TOKEN || null, ownerChatId: null, ownerName: null, pairCode: null, offset: 0, bot: null, notify: true, envToken: null });
 
 let polling = false;
-let stopFlag = false;
+let run = 0; // each start gets a number; a loop whose number is old stops by itself
+let problem = null;
 const history = []; // owner conversation with the assistant (append-only)
 
+// .env wins when its token is new: added after the first start, or changed. A bot you disconnected here stays disconnected.
+const fromEnv = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
+if (fromEnv && !fromEnv.startsWith("PASTE_") && fromEnv !== st.get().envToken) {
+  if (fromEnv !== st.get().token) Object.assign(st.get(), { token: fromEnv, ownerChatId: null, ownerName: null, bot: null, offset: 0, pairCode: null });
+  st.get().envToken = fromEnv;
+  st.save();
+}
+
 const newCode = () => String(crypto.randomInt(100000, 999999));
-if (!st.get().pairCode) {
+if (!st.get().pairCode && !st.get().ownerChatId) {
   st.get().pairCode = newCode();
   st.save();
 }
 
 export function telegramStatus() {
   const s = st.get();
-  return { configured: Boolean(s.token), bot: s.bot, paired: Boolean(s.ownerChatId), owner: s.ownerName, pairCode: s.ownerChatId ? null : s.pairCode, polling, notify: s.notify };
+  return { configured: Boolean(s.token), bot: s.bot, paired: Boolean(s.ownerChatId), owner: s.ownerName, pairCode: s.ownerChatId ? null : s.pairCode, polling, notify: s.notify, error: problem };
 }
 
-async function tg(method, body) {
-  const res = await fetch(`${API()}/bot${st.get().token}/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body || {}),
-    signal: AbortSignal.timeout(method === "getUpdates" ? 40000 : 15000),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!data.ok) throw new Error(`Telegram ${method}: ${data.description || res.status}`);
-  return data.result;
+async function tg(method, body, { token = st.get().token } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API()}/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body || {}),
+      signal: AbortSignal.timeout(method === "getUpdates" ? 40000 : 15000),
+    }).catch((err) => {
+      throw new Error(`Telegram ${method}: няма връзка (${err.cause?.code || err.name})`); // never the address: it holds the token
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data.ok) return data.result;
+    const code = data.error_code || res.status;
+    // too many messages: Telegram says how long to wait
+    const wait = Number(data.parameters?.retry_after);
+    if (code === 429 && wait > 0 && wait <= 60 && attempt < 3) {
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      continue;
+    }
+    throw Object.assign(new Error(`Telegram ${method}: ${data.description || res.status}`), { code });
+  }
 }
 
 export async function sendOwner(text) {
   const s = st.get();
   if (!s.token || !s.ownerChatId || !s.notify) return;
   const chunks = String(text).match(/[\s\S]{1,3900}/g) || [""];
-  for (const c of chunks) await tg("sendMessage", { chat_id: s.ownerChatId, text: c, disable_web_page_preview: true }).catch((e) => log("warn", "telegram", e.message));
+  for (const c of chunks) if (c.trim()) await tg("sendMessage", { chat_id: s.ownerChatId, text: c, link_preview_options: { is_disabled: true } }).catch((e) => log("warn", "telegram", e.message));
 }
 setTelegramSender(sendOwner);
 setTelegramReady(() => Boolean(st.get().token && st.get().ownerChatId && polling));
@@ -55,25 +75,24 @@ setTelegramReady(() => Boolean(st.get().token && st.get().ownerChatId && polling
 export async function connectTelegram(token) {
   token = String(token || "").trim();
   if (!/^\d+:[\w-]{30,}$/.test(token)) throw new Error("Токенът от @BotFather изглежда така: 123456789:AA…");
-  const prev = st.get().token;
-  st.get().token = token;
-  try {
-    const me = await tg("getMe");
-    Object.assign(st.get(), { bot: me.username, ownerChatId: prev === token ? st.get().ownerChatId : null, pairCode: newCode(), offset: 0 });
-    st.save();
-    audit("info", "telegram", `Telegram бот @${me.username} е свързан`);
-    log("ok", "telegram", `Бот @${me.username} е свързан — сдвои чата си с кода от NEXORA`);
-    startTelegram();
-    return telegramStatus();
-  } catch (err) {
-    st.get().token = prev;
-    st.save();
-    throw err;
-  }
+  const me = await tg("getMe", {}, { token }).catch((err) => {
+    throw err.code === 401 || err.code === 404 ? new Error("Telegram не познава този токен — копирай го отново от @BotFather.") : err;
+  });
+  await tg("deleteWebhook", {}, { token }).catch(() => {}); // you chose this bot for NEXORA; a webhook of another tool would keep its messages
+  const same = st.get().token === token;
+  Object.assign(st.get(), { token, bot: me.username, ...(same ? {} : { ownerChatId: null, ownerName: null, offset: 0 }) });
+  st.get().pairCode = st.get().ownerChatId ? null : newCode();
+  st.save();
+  audit("info", "telegram", `Telegram бот @${me.username} е свързан`);
+  log("ok", "telegram", `Бот @${me.username} е свързан${st.get().ownerChatId ? "" : " — сдвои чата си с кода от NEXORA"}`);
+  startTelegram();
+  return telegramStatus();
 }
 
 export function disconnectTelegram() {
-  stopFlag = true;
+  run++; // the loop that is waiting for messages ends by itself
+  polling = false;
+  problem = null;
   Object.assign(st.get(), { token: null, ownerChatId: null, ownerName: null, bot: null, pairCode: newCode() });
   st.save();
   audit("info", "telegram", "Telegram ботът е изключен");
@@ -130,10 +149,10 @@ async function handle(msg) {
 
   log("info", "telegram", `${name}: ${text.slice(0, 80)}`);
   if (text === "/help" || text === "/start") return sendOwner(HELP);
-  if (text === "/new") {
-    history.length = 0;
+  if (text === "/new") return later(() => {
+    history.length = 0; // after the answer being written now, which still adds to it
     return sendOwner("Нов разговор.");
-  }
+  });
   if (text === "/status") {
     const { liveStatus, statusText } = await import("./status/live.js");
     return sendOwner(statusText(await liveStatus()));
@@ -182,27 +201,38 @@ async function handle(msg) {
     return sendOwner("🛑 EMERGENCY STOP е активен. Възобновяваш от Autopilot в NEXORA.");
   }
   if (text === "/run") return sendOwner(PLAYBOOKS.map((p) => `${p.id} — ${p.name}`).join("\n"));
-  if (text === "/brief" || text.startsWith("/run ")) {
+  if (text === "/brief" || text.startsWith("/run ")) return later(async () => {
     const id = text === "/brief" ? "assistant.briefing" : text.slice(5).trim();
     await sendOwner(`⏳ ${id}…`);
     const r = await runPlaybook(id, {}, "Telegram").catch((e) => ({ ok: false, result: e.message }));
     if (id !== "assistant.briefing" || !r.ok) return sendOwner(`${r.ok ? "✅" : "⚠️"} ${r.result}`);
     return;
-  }
+  });
   const fin = text.match(/^\/(trade|crypto)\s+([a-z-]+)\s*(.*)$/i);
   if (fin) {
     const { runCommand, resultText, COMMANDS } = await import("./finance/engine.js");
     const pack = fin[1].toLowerCase(), command = fin[2].toLowerCase();
     if (!COMMANDS[pack][command]) return sendOwner(`Команди /${pack}: ${Object.keys(COMMANDS[pack]).join(", ")}`);
     if (["portfolio", "report-pdf"].includes(command)) return sendOwner("Тази команда е в NEXORA › Трейдинг › Финансов анализ.");
-    await sendOwner(`⏳ /${pack} ${command} ${fin[3]}…`);
-    try {
-      const res = await runCommand(pack, command, { symbols: fin[3].split(/[\s,]+/).filter(Boolean) });
-      return sendOwner(resultText(pack, command, res).slice(0, 3800));
-    } catch (err) {
-      return sendOwner(`⚠️ ${err.message}`);
-    }
+    return later(async () => {
+      await sendOwner(`⏳ /${pack} ${command} ${fin[3]}…`);
+      try {
+        const res = await runCommand(pack, command, { symbols: fin[3].split(/[\s,]+/).filter(Boolean) });
+        return sendOwner(resultText(pack, command, res).slice(0, 3800));
+      } catch (err) {
+        return sendOwner(`⚠️ ${err.message}`);
+      }
+    });
   }
+  return later(() => answer(text, chatId));
+}
+// Analyses and AI answers can take minutes. They run one after another beside the message loop, in the order you wrote,
+// and never hold back the next message: /stop has to work at once.
+let aiQueue = Promise.resolve();
+function later(fn) {
+  aiQueue = aiQueue.then(fn).catch((e) => log("warn", "telegram", e.message));
+}
+async function answer(text, chatId) {
   const cmd = await handleAiCommand(text, { canChange: true, by: "Telegram" }).catch(() => null);
   if (cmd) return sendOwner(cmd.reply);
   await tg("sendChatAction", { chat_id: chatId, action: "typing" }).catch(() => {});
@@ -214,30 +244,56 @@ async function handle(msg) {
   }
 }
 
+/** Listen for messages (long polling). Starting again replaces the previous loop, also while it waits for Telegram. */
 export async function startTelegram() {
-  if (polling || !st.get().token) return;
+  const token = st.get().token;
+  if (!token) return;
+  const me = ++run;
+  const mine = () => me === run && st.get().token === token;
   polling = true;
-  stopFlag = false;
+  problem = null;
   bus.emit("telegram.state");
   let backoff = 1000;
-  while (!stopFlag && st.get().token) {
+  while (mine()) {
     try {
-      const updates = await tg("getUpdates", { offset: st.get().offset, timeout: 25, allowed_updates: ["message"] });
+      if (!st.get().bot) {
+        const name = (await tg("getMe", {}, { token })).username;
+        if (!mine()) break;
+        st.get().bot = name;
+        st.save();
+      }
+      const updates = await tg("getUpdates", { offset: st.get().offset, timeout: 25, allowed_updates: ["message"] }, { token });
+      if (!mine()) break;
       backoff = 1000;
+      if (problem) {
+        problem = null;
+        bus.emit("telegram.state");
+      }
       for (const u of updates) {
         st.get().offset = u.update_id + 1;
         st.save();
         if (u.message) await handle(u.message).catch((e) => log("warn", "telegram", e.message));
+        if (!mine()) break;
       }
     } catch (err) {
-      if (/401|Unauthorized/.test(err.message)) {
-        log("error", "telegram", "Невалиден токен — свържи бота отново.");
+      if (!mine()) break;
+      if (err.code === 401 || err.code === 404) {
+        problem = "Невалиден токен — свържи бота отново.";
+        log("error", "telegram", problem);
         break;
+      }
+      const before = problem;
+      problem = err.code === 409 && /webhook/i.test(err.message) ? "Ботът е свързан с друга услуга (webhook). Направи нов бот, или въведи токена тук отново, за да го поеме NEXORA." : err.code === 409 ? "Същият бот се ползва и от друга програма (или втора NEXORA). Спри другата или направи нов бот." : err.message;
+      if (problem !== before) {
+        log("warn", "telegram", problem);
+        bus.emit("telegram.state");
       }
       await new Promise((r) => setTimeout(r, backoff));
       backoff = Math.min(30000, backoff * 2);
     }
   }
-  polling = false;
-  bus.emit("telegram.state");
+  if (me === run) {
+    polling = false;
+    bus.emit("telegram.state");
+  }
 }

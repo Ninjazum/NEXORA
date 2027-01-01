@@ -3,8 +3,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { config, aiEnabled, anthropicEnabled } from "./config.js";
 import { geminiEnabled, geminiText, geminiStructured, geminiAgent, describeGeminiError, geminiUsage, geminiModels, geminiVision } from "./ai-gemini.js";
-import { providerOrder, isLocalUrl, providerDown, markDown, QuotaError, whyNoAi, quotaResetAt, cached, setConfigured, stats as gwStats, gatewaySettings, gatewayStatus } from "./ai-gateway.js";
-import { ollamaText, ollamaStructured, ollamaAgent, ollamaVision } from "./ai-ollama.js";
+import { providerOrder, isLocalUrl, providerDown, markDown, QuotaError, whyNoAi, quotaResetAt, cached, setConfigured, stats as gwStats, gatewaySettings, gatewayStatus, ollamaModelName } from "./ai-gateway.js";
+import { ollamaText, ollamaStructured, ollamaAgent, ollamaVision, ollamaModels } from "./ai-ollama.js";
 import { bus, log } from "./bus.js";
 import { toolsFor, runTool, isReadOnlyTool } from "./tools.js";
 import { withReceipt, noteModelUse, noteTried } from "./ai-receipts.js";
@@ -145,9 +145,34 @@ const DISCORD_ADDENDUM =
   "This request comes from a member of the NEXORA Discord server, not from the HUD. You have read-only tools here. Keep the answer under 1500 characters and do not reveal private CRM details (contacts, values) unless the question clearly comes from the founder.";
 
 const hud = { messages: [], busy: false, abort: null };
-// Approximate list price of Claude Opus 5.5 ($4 / $20 per million tokens, cache reads $0.20).
-const usdOf = (u) => ((u?.input_tokens ?? 0) * 4 + (u?.output_tokens ?? 0) * 20 + (u?.cache_read_input_tokens ?? 0) * 0.2) / 1e6;
-const usage = { input: 0, output: 0, cacheRead: 0, requests: 0 };
+// List prices in $ per million tokens: input, output, cache read (platform.claude.com, 2026-12). A cache write costs 1.25 ×
+// input. The newest match wins; an unknown model is counted at the highest price, so the AI budget is never exceeded unseen.
+const CLAUDE_PRICES = [
+  [/opus-5-[56]/, 4, 20, 0.2], [/opus/, 5, 25, 0.5],
+  [/sonnet-5/, 2, 10, 0.2], [/sonnet/, 3, 15, 0.3],
+  [/haiku-5/, 0.1, 0.5, 0.01], [/haiku/, 1, 5, 0.1],
+  [/(fable|mythos)-5-2/, 8, 40, 0.2],
+];
+export function claudeUsd(model, u) {
+  let [, inp, out, read] = CLAUDE_PRICES.find(([re]) => re.test(model || "")) || [null, 10, 50, 1];
+  const fresh = u?.input_tokens ?? 0, write = u?.cache_creation_input_tokens ?? 0, hit = u?.cache_read_input_tokens ?? 0;
+  if (/haiku-5/.test(model || "") && fresh + write + hit > 100_000) [inp, out, read] = [0.5, 2.5, 0.05]; // long prompts cost more
+  return (fresh * inp + write * inp * 1.25 + hit * read + (u?.output_tokens ?? 0) * out) / 1e6;
+}
+/** Book one Claude answer: the budget, the receipt and the counters on screen. */
+function bookClaude(r) {
+  const u = r.usage || {}, usd = claudeUsd(r.model, u);
+  const fresh = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+  usage.requests++;
+  usage.input += fresh;
+  usage.output += u.output_tokens ?? 0;
+  usage.cacheRead += u.cache_read_input_tokens ?? 0;
+  usage.usd += usd;
+  bus.emit("ai.spend", usd);
+  noteModelUse({ provider: "anthropic", model: r.model, tokensIn: fresh, tokensOut: u.output_tokens ?? 0, usd });
+  bus.emit("ai.status", aiStatus());
+}
+const usage = { input: 0, output: 0, cacheRead: 0, requests: 0, usd: 0 };
 
 export function aiStatus() {
   const order = providerOrder();
@@ -172,8 +197,7 @@ export function aiStatus() {
     turns: hud.messages.filter((m) => m.role === "user" && typeof m.content === "string").length,
     usage: {
       ...usage,
-      // Rough figure for Claude Opus 5.5 list prices ($4 / $20 per million tokens)
-      estCostUsd: +((usage.input * 4 + usage.output * 20 + usage.cacheRead * 0.2) / 1e6).toFixed(4),
+      estCostUsd: +usage.usd.toFixed(4),
     },
   };
 }
@@ -312,22 +336,33 @@ async function claudeText(prompt, { role = "", effort = "low", maxTokens = 6000 
     output_config: { effort },
     messages: [{ role: "user", content: prompt }],
   });
-  usage.requests++;
-  bus.emit("ai.spend", usdOf(response.usage));
-  noteModelUse({ provider: "anthropic", model: response.model, tokensIn: response.usage?.input_tokens ?? 0, tokensOut: response.usage?.output_tokens ?? 0, usd: usdOf(response.usage) });
-  usage.input += response.usage?.input_tokens ?? 0;
-  usage.output += response.usage?.output_tokens ?? 0;
-  bus.emit("ai.status", aiStatus());
+  bookClaude(response);
   if (response.stop_reason === "refusal") throw new Error("AI отказа тази стъпка.");
   return response.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
 }
 
+const MAX_STEPS = 16;
+// Claude's thinking blocks are valid only after exactly the same instructions and tools. You can change the style, the model
+// or the enabled tools in the middle of a chat — then the old thinking is left out (the texts stay) instead of a refused request.
+const fingerprints = new WeakMap();
+function keepThinkingValid(messages, model, system, tools) {
+  const now = JSON.stringify([model, system, tools]);
+  const before = fingerprints.get(messages);
+  fingerprints.set(messages, now);
+  if (before === undefined || before === now) return;
+  for (const m of messages) {
+    if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
+    const rest = m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking");
+    m.content = rest.length ? rest : [{ type: "text", text: "…" }];
+  }
+}
 async function runAgent(messages, { origin, emit, signal, addendum, allow = null, onTool = () => {} }) {
   const tools = toolsFor(origin, allow);
   const system = systemFor(origin, addendum);
+  keepThinkingValid(messages, config.ai.model, system, tools);
   let jsonRetries = 0;
 
-  for (let step = 0; step < 16; step++) {
+  for (let step = 0; step < MAX_STEPS; step++) {
     const stream = client.beta.messages.stream(
       {
         model: config.ai.model,
@@ -336,6 +371,8 @@ async function runAgent(messages, { origin, emit, signal, addendum, allow = null
         tools,
         messages,
         cache_control: { type: "ephemeral" },
+        // last step of the turn: answer with what there is instead of asking for tools that will not run
+        ...(step === MAX_STEPS - 1 && tools.length ? { tool_choice: { type: "none" } } : {}),
         output_config: { effort: config.ai.effort },
         // If the main model declines, the API re-runs the request on a fallback model in the same call.
         betas: ["server-side-fallback-2026-07-01"],
@@ -363,12 +400,7 @@ async function runAgent(messages, { origin, emit, signal, addendum, allow = null
       continue;
     }
 
-    usage.requests++;
-    bus.emit("ai.spend", usdOf(message.usage));
-    noteModelUse({ provider: "anthropic", model: message.model, tokensIn: message.usage?.input_tokens ?? 0, tokensOut: message.usage?.output_tokens ?? 0, usd: usdOf(message.usage) });
-    usage.input += message.usage?.input_tokens ?? 0;
-    usage.output += message.usage?.output_tokens ?? 0;
-    usage.cacheRead += message.usage?.cache_read_input_tokens ?? 0;
+    bookClaude(message);
 
     if (message.stop_reason === "refusal") {
       emit({ type: "ai.error", message: "Не мога да помогна с тази заявка." });
@@ -382,7 +414,10 @@ async function runAgent(messages, { origin, emit, signal, addendum, allow = null
       continue;
     }
     if (toolUses.length === 0 || message.stop_reason !== "tool_use") {
-      messages.push({ role: "assistant", content: message.content });
+      // a tool request cut off half-way never ran; left in the history without a result, it would break every later message
+      const content = message.content.filter((b) => b.type !== "tool_use");
+      messages.push({ role: "assistant", content: content.some((b) => b.type === "text" && b.text) ? content : [{ type: "text", text: "…" }] });
+      if (message.stop_reason === "max_tokens") emit({ type: "ai.delta", text: "\n\n(отговорът стигна лимита за дължина)" });
       emit({ type: "ai.done", model: message.model });
       return "done";
     }
@@ -434,10 +469,14 @@ async function claudeVision(prompt, image, schema, { system = "" } = {}) {
     output_config: { effort: "low", format: zodOutputFormat(schema) },
     messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: image.mime, data: image.data } }, { type: "text", text: prompt }] }],
   });
-  usage.requests++;
-  bus.emit("ai.spend", usdOf(response.usage));
-  noteModelUse({ provider: "anthropic", model: response.model, tokensIn: response.usage?.input_tokens ?? 0, tokensOut: response.usage?.output_tokens ?? 0, usd: usdOf(response.usage) });
-  if (!response.parsed_output) throw new Error("AI върна отговор в неочакван формат.");
+  return parsedOf(response);
+}
+/** The checked object of a structured answer, with the real reason when there is none. */
+function parsedOf(response) {
+  bookClaude(response);
+  if (response.stop_reason === "refusal") throw new Error("AI отказа тази заявка.");
+  if (response.stop_reason === "max_tokens") throw new Error("AI отговорът не се побра в лимита — опитай с по-кратка заявка.");
+  if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) throw new Error("AI върна отговор в неочакван формат — опитай пак.");
   return response.parsed_output;
 }
 function structured(prompt, schema, opts = {}) {
@@ -452,15 +491,7 @@ async function claudeStructured(prompt, schema, { effort = "low", maxTokens = 80
     output_config: { effort, format: zodOutputFormat(schema) },
     messages: [{ role: "user", content: prompt }],
   });
-  usage.requests++;
-  bus.emit("ai.spend", usdOf(response.usage));
-  noteModelUse({ provider: "anthropic", model: response.model, tokensIn: response.usage?.input_tokens ?? 0, tokensOut: response.usage?.output_tokens ?? 0, usd: usdOf(response.usage) });
-  usage.input += response.usage?.input_tokens ?? 0;
-  usage.output += response.usage?.output_tokens ?? 0;
-  bus.emit("ai.status", aiStatus());
-  if (response.stop_reason === "refusal") throw new Error("AI отказа тази заявка.");
-  if (!response.parsed_output) throw new Error("AI върна отговор в неочакван формат.");
-  return response.parsed_output;
+  return parsedOf(response);
 }
 
 const SignalReview = z.object({
@@ -752,7 +783,17 @@ Goal: ${String(goal).slice(0, 1000)}`,
 
 /** Can each configured AI provider answer right now? A 1-token request each (fractions of a cent). */
 export async function probeAi() {
-  const out = { anthropic: { configured: Boolean(client) }, gemini: { configured: geminiEnabled() } };
+  const local = ollamaModelName();
+  const out = { anthropic: { configured: Boolean(client) }, gemini: { configured: geminiEnabled() }, ollama: { configured: Boolean(local) } };
+  if (local) {
+    try {
+      const have = await ollamaModels();
+      const ok = have.some((m) => m === local || m === `${local}:latest`);
+      out.ollama = { configured: true, ok, model: local, detail: ok ? null : `моделът не е изтеглен (ollama pull ${local})` };
+    } catch {
+      out.ollama = { configured: true, ok: false, model: local, detail: "не отговаря — пуснат ли е Ollama?" };
+    }
+  }
   if (client) {
     try {
       const r = await client.messages.create({ model: config.ai.model, max_tokens: 1, messages: [{ role: "user", content: "ping" }] });

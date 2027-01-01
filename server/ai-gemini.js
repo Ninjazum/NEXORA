@@ -259,7 +259,7 @@ export function describeGeminiError(err) {
 }
 
 // ── images (Gemini image models) ──────────────────────────────
-export const geminiImageModels = () => String(process.env.NEXORA_GEMINI_IMAGE_MODELS || "gemini-3.1-flash-image,gemini-2.5-flash-image").split(",").map((s) => s.trim()).filter(Boolean);
+export const geminiImageModels = () => String(process.env.NEXORA_GEMINI_IMAGE_MODELS || "gemini-3.1-flash-image,gemini-3.1-flash-lite-image").split(",").map((s) => s.trim()).filter(Boolean);
 /**
  * Generate one image. ref: optional { mime, data (base64) } — the product photo the model must keep faithful.
  * Returns { mime, data: Buffer, model }. Throws GeminiError (429 = image generation needs a paid plan).

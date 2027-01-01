@@ -73,11 +73,11 @@ export function mountCommerceApi(api, broadcast) {
     const order = allOrders().find((o) => o.storeId === req.params.storeId && o.id === decodeURIComponent(req.params.orderId));
     if (!order) throw new Error("Поръчката не е намерена.");
     const products = listProducts();
-    const lines = order.items.map((li) => {
+    const lines = order.items.filter((li) => (li.toSend ?? li.quantity) > 0).map((li) => {
       const p = products.find((x) => x.shopify && (x.shopify.variantId === li.variantId || x.shopify.productId === li.productId || (li.sku && x.shopify.sku === li.sku)));
-      return { title: li.title, quantity: li.quantity, vid: p?.supplier?.vid ?? null, supplierName: p?.supplier?.name ?? null, cost: p?.supplier ? p.supplier.cost + p.supplier.shipping : null, logistic: p?.supplier?.logistic ?? null };
+      return { title: li.title, quantity: li.toSend ?? li.quantity, vid: p?.supplier?.vid ?? null, supplierName: p?.supplier?.name ?? null, cost: p?.supplier ? p.supplier.cost + p.supplier.shipping : null, logistic: p?.supplier?.logistic ?? null };
     });
-    res.json({ order: { name: order.name, total: order.total, currency: order.currency }, lines, ready: lines.every((l) => l.vid), estCost: +lines.reduce((s, l) => s + (l.cost ?? 0) * l.quantity, 0).toFixed(2) });
+    res.json({ order: { name: order.name, total: order.total, currency: order.currency }, lines, ready: lines.length > 0 && !order.moreItems && lines.every((l) => l.vid), estCost: +lines.reduce((s, l) => s + (l.cost ?? 0) * l.quantity, 0).toFixed(2) });
   });
 
   api.post("/commerce/orders/:storeId/:orderId/fulfil", async (req, res) => {
