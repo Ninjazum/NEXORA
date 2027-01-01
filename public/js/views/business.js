@@ -81,6 +81,12 @@ export const business = {
       <h3 style="margin-top:14px">Пари · ${esc(f.month)}</h3><div class="kpis">${fin("actual", "Реално")}${fin("forecast", "Прогноза")}${fin("simulated", "Симулация")}</div><p class="note">${esc(f.note)}</p>
       <div class="row-flex" style="gap:6px;flex-wrap:wrap"><select id="bm-dir"><option value="revenue">приход</option><option value="expense">разход</option></select><select id="bm-cat">${Object.entries(d.categories).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select><input id="bm-amt" type="number" min="0" step="0.01" placeholder="сума €" style="width:110px" /><select id="bm-nat"><option value="actual">реално</option><option value="forecast">прогноза</option><option value="simulated">симулация</option></select><input id="bm-note" placeholder="бележка" style="flex:1" /><button class="btn small" data-act="money">+ ЗАПИШИ</button></div>
       ${f.entries.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Ден</th><th>Вид</th><th>Категория</th><th>Сума</th><th>Бележка</th><th></th></tr>${f.entries.map((x) => `<tr><td>${esc(x.day)}</td><td>${{ actual: "реално", forecast: "прогноза", simulated: "симулация" }[x.nature]}</td><td>${x.direction === "revenue" ? "приход" : esc(d.categories[x.category] || x.category)}</td><td class="num ${x.direction === "revenue" ? "pos" : "neg"}">${x.direction === "revenue" ? "+" : "−"}${eur(x.amount)}</td><td class="note">${esc(x.note)}</td><td><button class="chip" data-del-money="${x.id}">✕</button></td></tr>`).join("")}</table></div>` : ""}
+      <div class="grid g2" style="margin-top:14px">
+        <div><h3>Месец по месец (реално)</h3><div class="tbl-wrap"><table class="tbl"><tr><th>Месец</th><th>Приходи</th><th>Разходи</th><th>Резултат</th></tr>${[...b.trend.months].reverse().map((m) => `<tr><td>${esc(m.month)}${m.partial ? ' <span class="note">текущ</span>' : ""}</td><td class="num">${eur(m.revenue)}</td><td class="num">${eur(m.expenses)}</td><td class="num ${m.net >= 0 ? "pos" : "neg"}">${eur(m.net)}</td></tr>`).join("")}</table></div>${b.trend.avgNet3 == null ? "" : `<p class="note">Средно за последните 3 пълни месеца: <b>${eur(b.trend.avgNet3)}</b></p>`}</div>
+        <div><h3>Всеки месец</h3><p class="note">Хостинг, наем, софтуер, абонаментна поддръжка. Записват се сами като реални пари на избрания ден. Сега постоянните разходи са ${eur(b.trend.fixedCostsEur)} на месец.</p>
+          ${b.recurring.length ? `<div class="list">${b.recurring.map((r) => `<div class="item"><b>${esc(r.label)}</b> <span class="${r.direction === "revenue" ? "pos" : "neg"}">${r.direction === "revenue" ? "+" : "−"}${eur(r.amountEur)}</span> <span class="note">ден ${r.day} · ${r.direction === "revenue" ? "приход" : esc(d.categories[r.category] || r.category)}</span> <button class="chip" data-del-rec="${esc(r.id)}" aria-label="Изтрий">✕</button></div>`).join("")}</div>` : ""}
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select id="br-dir" style="min-width:110px" aria-label="Вид"><option value="expense">разход</option><option value="revenue">приход</option></select><select id="br-cat" style="min-width:170px" aria-label="Категория">${Object.entries(d.categories).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select><input id="br-label" placeholder="за какво" style="flex:1;min-width:140px" /><input id="br-amt" type="number" min="0" step="0.01" placeholder="сума €" style="width:100px" /><input id="br-day" type="number" min="1" max="28" value="1" aria-label="Ден от месеца" style="width:64px" /><button class="btn small" data-act="recurring">+ ДОБАВИ</button></div></div>
+      </div>
       <h3 style="margin-top:14px">Валидиране на идея (Business Launch Engine)</h3>
       ${v ? this.validationView(b) : `<p class="note">Провери идеята, преди да инвестираш: проучване на пазара, проблемите и конкурентите (с източници), <b>реални доказателства за интерес</b>, модел, цени, финансова проверка и твоето решение.</p><div class="form-grid"><div class="field full"><label>Идея</label><textarea id="bv-idea" rows="2" maxlength="600">${esc(b.objective)}</textarea></div><div class="field"><label>Пазар</label><input id="bv-market" value="${esc(b.market || "България")}" /></div></div><button class="btn primary small" data-act="val-start" style="margin-top:6px">▶ ЗАПОЧНИ ВАЛИДИРАНЕ</button>`}
       <div class="grid g3" style="margin-top:14px">
@@ -128,6 +134,11 @@ export const business = {
     const open = e.target.closest("[data-open]");
     if (open && !e.target.closest("button,a,select,input")) return this.detail(el, open.dataset.open);
     const id = this.openId;
+    const dr = e.target.closest("[data-del-rec]");
+    if (dr) return withBusy(dr, async () => {
+      await api(`/business/${this.openId}`, { method: "PATCH", body: { recurring: this.b.recurring.filter((r) => r.id !== dr.dataset.delRec) } });
+      this.refresh(el);
+    });
     const dm = e.target.closest("[data-del-money]");
     if (dm) {
       if (!confirm("Да изтрия ли този запис?")) return;
@@ -164,6 +175,11 @@ export const business = {
       } else if (act === "money") {
         await api(`/business/${id}/money`, { method: "POST", body: { direction: $("#bm-dir", el).value, category: $("#bm-cat", el).value, amountEur: Number($("#bm-amt", el).value), nature: $("#bm-nat", el).value, note: $("#bm-note", el).value } });
         toast("Записано.", "ok");
+      } else if (act === "recurring") {
+        const label = $("#br-label", el).value.trim(), amountEur = Number($("#br-amt", el).value);
+        if (label.length < 2 || !(amountEur > 0)) return toast("Напиши за какво е и сумата.", "warn");
+        await api(`/business/${id}`, { method: "PATCH", body: { recurring: [...this.b.recurring, { id: "new", label, direction: $("#br-dir", el).value, category: $("#br-cat", el).value, amountEur, day: Number($("#br-day", el).value) || 1, posted: "2000-01" }] } });
+        toast("Добавено. Първият запис е на следващата дата.", "ok");
       } else if (act === "val-start") {
         await api(`/business/${id}/validation/start`, { method: "POST", body: { idea: $("#bv-idea", el).value.trim(), market: $("#bv-market", el).value.trim() } });
         toast("Валидирането започна — първо проучване на възможността.", "ok");

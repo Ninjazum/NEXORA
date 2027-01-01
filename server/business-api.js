@@ -2,15 +2,19 @@
 // (/api/prospects/…). Owner-only like every /api route; budgets change only here.
 import { bus } from "./bus.js";
 import { db } from "./core/db.js";
-import { TYPES, STATUSES, CATEGORIES, listBusinesses, getBusiness, createBusiness, updateBusiness, recordMoney, deleteMoney, businessFinance, seedBusinesses } from "./business/hub.js";
+import { TYPES, STATUSES, CATEGORIES, listBusinesses, getBusiness, createBusiness, updateBusiness, recordMoney, deleteMoney, businessFinance, businessTrend, postRecurring, seedBusinesses } from "./business/hub.js";
 import { STAGES, EVIDENCE, startValidation, advanceValidation, addEvidence, setFeasibility, completeStage } from "./business/validate.js";
 import { listProspects, getProspect, discoverProspects, analyzeProspect, draftProposal, prospectToCrm, setProspectStatus, deleteProspect, prospectStats } from "./leads/intel.js";
 import { listMissions } from "./commander.js";
 import { createMessage, sendMessage } from "./comms/engine.js";
 import { listAgents } from "./core/agent-factory.js";
+import { registerJob, ensureSchedule } from "./core/queue.js";
+
+registerJob("business.recurring", () => postRecurring(), { engine: "core" });
 
 export function mountBusinessApi(api, broadcast) {
   seedBusinesses();
+  ensureSchedule({ id: "sys:business-recurring", label: "Business Hub: повтарящи се приходи и разходи", engine: "core", jobType: "business.recurring", kind: "interval", everyMin: 360, enabled: true, system: true });
   let t;
   const ping = () => {
     clearTimeout(t);
@@ -34,6 +38,7 @@ export function mountBusinessApi(api, broadcast) {
       ...summary(b),
       events: b.events.slice(-80),
       financeDetail: businessFinance(b.id, req.query.month || undefined),
+      trend: businessTrend(b.id),
       missionList: listMissions(200).filter((m) => m.data.businessId === b.id).map((m) => ({ id: m.id, title: m.title, status: m.status, budget: m.data.budget })),
       research: db.prepare("SELECT id, objective, status, created_at FROM research WHERE business_id = ? ORDER BY created_at DESC LIMIT 20").all(b.id),
       agentList: listAgents().filter((a) => a.businessId === b.id || b.agents.includes(a.id)).map((a) => ({ id: a.id, name: a.name, autonomy: a.autonomy, enabled: a.enabled })),
