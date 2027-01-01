@@ -22,6 +22,7 @@ const memory = await import("../../server/core/memory.js");
 const hub = await import("../../server/business/hub.js");
 const tenants = await import("../../server/leadpilot/tenants.js");
 const inquiries = await import("../../server/leadpilot/inquiries.js");
+const { setConfigured } = await import("../../server/ai-gateway.js");
 const { housekeeping } = await import("../../server/core/runtime.js");
 
 const DAY = 86400e3;
@@ -223,4 +224,13 @@ test("LeadPilot tells the staff about a new customer even when there is no AI, o
   assert.equal(mails.length, 1);
   assert.match(mails[0].body, /монтаж на климатик/);
   assert.equal(inquiries.getInquiry(tenant.id, id).status, "new", "it still waits for a draft");
+
+  // its job gave up long ago; nothing happens without AI, one new job when AI is back
+  const again = () => db.prepare("SELECT COUNT(*) n FROM jobs WHERE idem_key LIKE ?").get(`lp:${id}:again:%`).n;
+  db.prepare("UPDATE jobs SET status = 'failed' WHERE idem_key = ?").run(`lp:${id}`);
+  assert.equal(inquiries.retryUnprocessed(), 0);
+  setConfigured("ollama", () => true);
+  assert.equal(inquiries.retryUnprocessed(), 1);
+  assert.equal(inquiries.retryUnprocessed(), 0);
+  assert.equal(again(), 1);
 });

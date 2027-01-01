@@ -202,9 +202,15 @@ export function followUpsDue(tenantId) {
 /** Inquiries whose AI job gave up (no AI for longer than its retries) get another one as soon as AI is back. */
 export function retryUnprocessed(now = Date.now()) {
   if (!aiAvailable()) return 0;
-  const stuck = db.prepare("SELECT id, tenant_id FROM lp_inquiries q WHERE status = 'new' AND received_at > ? AND NOT EXISTS (SELECT 1 FROM jobs WHERE type = 'lp.process' AND status IN ('queued','running') AND json_extract(payload, '$.id') = q.id)").all(now - 14 * 86400e3);
-  for (const q of stuck) enqueue("lp.process", { id: q.id, tenantId: q.tenant_id }, { idemKey: `lp:${q.id}:again:${new Date(now).toISOString().slice(0, 13)}`, maxAttempts: 3, source: "LeadPilot: нов опит" });
-  return stuck.length;
+  const stuckOf = db.prepare("SELECT id FROM lp_inquiries WHERE tenant_id = ? AND status = 'new' AND received_at > ? AND NOT EXISTS (SELECT 1 FROM jobs WHERE type = 'lp.process' AND status IN ('queued','running') AND json_extract(payload, '$.id') = lp_inquiries.id)");
+  let n = 0;
+  for (const t of db.prepare("SELECT id FROM lp_tenants WHERE status = 'active'").all()) {
+    for (const { id } of stuckOf.all(t.id, now - 14 * 86400e3)) {
+      enqueue("lp.process", { id, tenantId: t.id }, { idemKey: `lp:${id}:again:${new Date(now).toISOString().slice(0, 13)}`, maxAttempts: 3, source: "LeadPilot: нов опит" });
+      n++;
+    }
+  }
+  return n;
 }
 export function scanFollowUps() {
   retryUnprocessed();
