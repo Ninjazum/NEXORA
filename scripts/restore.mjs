@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
 
-const src = process.argv[2];
+const force = process.argv.includes("--force"); // restore even when the integrity check finds a problem
+const src = process.argv.slice(2).find((a) => a !== "--force");
 if (!src || !fs.existsSync(path.join(src, "manifest.json"))) {
   console.error("Употреба: npm run restore -- <папка с backup>  (трябва да съдържа manifest.json)");
   process.exit(1);
@@ -29,6 +30,6 @@ const { db } = await import("../server/core/db.js");
 db.close();
 const { restoreBackup } = await import("../server/core/backup.js");
 const { keyFilePath } = await import("../server/core/crypto.js");
-const r = restoreBackup(path.resolve(src), dataDir, { keyTarget: process.env.NEXORA_MASTER_KEY ? null : keyFilePath() });
+const r = restoreBackup(path.resolve(src), dataDir, { keyTarget: process.env.NEXORA_MASTER_KEY ? null : keyFilePath(), force });
 console.log(`\n  Възстановени ${r.restored} файла в ${dataDir}${r.previous ? `\n  Старите данни: ${r.previous}` : ""}${r.key ? `\n  Master key записан в ${r.key}` : ""}\n  Стартирай NEXORA.\n`);
 process.exit(0);

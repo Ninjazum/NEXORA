@@ -17,11 +17,20 @@ Business, SaaS and automations
 - Month ends (31 January + 1 month = 28 February), the first payment no longer adds a free period, refunds lower the business result, and churn compares the same group of paying customers.
 - A Stripe invoice that arrives before its checkout confirmation is retried instead of lost.
 - Automations: step outputs above 4,000 characters no longer fail the step, a cancelled run stays cancelled, and a run interrupted while resuming continues after a restart.
+- Subscriptions you run by hand follow the calendar: an ended trial or a period unpaid for 3 days becomes overdue (Stripe subscriptions are still decided by Stripe). After the update, active clients whose payments you never recorded will show as overdue and leave MRR until you record a payment. Nobody is charged, blocked or written to.
+- SaaS Manager shows what to do today (money owed, trials ending, renewals, open incidents, clients likely to leave), the real change of MRR against a daily record, and renewals expected in 30 days. The same list reaches the home screen and the assistant (`saas_overview`). New automation trigger: overdue subscription.
+- Automation runs whose job was cancelled are closed with the reason, and runs whose wake-up was lost continue.
 - An approval that expired unanswered can be requested again. A rejected one stays rejected.
 
 Data safety
 
 - A damaged JSON data file is copied aside before defaults are used. Database upgrades are applied completely or not at all.
+- Every backup is read back and checked (checksums, database integrity). A failed one raises an alert, never replaces the last good copy, and is refused by `npm run restore` unless you add `--force`.
+- Nightly housekeeping checks the live database and removes schedule history older than 14 days, which grew by more than 1,400 rows a day.
+
+Memory
+
+- Search finds other forms of a Bulgarian word, and automatic notes no longer lose the letter "s" from their titles.
 
 ## 1.2.0
 

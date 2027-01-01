@@ -543,6 +543,17 @@ const defs = [
     },
   },
   {
+    name: "saas_overview",
+    description: "The founder's subscription business (SaaS Manager): MRR / ARR and their change, active, trial and overdue clients, churn, money really collected, renewals expected in the next 30 days (a forecast), and a ready list of what needs attention today, most urgent first. Use it for questions about subscriptions, clients who owe money or who may leave.",
+    input_schema: { type: "object", properties: {} },
+    zod: z.object({}),
+    origins: ["hud"],
+    run: async () => {
+      const { listProducts, productMetrics, saasActions } = await import("./saas/manager.js");
+      return { products: listProducts().map((p) => ({ name: p.name, status: p.status, ...productMetrics(p.id) })), actions: saasActions().slice(0, 20) };
+    },
+  },
+  {
     name: "prospects_list",
     description: "Companies found by Lead Intelligence for a business, with score (0-100, with reasons), status and — when analysed — observations (seen on their site), hypotheses (unverified) and public business contacts.",
     input_schema: { type: "object", properties: { businessId: { type: "string" }, status: { type: "string", enum: ["new", "analyzed", "qualified", "disqualified", "in_crm"] } } },
@@ -664,5 +675,5 @@ export async function runTool(name, input, origin, allow = null) {
 }
 
 /** Tools that only read: repeating them on another AI provider is harmless. Everything else changes something. */
-const READ_ONLY = new Set(["finance_analyze", "skill_read", "source_reliability", "business_overview", "prospects_list", "web_search", "web_open", "research_status", "source_verify", "trading_live_quote", "trading_analyze", "trading_market_scan", "trading_calendar", "get_datetime", "get_system_status", "discord_overview", "discord_read_channel", "crm_list_leads", "trading_status", "trading_journal", "trading_position_size", "trading_strategies", "commerce_products", "commerce_profit", "commerce_store_report", "commerce_orders", "commerce_competitors", "tasks_list", "brain_search", "commerce_calc_profit", "calc_position_size"]);
+const READ_ONLY = new Set(["finance_analyze", "skill_read", "source_reliability", "business_overview", "saas_overview", "prospects_list", "web_search", "web_open", "research_status", "source_verify", "trading_live_quote", "trading_analyze", "trading_market_scan", "trading_calendar", "get_datetime", "get_system_status", "discord_overview", "discord_read_channel", "crm_list_leads", "trading_status", "trading_journal", "trading_position_size", "trading_strategies", "commerce_products", "commerce_profit", "commerce_store_report", "commerce_orders", "commerce_competitors", "tasks_list", "brain_search", "commerce_calc_profit", "calc_position_size"]);
 export const isReadOnlyTool = (name) => READ_ONLY.has(name) || Boolean(name.startsWith("mcp_") && findMcpTool(name)?.readOnly);

@@ -3,7 +3,7 @@ export const STEP_TYPES = {
   condition: "Условие", transform: "Данни", ai: "AI текст", agent: "Агент", research: "Проучване", task: "Задача", notify: "Известие до теб",
   memory: "Запис в паметта", http: "HTTP заявка", email: "Имейл", approval: "Одобрение", consult: "Въпрос към теб", delay: "Изчакване",
 };
-export const EVENTS = { "leadpilot.inquiry": "Ново запитване в LeadPilot", "research.done": "Готово проучване", "prospect.qualified": "Подходяща фирма (Lead Intelligence)", "saas.payment": "Плащане по абонамент" };
+export const EVENTS = { "leadpilot.inquiry": "Ново запитване в LeadPilot", "research.done": "Готово проучване", "prospect.qualified": "Подходяща фирма (Lead Intelligence)", "saas.payment": "Плащане по абонамент", "saas.overdue": "Просрочен абонамент" };
 const OUTGOING = (s) => s.type === "email" || (s.type === "http" && String(s.config?.method || "GET").toUpperCase() !== "GET");
 
 const ref = z.string().regex(/^([a-z0-9_]{1,20}|end)$/).optional();

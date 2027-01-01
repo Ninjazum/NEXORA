@@ -46,10 +46,37 @@ registerJob("system.backup", async ({ label = "auto" } = {}) => {
   const b = createBackup({ label });
   const removed = label === "auto" ? pruneBackups() : [];
   log("ok", "core", `Backup: ${b.files.length} файла · ${(b.size / 1048576).toFixed(1)} MB${removed.length ? ` · изтрити стари: ${removed.length}` : ""}`);
-  kvSet("backup.last", { at: Date.now(), dir: b.dir, size: b.size, ok: true });
+  kvSet("backup.last", { at: Date.now(), dir: b.dir, size: b.size, ok: b.verified });
+  if (!b.verified) {
+    audit("alert", "backup", `Новият backup не мина проверката: ${b.problems.join("; ")}`);
+    await notify("⚠ Backup-ът е повреден", `${b.problems.join("\n")}\nПредишните копия са запазени.`);
+    throw new Error(`backup-ът не мина проверката: ${b.problems[0]}`); // the queue tries again
+  }
   return { dir: b.dir, size: b.size, removed: removed.length };
 }, { engine: "core" });
+// ── housekeeping ──
+// The scheduler writes a job row per slot (the Strategy Runner alone 1440 a day). Finished slots are only history:
+// schedules.last_slot already prevents a repeat. Other jobs stay, because their idempotency keys still protect you.
+export function housekeeping(now = Date.now()) {
+  const drop = db.prepare("DELETE FROM jobs WHERE idem_key LIKE 'sched:%' AND ((status IN ('done','cancelled') AND finished_at < ?) OR (status = 'failed' AND finished_at < ?))");
+  const jobs = Number(drop.run(now - 14 * 86400e3, now - 60 * 86400e3).changes);
+  db.exec("PRAGMA optimize");
+  const check = db.prepare("PRAGMA quick_check(5)").all().map((x) => Object.values(x)[0]);
+  const ok = check[0] === "ok";
+  kvSet("db.health", { at: now, ok, problems: ok ? [] : check });
+  return { jobs, ok, problems: ok ? [] : check };
+}
+registerJob("system.housekeeping", async () => {
+  const r = housekeeping();
+  if (r.jobs) log("info", "core", `Поддръжка: изтрити ${r.jobs} стари записа на графици`);
+  if (!r.ok) {
+    audit("alert", "database", `Базата данни е повредена: ${r.problems.join("; ")}`);
+    await notify("⚠ Базата данни има повреда", `${r.problems.join("\n")}\nСпри NEXORA и възстанови последния проверен backup (npm run restore).`);
+  }
+  return r;
+}, { engine: "core" });
 export function initRuntimeSchedules() {
+  ensureSchedule({ id: "sys:housekeeping", label: "Поддръжка и проверка на базата", engine: "core", jobType: "system.housekeeping", kind: "daily", time: "03:10", enabled: true, system: true });
   ensureSchedule({ id: "sys:backup", label: "Backup на данните", engine: "core", jobType: "system.backup", kind: "daily", time: "03:30", enabled: true, system: true });
   // the 03:30 slot is missed when the computer is off at night: catch up shortly after start when the last backup is old
   const last = listBackups()[0];
@@ -106,7 +133,7 @@ export function runtimeStatus() {
     dataSizeMb: +(dirSize(DATA_DIR) / 1048576).toFixed(1),
     remote: { enabled: config.remote.enabled, publicUrl: config.remote.publicUrl || null, allowIps: config.remote.allowIps.length, trustProxy: config.remote.trustProxy },
     heartbeat,
-    backups: { dir: backupRoot(), keep: config.backup.keep, count: backups.length, last: backups[0] ? { name: backups[0].name, at: backups[0].createdAt, size: backups[0].size, label: backups[0].label } : null, recent: backups.slice(0, 10).map((b) => ({ name: b.name, at: b.createdAt, size: b.size, label: b.label })) },
+    backups: { dir: backupRoot(), keep: config.backup.keep, count: backups.length, last: backups[0] ? { name: backups[0].name, at: backups[0].createdAt, size: backups[0].size, label: backups[0].label } : null, recent: backups.slice(0, 10).map((b) => ({ name: b.name, at: b.createdAt, size: b.size, label: b.label, verified: b.verified ?? null })) },
     jobs: jobStats(),
   };
 }
