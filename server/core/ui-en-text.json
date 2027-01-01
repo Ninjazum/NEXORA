@@ -1803,7 +1803,6 @@
 "Среден приход/клиент": "Average revenue/customer",
 "Отказали се (30 дни)": "Churned (30 days)",
 "Събрано (30 дни)": "Collected (30 days)",
-"само реални плащания": "actual payments only",
 "Разходи този месец": "Costs this month",
 "(само входящи проверени събития)": "(incoming verified events only)",
 "Stripe: не е настроен (STRIPE_WEBHOOK_SECRET) — плащанията се записват ръчно": "Stripe: not set up (STRIPE_WEBHOOK_SECRET). Payments are recorded by hand",
@@ -2982,5 +2981,5 @@
 "Мин. t-статистика": "Min. t-statistic",
 "Начин на изход": "Exit rule",
 "Нов продукт": "New product",
-"Как се казва продуктът, който продаваш": "What is the product you sell called"
+"Как се казва продуктът, който продаваш?": "What is the product you sell called?"
 }
