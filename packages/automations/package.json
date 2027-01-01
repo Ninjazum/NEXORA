@@ -1,6 +1,6 @@
 {
   "name": "@xaozz/nexora-automations",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Validate workflow graphs, typed steps and approval paths.",
   "type": "module",
   "exports": {

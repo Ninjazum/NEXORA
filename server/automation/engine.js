@@ -13,7 +13,7 @@ import { z } from "zod";
 import { db, uid } from "../core/db.js";
 import { bus, log } from "../bus.js";
 import { audit } from "../audit.js";
-import { registerJob, enqueue, upsertSchedule, getSchedule } from "../core/queue.js";
+import { registerJob, enqueue, upsertSchedule, ensureSchedule, getSchedule } from "../core/queue.js";
 import { createDecision } from "../core/decisions.js";
 import { systemRemember } from "../core/memory.js";
 import { safeFetch } from "../core/netguard.js";
@@ -340,6 +340,40 @@ registerJob("workflow.trigger", ({ id }, job) => {
   if (!w || w.status !== "active") return { skipped: "не е активен" };
   return { run: startRun(id, { trigger: "schedule", input: { at: new Date().toISOString() }, idemKey: `sched:${job.id}`, by: "график" }).id };
 }, { engine: "core" });
+
+/**
+ * Runs nobody would ever finish: their job was cancelled (Emergency Stop, by hand), failed or got lost.
+ * A cancelled job ends the run with the reason written in it — NEXORA never restarts by itself what you stopped.
+ * A lost one continues from its saved step.
+ */
+export function sweepRuns(now = Date.now()) {
+  const out = { closed: 0, resumed: 0 };
+  const jobsOf = db.prepare("SELECT status, last_error FROM jobs WHERE type IN ('workflow.run','workflow.resume') AND json_extract(payload, '$.runId') = ? ORDER BY created_at DESC, rowid DESC");
+  for (const { id } of db.prepare("SELECT id FROM workflow_runs WHERE status IN ('running','waiting') AND started_at < ?").all(now - 5 * 60e3)) {
+    if (executing.has(id)) continue;
+    const r = getRun(id);
+    const jobs = jobsOf.all(id);
+    if (jobs.some((j) => ["queued", "running"].includes(j.status))) continue;
+    // a wait for your answer or for a research has no job by design
+    const due = r.status === "running" || (r.resume_at && r.resume_at < now - 5 * 60e3) || Boolean(r.ctx.answers?.[r.current]);
+    const stopped = jobs[0]?.status === "cancelled" && (due || r.resume_at);
+    if (stopped || (due && jobs[0]?.status === "failed")) {
+      r.status = stopped ? "cancelled" : "failed";
+      r.error = stopped ? `спрян: ${jobs[0].last_error || "задачата му е отменена"} — пусни го отново, ако още е нужен` : jobs[0].last_error;
+      r.finished_at = now;
+      r.resume_at = null;
+      r.steps.push({ id: r.current, status: r.status, at: now, note: r.error });
+      saveRun(r);
+      out.closed++;
+    } else if (due) {
+      enqueue("workflow.resume", { runId: id }, { idemKey: `wfsweep:${id}:${Math.floor(now / 3600e3)}`, source: "възстановяване" });
+      out.resumed++;
+    }
+  }
+  return out;
+}
+registerJob("workflow.sweep", () => sweepRuns(), { engine: "core" });
+export const initAutomationSchedules = () => ensureSchedule({ id: "sys:workflow-sweep", label: "Automation Builder: забравени изпълнения", engine: "core", jobType: "workflow.sweep", kind: "interval", everyMin: 15, enabled: true, system: true });
 
 // decisions answered → the waiting run continues
 bus.on("decision.answered", ({ stepId, answer }) => {

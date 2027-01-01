@@ -2,12 +2,16 @@
 import express from "express";
 import { bus, log } from "./bus.js";
 import { db } from "./core/db.js";
-import { listProducts, getProduct, createProduct, updateProduct, createPlan, setPlanActive, listSubscriptions, getSubscription, createSubscription, updateSubscription, recordPayment, listPayments, productMetrics, clientHealth, onboarding, listTickets, createTicket, updateTicket, seedLeadPilotProduct, SUB_STATUS } from "./saas/manager.js";
+import { listProducts, getProduct, createProduct, updateProduct, createPlan, setPlanActive, listSubscriptions, getSubscription, createSubscription, updateSubscription, recordPayment, listPayments, productMetrics, mrrHistory, saasActions, advanceSubscriptions, clientHealth, onboarding, listTickets, createTicket, updateTicket, seedLeadPilotProduct, SUB_STATUS } from "./saas/manager.js";
 import { stripeWebhook, stripeConfigured } from "./saas/stripe.js";
 import { listTenants } from "./leadpilot/tenants.js";
+import { registerJob, ensureSchedule } from "./core/queue.js";
+
+registerJob("saas.calendar", () => advanceSubscriptions(), { engine: "core" });
 
 export function mountSaasApi(app, api, broadcast) {
   seedLeadPilotProduct();
+  ensureSchedule({ id: "sys:saas-calendar", label: "SaaS: пробни периоди, просрочия и дневен MRR", engine: "core", jobType: "saas.calendar", kind: "interval", everyMin: 60, enabled: true, system: true });
   let t;
   bus.on("saas.changed", () => {
     clearTimeout(t);
@@ -25,9 +29,10 @@ export function mountSaasApi(app, api, broadcast) {
 
   api.get("/saas", (_req, res) =>
     res.json({
-      products: listProducts().map((p) => ({ ...p, metrics: productMetrics(p.id), subscriptions: listSubscriptions(p.id), tickets: listTickets(p.id), payments: listPayments(null, 300).filter((x) => listSubscriptions(p.id).some((s) => s.id === x.subscription_id)).slice(0, 50) })),
+      products: listProducts().map((p) => ({ ...p, metrics: productMetrics(p.id), mrrHistory: mrrHistory(p.id), subscriptions: listSubscriptions(p.id), tickets: listTickets(p.id), payments: listPayments(null, 300).filter((x) => listSubscriptions(p.id).some((s) => s.id === x.subscription_id)).slice(0, 50) })),
       health: listTenants().map((x) => clientHealth(x.id)).sort((a, b) => a.score - b.score),
       tenants: listTenants().map((x) => ({ id: x.id, name: x.name })),
+      actions: saasActions(),
       statuses: SUB_STATUS,
       stripe: stripeConfigured(),
     }),

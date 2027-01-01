@@ -3,7 +3,7 @@
 // Money rules: MRR comes only from ACTIVE subscriptions (trials shown apart); "collected" comes only from payments
 // that you recorded or that a VERIFIED payment-provider event confirmed — never from a plan price or a guess.
 import { z } from "zod";
-import { db, uid, tx } from "../core/db.js";
+import { db, uid, tx, kvGet, kvSet } from "../core/db.js";
 import { bus } from "../bus.js";
 import { audit } from "../audit.js";
 import { getBusiness, businessByType, recordMoney, businessFinance } from "../business/hub.js";
@@ -104,9 +104,76 @@ export function updateSubscription(id, { status, planId, cancelReason }, by = "�
     db.prepare("UPDATE saas_subscriptions SET status = ?, cancelled_at = ?, cancel_reason = ? WHERE id = ?").run(status, status === "cancelled" ? Date.now() : null, status === "cancelled" ? String(cancelReason || "").slice(0, 300) : null, id);
     h = [...h, { at: Date.now(), text: `статус: ${SUB_STATUS[s.status]} → ${SUB_STATUS[status]}${cancelReason ? ` (${cancelReason})` : ""}`, by }];
   }
+  // you reactivated a client whose paid period is over: the payment for the new period is due from today
+  if (status === "active" && s.status !== "active" && s.provider !== "stripe" && s.current_period_end < Date.now()) db.prepare("UPDATE saas_subscriptions SET current_period_end = ? WHERE id = ?").run(Date.now(), id);
   db.prepare("UPDATE saas_subscriptions SET history = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(h.slice(-60)), Date.now(), id);
   bus.emit("saas.changed");
   return getSubscription(id);
+}
+
+// ── the calendar: trials end, unpaid periods become overdue ──
+export const GRACE_DAYS = 3; // a bank transfer needs a few days
+const DAY = 86400e3;
+/**
+ * Manual subscriptions follow the calendar. Stripe ones are left alone — there Stripe decides.
+ * Nobody is charged, blocked or written to: the status becomes true and you see who to contact.
+ */
+export function advanceSubscriptions(now = Date.now()) {
+  const changed = [];
+  for (const s of listSubscriptions().filter((x) => x.provider !== "stripe" && ["trialing", "active"].includes(x.status))) {
+    const trialOver = s.status === "trialing" && s.trial_end <= now;
+    const unpaid = s.status === "active" && s.current_period_end + GRACE_DAYS * DAY < now;
+    if (!trialOver && !unpaid) continue;
+    if (!s.price_cents) {
+      // a free plan has nothing to pay: the next period simply starts
+      let end = s.current_period_end;
+      while (end <= now) end = addPeriod(end, s.interval);
+      db.prepare("UPDATE saas_subscriptions SET status = 'active', current_period_end = ?, updated_at = ? WHERE id = ?").run(end, now, s.id);
+      continue;
+    }
+    const reason = trialOver ? "пробният период изтече, няма плащане" : `няма плащане ${GRACE_DAYS} дни след края на периода`;
+    db.prepare("UPDATE saas_subscriptions SET status = 'past_due', history = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(hist(s, `статус: ${SUB_STATUS[s.status]} → ${SUB_STATUS.past_due} (${reason})`, "NEXORA (календар)")), now, s.id);
+    changed.push({ id: s.id, customer: s.customer, priceEur: s.priceEur, reason });
+    audit("warn", "saas", `${s.customer}: ${reason}`);
+    bus.emit("saas.overdue", { id: `${s.id}:${s.current_period_end}`, subscriptionId: s.id, customer: s.customer, email: s.email, amountEur: s.priceEur, reason });
+  }
+  for (const p of listProducts()) snapshotMrr(p.id, now);
+  if (changed.length) bus.emit("saas.changed");
+  return { changed };
+}
+
+// one MRR figure a day, so growth is measured and not remembered
+const dayOf = (t) => new Date(t).toLocaleDateString("sv-SE");
+function snapshotMrr(productId, now) {
+  const subs = listSubscriptions(productId);
+  const active = subs.filter((s) => s.status === "active");
+  const row = { day: dayOf(now), mrrEur: +(active.reduce((a, s) => a + monthly(s), 0) / 100).toFixed(2), active: active.length, pastDue: subs.filter((s) => s.status === "past_due").length };
+  kvSet(`saas.mrr.${productId}`, [...kvGet(`saas.mrr.${productId}`, []).filter((x) => x.day !== row.day), row].slice(-800));
+}
+export const mrrHistory = (productId, days = 365) => kvGet(`saas.mrr.${productId}`, []).slice(-days);
+
+/** What to do today, most urgent first. Facts from your own records — no guesses, nothing is sent. */
+export function saasActions(now = Date.now()) {
+  const out = [];
+  const add = (weight, level, kind, title, why, ref = {}) => out.push({ weight, level, kind, title, why, ...ref });
+  const days = (t) => Math.max(0, Math.round(Math.abs(t - now) / DAY));
+  const eur = (c) => `${(c / 100).toFixed(2)} €`;
+  for (const s of listSubscriptions()) {
+    const ref = { subscriptionId: s.id, tenantId: s.tenant_id, amountEur: s.priceEur };
+    const due = s.trial_end && s.current_period_end <= s.trial_end ? s.trial_end : s.current_period_end;
+    if (s.status === "past_due") add(1000 + (due < now ? days(due) * 5 : 0) + s.price_cents / 100, "alert", "overdue", `${s.customer} дължи ${eur(s.price_cents)}`, due < now ? `${days(due)} дни след срока` : "последното плащане е неуспешно", ref);
+    else if (s.status === "trialing" && s.trial_end - now < 3 * DAY) add(500 + s.price_cents / 100, "warn", "trial", `Пробният период на ${s.customer} ${s.trial_end <= now ? "изтече" : `изтича до ${days(s.trial_end)} дни`}`, "питай дали продължава и уговори плащането", ref);
+    else if (s.status === "active" && s.provider !== "stripe" && s.price_cents && s.current_period_end - now < 3 * DAY) add(300 + s.price_cents / 100, "info", "renewal", `${s.customer}: следващо плащане ${eur(s.price_cents)}`, s.current_period_end <= now ? "периодът свърши, чака се плащане" : `срок до ${days(s.current_period_end)} дни`, ref);
+  }
+  for (const t of db.prepare("SELECT t.*, l.name AS tenant FROM saas_tickets t LEFT JOIN lp_tenants l ON l.id = t.tenant_id WHERE t.status = 'open' AND t.kind != 'feature'").all()) {
+    const limit = { critical: 0, high: 1, normal: 3, low: 14 }[t.priority] * DAY;
+    if (now - t.created_at >= limit) add(t.priority === "critical" ? 2000 : t.priority === "high" ? 800 : 200, t.priority === "critical" ? "alert" : "warn", "ticket", `${t.kind === "incident" ? "Инцидент" : "Проблем"}: ${t.title}`, `${t.tenant ? `${t.tenant} · ` : ""}${days(t.created_at) ? `отворен от ${days(t.created_at)} дни` : "отворен днес"}`, { ticketId: t.id, tenantId: t.tenant_id });
+  }
+  for (const { id } of db.prepare("SELECT DISTINCT tenant_id AS id FROM saas_subscriptions WHERE tenant_id IS NOT NULL AND status = 'active'").all()) {
+    const h = clientHealth(id);
+    if (h && h.score < 50) add(600 + (50 - h.score), "warn", "risk", `${h.name} може да се откаже (${h.score}/100)`, h.reasons.slice(0, 3).join(" · "), { tenantId: id });
+  }
+  return out.sort((a, b) => b.weight - a.weight).map(({ weight, ...x }) => x);
 }
 
 // ── payments: only what really happened ──────────────────────
@@ -165,10 +232,19 @@ export function productMetrics(productId) {
   const collected = pays.filter((p) => p.status === "paid").reduce((a, p) => a + p.amount_cents, 0) - pays.filter((p) => p.status === "refunded").reduce((a, p) => a + p.amount_cents, 0);
   const prod = getProduct(productId);
   const biz = prod?.business_id ? getBusiness(prod.business_id) : businessByType("leadpilot");
+  // growth = today against the snapshot of 30 days ago (or the oldest one, if there is at least a week of history)
+  const hist30 = mrrHistory(productId, 800).filter((x) => x.day <= dayOf(monthAgo)).at(-1) || mrrHistory(productId, 31).find((x) => x.day <= dayOf(Date.now() - 7 * 86400e3)) || null;
+  const mrrNow = mrrC / 100;
+  const expected = subs.filter((s) => s.status === "active" && s.current_period_end <= Date.now() + 30 * 86400e3).reduce((a, s) => a + s.price_cents, 0) / 100;
+  const churnRate = atStart ? lost / atStart : null;
   const costs = biz ? businessFinance(biz.id).actual.expenses : null;
   return {
     mrrEur: +(mrrC / 100).toFixed(2), arrEur: +((mrrC * 12) / 100).toFixed(2), activeCustomers: active.length, trialing: subs.filter((s) => s.status === "trialing").length, pastDue: subs.filter((s) => s.status === "past_due").length,
     arpaEur: active.length ? +(mrrC / active.length / 100).toFixed(2) : null, churned30: churned.length, churnRatePct: atStart ? +((lost / atStart) * 100).toFixed(1) : null,
+    mrrChange: hist30 && { sinceDay: hist30.day, eur: +(mrrNow - hist30.mrrEur).toFixed(2), pct: hist30.mrrEur ? +(((mrrNow - hist30.mrrEur) / hist30.mrrEur) * 100).toFixed(1) : null },
+    atRiskMrrEur: +(subs.filter((s) => s.status === "past_due").reduce((a, s) => a + monthly(s), 0) / 100).toFixed(2), // would come back if the overdue clients pay
+    expected30Eur: +expected.toFixed(2), // renewals due in the next 30 days at today's prices — a forecast, never added to "collected"
+    ltvEur: churnRate && atStart >= 10 && active.length ? +(mrrC / active.length / 100 / churnRate).toFixed(2) : null, // needs at least 10 clients to mean anything
     collected30Eur: collected / 100, operatingCostsMonthEur: costs, business: biz ? { id: biz.id, name: biz.name } : null,
     note: "MRR = само активни абонаменти (пробните са отделно). Събрано = само записани или проверени плащания. Разходи = реалните разходи на бизнеса този месец.",
   };

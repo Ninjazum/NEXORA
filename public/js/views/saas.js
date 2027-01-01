@@ -51,14 +51,15 @@ export const saas = {
     const m = p.metrics;
     $("#ss-body", el).innerHTML = `
       <div class="kpis">
-        <div class="kpi"><span>MRR</span><b>${eur(m.mrrEur)}</b><small>ARR ${eur(m.arrEur)}</small></div>
+        <div class="kpi"><span>MRR</span><b>${eur(m.mrrEur)}</b><small>ARR ${eur(m.arrEur)}${m.mrrChange ? ` · ${m.mrrChange.eur >= 0 ? "+" : ""}${eur(m.mrrChange.eur)} от ${esc(m.mrrChange.sinceDay)}` : ""}</small></div>
         <div class="kpi"><span>Активни клиенти</span><b>${m.activeCustomers}</b><small>${m.trialing} пробни · ${m.pastDue} просрочени</small></div>
         <div class="kpi"><span>Среден приход/клиент</span><b>${eur(m.arpaEur)}</b><small>на месец</small></div>
         <div class="kpi"><span>Отказали се (30 дни)</span><b class="${m.churned30 ? "neg" : ""}">${m.churned30}</b><small>churn ${m.churnRatePct == null ? "—" : `${m.churnRatePct}%`}</small></div>
-        <div class="kpi"><span>Събрано (30 дни)</span><b class="pos">${eur(m.collected30Eur)}</b><small>само реални плащания</small></div>
+        <div class="kpi"><span>Събрано (30 дни)</span><b class="pos">${eur(m.collected30Eur)}</b><small>само реални плащания · очаквани ${eur(m.expected30Eur)}</small></div>
         <div class="kpi"><span>Разходи този месец</span><b>${eur(m.operatingCostsMonthEur)}</b><small>${esc(m.business?.name || "—")} (Business Hub)</small></div>
       </div>
       <p class="note">${esc(m.note)} ${d.stripe ? "Stripe: <b>свързан</b> (само входящи проверени събития)." : "Stripe: не е настроен (STRIPE_WEBHOOK_SECRET) — плащанията се записват ръчно."}</p>
+      ${d.actions.length ? `<section class="panel" style="margin-bottom:14px"><header class="panel-head"><span class="idx">TODO</span><h2>КАКВО ДА НАПРАВЯ ДНЕС</h2></header><div class="list">${d.actions.slice(0, 12).map((a) => `<div class="item"><span class="tag ${{ alert: "err", warn: "warn" }[a.level] || ""}">${{ overdue: "плащане", trial: "пробен", renewal: "подновяване", ticket: "проблем", risk: "риск" }[a.kind]}</span> <b>${esc(a.title)}</b> <span class="note">${esc(a.why)}</span></div>`).join("")}</div></section>` : ""}
       <div class="grid g2">
         <section class="panel"><header class="panel-head"><span class="idx">PLAN</span><h2>ПЛАНОВЕ · ${esc(p.name)}</h2></header>
           ${p.plans.length ? `<div class="list">${p.plans.map((x) => `<div class="item"><b>${esc(x.name)}</b> ${eur(x.priceEur)} / ${x.interval === "year" ? "година" : "месец"} <span class="note">${x.limits.inquiriesPerMonth != null ? `до ${x.limits.inquiriesPerMonth} запитвания/мес.` : "без лимит на запитванията"} · ${x.limits.users != null ? `до ${x.limits.users} потребители` : "без лимит на потребителите"}</span> <button class="chip" data-plan="${x.id}" data-on="${x.active ? 0 : 1}">${x.active ? "СКРИЙ" : "ПОКАЖИ"}</button>${x.active ? "" : ' <span class="tag">скрит</span>'}</div>`).join("")}</div>` : `<p class="note">Още няма планове — цените са твое решение.</p>`}

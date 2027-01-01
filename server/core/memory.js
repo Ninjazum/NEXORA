@@ -147,7 +147,13 @@ export function decideProposal(id, approve) {
 }
 
 // ── search ───────────────────────────────────────────────────
-const tokens = (s) => [...new Set(String(s || "").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])];
+// Bulgarian and English endings (article, plural): "клиентите" and "клиенти" must find "клиент". Short words stay whole.
+const ENDINGS = ["овете", "евете", "ията", "ите", "ове", "еве", "ият", "ата", "ята", "ето", "ото", "ция", "ции", "ия", "ът", "ят", "та", "то", "те", "ing", "es", "и", "а", "я", "о", "е", "s"];
+export const stem = (w) => {
+  const end = w.length >= 5 ? ENDINGS.find((e) => w.endsWith(e) && w.length - e.length >= 4) : null;
+  return end ? w.slice(0, -end.length) : w;
+};
+const tokens = (s) => [...new Set((String(s || "").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).map(stem))];
 /** Scored search over what this actor may read: words in title ×3, tags ×2, text ×1, plus pins, confidence and recency. */
 export function searchMemory({ query = "", kinds = null, limit = 12, includeProposed = false } = {}, actor = currentActor()) {
   const scopes = readableScopes(actor);
@@ -177,7 +183,7 @@ export function listMemories({ scope = null, kind = null, status = "active", lim
 }
 /** System writers (playbooks, reports) — not an AI tool: the source is named by the code that writes. */
 export function systemRemember({ kind = "experience", title, content, tags = [], source, scope = "global", confidence = 0.7 }) {
-  const t = String(title || content).replace(/s+/g, " ").slice(0, 160);
+  const t = String(title || content).replace(/\s+/g, " ").slice(0, 160);
   const same = findSame(scope, t);
   if (same) return updateMemory(same.id, { content, confidence }, OWNER);
   const id = uid(10);

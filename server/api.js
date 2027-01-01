@@ -21,6 +21,7 @@ import { mountBusinessApi } from "./business-api.js";
 import { mountLeadPilot } from "./leadpilot/routes.js";
 import { mountSaasApi } from "./saas-api.js";
 import { mountAutomationApi } from "./automation-api.js";
+import { initAutomationSchedules } from "./automation/engine.js";
 import { mountMcpApi } from "./mcp-api.js";
 import { mountFinanceApi } from "./finance-api.js";
 import { buildGraph, timeline, recordRecall, forgetRecall, recallSettings, setRecallSettings } from "./knowledge/graph.js";
@@ -294,6 +295,7 @@ export function mountApi(app, broadcast) {
   initLeadPilotSchedules();
   initRetentionSchedule();
   initSalesSchedules();
+  initAutomationSchedules();
   // ── Decision Center ──
   bus.on("decisions.changed", () => broadcast({ type: "commerce.changed", what: "decisions" }));
   api.get("/decisions", (_req, res) => res.json({ open: openDecisions(), postponed: listDecisions({ status: "postponed" }), recent: listDecisions({ status: "answered,dismissed", limit: 30 }), approvals: listApprovals("pending", 50), kinds: KINDS }));
