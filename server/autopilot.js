@@ -5,6 +5,7 @@ import { toBase, supplierToBase, fxGuard, FxError, BASE, refreshFx } from "./cor
 import { registerJob, ensureSchedule, upsertSchedule, listSchedules, enqueue, startQueue } from "./core/queue.js";
 import { registerAction, requestAction, effectiveMode, getPolicy, onEmergencyStop, recordSpend, budgetLeft } from "./core/policy.js";
 import { listProducts, patchProduct } from "./commerce/products.js";
+import { orderNet } from "./commerce/order-net.js";
 import { allOrders, orderAddress, setOrderSupplier, publishProduct, syncAllStores, listStores } from "./commerce/shopify.js";
 import { createSupplierOrder } from "./commerce/suppliers.js";
 import { checkDueCompetitors } from "./commerce/competitors.js";
@@ -100,14 +101,14 @@ registerAction("cj.create_order", {
     // Both sides in EUR: order net (store currency -> EUR) vs CJ cost (USD -> EUR incl. the card conversion fee)
     let netEur, costEur;
     try {
-      netEur = toBase(o.total - o.tax - o.refunded, o.currency);
+      netEur = toBase(orderNet(o), o.currency);
       costEur = supplierToBase(plan.cost, "USD");
     } catch (err) {
       if (err instanceof FxError) return { block: err.message };
       throw err;
     }
     const marginPct = netEur > 0 ? ((netEur - costEur) / netEur) * 100 : -100;
-    const details = { order: o.name, store: o.storeName, revenueNet: `${(o.total - o.tax - o.refunded).toFixed(2)} ${o.currency} = ${netEur.toFixed(2)} ${BASE}`, supplierCost: `${plan.cost} USD = ${costEur.toFixed(2)} ${BASE} (с такса за превалутиране)`, marginPct: +marginPct.toFixed(1), lines: o.items.map((i) => `${i.quantity}× ${i.title}`) };
+    const details = { order: o.name, store: o.storeName, revenueNet: `${orderNet(o).toFixed(2)} ${o.currency} = ${netEur.toFixed(2)} ${BASE}`, supplierCost: `${plan.cost} USD = ${costEur.toFixed(2)} ${BASE} (с такса за превалутиране)`, marginPct: +marginPct.toFixed(1), lines: o.items.map((i) => `${i.quantity}× ${i.title}`) };
     let needsApproval = fxGuard();
     if (needsApproval) needsApproval = `${needsApproval} — маржът може да е неточен`;
     else if (plan.cost > L.maxOrderCost) needsApproval = `себестойност $${plan.cost} > лимит $${L.maxOrderCost}`;
