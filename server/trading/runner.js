@@ -4,7 +4,7 @@
 //  • each bar can fire at most once (persistent idempotency key) — restarts never duplicate a signal
 //  • every signal goes through the normal pipeline: Autopilot mode → risk engine → paper / MT5 demo
 //  • forward-test statistics per deployment and position reconciliation against the broker
-import { kvGet, kvSet, claimOnce, finishOnce, execLog } from "../core/db.js";
+import { kvGet, kvSet, claimOnce, finishOnce, releaseOnce, execLog } from "../core/db.js";
 import { bus, log } from "../bus.js";
 import { addTask, listTasks } from "../tasks.js";
 import { getCandles, sourceFor } from "./market-data.js";
@@ -116,7 +116,9 @@ async function runOne(s, symbol, out) {
       const key = `runner:${s.id}:v${s.version}:${symbol}:${s.deployment.tf}:${bar.t}:exit`;
       if (claimOnce(key).claimed) {
         const r = await handleSignal({ symbol, action: "close", price: bar.c, strategy: s.name }, SOURCE).catch((e) => ({ status: "error", note: e.message }));
-        finishOnce(key, true, r.status);
+        // an exit that did not go through (MT5 offline) is tried again on the next pass
+        if (["closed", "queued", "ignored"].includes(r.status)) finishOnce(key, true, r.status);
+        else releaseOnce(key);
         out.push({ symbol, action: "exit", status: r.status });
       }
     }

@@ -64,8 +64,17 @@ ${out}`);
     call: raw,
     log: () => out,
     async stop({ keep = false } = {}) {
-      child.kill();
-      await sleep(300);
+      // wait for the real end: the server finishes its jobs and saves first, so its data folder must still be there
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise((r) => child.once("exit", r));
+        child.kill();
+        const ok = await Promise.race([exited.then(() => true), new Promise((r) => setTimeout(() => r(false), 40_000).unref())]);
+        if (!ok) {
+          child.kill("SIGKILL");
+          await exited;
+          throw new Error(`server did not stop within 40 s:\n${out.slice(-3000)}`);
+        }
+      }
       if (!keep) try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
     },
   };

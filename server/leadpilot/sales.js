@@ -72,7 +72,7 @@ export function priceLine(item, qty) {
 }
 function totals(lines) {
   const priced = lines.filter((l) => l.unitCents != null);
-  return { total: priced.reduce((a, l) => a + l.unitCents * l.qty, 0), missing: lines.length - priced.length, estimate: lines.some((l) => l.estimate) };
+  return { total: priced.reduce((a, l) => a + Math.round(l.unitCents * l.qty), 0), missing: lines.length - priced.length, estimate: lines.some((l) => l.estimate) };
 }
 const Need = z.object({ lines: z.array(z.object({ catalogId: z.string().nullable(), description: z.string(), qty: z.number() })), questions: z.array(z.string()) });
 const parseQuote = (r) => r && { ...r, lines: JSON.parse(r.lines), totalEur: r.total_cents / 100, estimate: Boolean(r.estimate), token_hash: undefined };

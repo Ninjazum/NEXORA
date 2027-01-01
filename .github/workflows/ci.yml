@@ -21,6 +21,7 @@ jobs:
       - run: npm run docs:build
       - run: git diff --exit-code -- docs/assets/playground.js docs/assets/studio.js
       - run: node --disable-warning=ExperimentalWarning --test --test-concurrency=4 "tests/**/*.test.js"
+        timeout-minutes: 10
       - run: npm run demo
       - run: git diff --exit-code -- docs/demo.html
       - name: Inspect npm packages

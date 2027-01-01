@@ -217,9 +217,20 @@ const MIGRATIONS = [
 
 db.exec("CREATE TABLE IF NOT EXISTS meta (version INTEGER NOT NULL)");
 const ver = db.prepare("SELECT version FROM meta").get()?.version ?? 0;
-for (let i = ver; i < MIGRATIONS.length; i++) db.exec(MIGRATIONS[i]);
-if (!ver) db.prepare("INSERT INTO meta (version) VALUES (?)").run(MIGRATIONS.length);
-else db.prepare("UPDATE meta SET version = ?").run(MIGRATIONS.length);
+// All or nothing: a crash halfway must not leave columns added while the stored version still says "not migrated"
+// (the next start would fail on ALTER TABLE … duplicate column).
+if (ver < MIGRATIONS.length) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (let i = ver; i < MIGRATIONS.length; i++) db.exec(MIGRATIONS[i]);
+    if (!ver) db.prepare("INSERT INTO meta (version) VALUES (?)").run(MIGRATIONS.length);
+    else db.prepare("UPDATE meta SET version = ?").run(MIGRATIONS.length);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
 
 /** When this process started: a "pending" action older than this was interrupted by a crash or restart. */
 export const BOOT_AT = Date.now();
