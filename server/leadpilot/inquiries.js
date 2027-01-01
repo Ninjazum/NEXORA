@@ -74,6 +74,7 @@ export function captureInquiry(formKey, raw, { ip = "", origin = "" } = {}) {
   if (overLimit) {
     // no AI processing above the plan limit — the team still sees it and can answer by hand
     db.prepare("UPDATE lp_inquiries SET status = 'error', summary = ?, updated_at = ? WHERE id = ? AND tenant_id = ?").run(`Над лимита на плана „${lim.plan}“ (${lim.inquiriesPerMonth} запитвания/месец) — без AI чернова. Отговорете ръчно или сменете плана.`, now, id, t.id);
+    notifyWithoutDraft(t, { id, message: d.message, phone: d.phone }, `Лимитът на плана „${lim.plan}“ е достигнат`);
     bus.emit("leadpilot.inquiry", { tenantId: t.id, id, overLimit: true });
     return { id, duplicate: false, ok: true, overLimit: true };
   }
@@ -109,6 +110,7 @@ export async function processInquiry(id, tenantId) {
   const q = getInquiry(tenantId, id);
   if (!q || q.status !== "new") return { skipped: q?.status || "няма" };
   const t = getTenant(tenantId);
+  if (!aiAvailable()) notifyWithoutDraft(t, q, "В момента няма AI"); // a waiting customer matters more than a draft
   if (!aiAvailable()) throw new QuotaError("няма AI в момента — запитването чака", Date.now() + 30 * 60e3);
   const kb = kbFor(tenantId);
   const text = redact(q.message, q);
@@ -145,6 +147,10 @@ The customer may write in ANY language. Return: category (spam if it is advertis
     }
   }
   return { done: true, category: r.category };
+}
+/** The company hears about every customer, also when no AI draft can be made. Once per inquiry (the same key as the normal notice). */
+function notifyWithoutDraft(t, q, why) {
+  notifyStaff(t, "Ново запитване", `${q.message.slice(0, 600)}\n\n${why}, затова няма готова чернова. Отговорете от LeadPilot${q.phone ? " или се обадете" : ""}.`, `inq:${q.id}`);
 }
 function notifyStaff(t, subject, text, ref) {
   const to = t.settings.notifyEmails.length ? t.settings.notifyEmails : listUsers(t.id).filter((u) => u.role === "owner" && !u.disabled).map((u) => u.email);
@@ -193,13 +199,21 @@ export function updateInquiry(tenantId, id, { stage, valueEur, status, draft }, 
 export function followUpsDue(tenantId) {
   return listInquiries(tenantId, { limit: 1000 }).filter((q) => q.follow_up_at && q.follow_up_at <= Date.now() && ["contacted", "quote"].includes(q.stage) && q.status !== "closed");
 }
+/** Inquiries whose AI job gave up (no AI for longer than its retries) get another one as soon as AI is back. */
+export function retryUnprocessed(now = Date.now()) {
+  if (!aiAvailable()) return 0;
+  const stuck = db.prepare("SELECT id, tenant_id FROM lp_inquiries q WHERE status = 'new' AND received_at > ? AND NOT EXISTS (SELECT 1 FROM jobs WHERE type = 'lp.process' AND status IN ('queued','running') AND json_extract(payload, '$.id') = q.id)").all(now - 14 * 86400e3);
+  for (const q of stuck) enqueue("lp.process", { id: q.id, tenantId: q.tenant_id }, { idemKey: `lp:${q.id}:again:${new Date(now).toISOString().slice(0, 13)}`, maxAttempts: 3, source: "LeadPilot: нов опит" });
+  return stuck.length;
+}
 export function scanFollowUps() {
+  retryUnprocessed();
   let n = 0;
   for (const t of db.prepare("SELECT id FROM lp_tenants WHERE status = 'active'").all()) {
     const due = followUpsDue(t.id).filter((q) => !(q.ai?.followUpNotified >= q.follow_up_at));
     if (!due.length) continue;
     const tenant = getTenant(t.id);
-    notifyStaff(tenant, `${due.length} запитвания чакат последващ контакт`, due.map((q) => `• ${q.summary || q.message.slice(0, 80)} (${new Date(q.replied_at).toLocaleDateString("bg-BG")})`).join("\n"), `fu:${new Date().toISOString().slice(0, 10)}`);
+    notifyStaff(tenant, `${due.length} запитвания чакат последващ контакт`, due.map((q) => `• ${q.summary || q.message.slice(0, 80)} (${new Date(q.replied_at).toLocaleDateString("bg-BG")})`).join("\n"), `fu:${sha(due.map((q) => `${q.id}:${q.follow_up_at}`).join()).slice(0, 24)}`);
     for (const q of due) db.prepare("UPDATE lp_inquiries SET ai = ? WHERE id = ? AND tenant_id = ?").run(JSON.stringify({ ...(q.ai || {}), followUpNotified: q.follow_up_at }), q.id, t.id);
     n += due.length;
   }

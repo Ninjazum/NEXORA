@@ -36,6 +36,8 @@ export const Profile = z.object({
   risks: z.array(z.object({ text: z.string().max(300), level: z.enum(["low", "medium", "high"]) })).max(20).default([]),
   roadmap: z.array(z.object({ title: z.string().max(160), status: z.enum(["planned", "doing", "done"]).default("planned"), due: z.string().max(20).default("") })).max(30).default([]),
   integrations: z.array(z.string().max(80)).max(20).default([]),
+  // fixed monthly money you set up once (hosting, rent, a retainer); posted = the last month already written down
+  recurring: z.array(z.object({ id: z.string().max(20), label: z.string().trim().min(2).max(120), direction: z.enum(["revenue", "expense"]), category: z.enum(Object.keys(CATEGORIES)).default("other"), amountEur: z.number().positive().max(1_000_000), day: z.number().int().min(1).max(28), posted: z.string().regex(/^\d{4}-\d{2}$/) })).max(40).default([]),
 });
 const parse = (r) => r && { id: r.id, name: r.name, type: r.type, status: r.status, ...JSON.parse(r.profile), validation: r.validation ? JSON.parse(r.validation) : null, events: JSON.parse(r.events), created_at: r.created_at, updated_at: r.updated_at };
 export const getBusiness = (id) => parse(db.prepare("SELECT * FROM businesses WHERE id = ?").get(id));
@@ -72,7 +74,13 @@ export function updateBusiness(id, patch, by = "ти") {
   const before = JSON.stringify(b.budgets);
   for (const k of ["name", "type", "status"]) if (patch[k] !== undefined) b[k] = patch[k];
   if (!TYPES[b.type] || !STATUSES[b.status]) throw new Error("Непознат тип или статус.");
-  for (const k of Object.keys(Profile.shape)) if (patch[k] !== undefined) b[k] = patch[k];
+  for (const k of Object.keys(Profile.shape)) if (k !== "recurring" && patch[k] !== undefined) b[k] = patch[k];
+  if (patch.recurring !== undefined) {
+    // what is already posted is decided here: a new line starts with its next date, an edited one keeps its history
+    const known = new Map(b.recurring.map((r) => [r.id, r.posted]));
+    const today = new Date();
+    b.recurring = patch.recurring.map((r) => ({ ...r, id: known.has(r.id) ? r.id : uid(8), posted: known.get(r.id) || (today.getDate() >= r.day ? monthOf(today) : shiftMonth(monthOf(today), -1)) }));
+  }
   Profile.parse(b);
   if (JSON.stringify(b.budgets) !== before) {
     event(b, `бюджетите са сменени от ${by}: ${Object.entries(b.budgets).map(([c, v]) => `${CATEGORIES[c].label} ${v.monthly} €/мес.`).join(", ") || "няма"}`, "warn");
@@ -115,6 +123,68 @@ export function businessFinance(id, month = new Date().toLocaleDateString("sv-SE
   }
   out.entries = rows.slice(0, 100).map((r) => ({ ...r, amount: r.amount_cents / 100 }));
   out.note = "Реалните, прогнозните и симулираните суми се показват отделно и не се събират. Данъци не се приемат, докато не ги настроиш.";
+  return out;
+}
+const monthOf = (d) => new Date(d).toLocaleDateString("sv-SE").slice(0, 7);
+const shiftMonth = (ym, n) => {
+  const [y, m] = ym.split("-").map(Number);
+  return monthOf(new Date(y, m - 1 + n, 1));
+};
+
+/** Write down the recurring lines that are due, including months when the computer was off. Each month once, even after you delete the entry. */
+export function postRecurring(now = Date.now()) {
+  const month = monthOf(now), day = new Date(now).getDate();
+  let posted = 0;
+  for (const b of listBusinesses().filter((x) => x.recurring?.length)) {
+    tx(() => {
+      let changed = false;
+      for (const r of b.recurring) {
+        for (let m = shiftMonth(r.posted, 1); m < month || (m === month && day >= r.day); m = shiftMonth(m, 1)) {
+          recordMoney(b.id, { direction: r.direction, category: r.category, amountEur: r.amountEur, nature: "actual", note: r.label, source: "повтарящ се запис", day: `${m}-${String(r.day).padStart(2, "0")}` });
+          r.posted = m;
+          changed = true;
+          posted++;
+        }
+      }
+      if (changed) saveBusiness(b);
+    });
+  }
+  return { posted };
+}
+
+/** Real money month by month (never forecasts), with what the last complete months say. */
+export function businessTrend(id, months = 12, now = Date.now()) {
+  const cur = monthOf(now);
+  const first = shiftMonth(cur, 1 - months);
+  const rows = new Map(db.prepare("SELECT substr(day,1,7) m, SUM(CASE WHEN direction = 'revenue' THEN amount_cents ELSE 0 END) r, SUM(CASE WHEN direction = 'expense' THEN amount_cents ELSE 0 END) e FROM biz_money WHERE business_id = ? AND nature = 'actual' AND substr(day,1,7) BETWEEN ? AND ? GROUP BY m").all(id, first, cur).map((x) => [x.m, x]));
+  const list = Array.from({ length: months }, (_, i) => shiftMonth(first, i)).map((m) => {
+    const x = rows.get(m) || { r: 0, e: 0 };
+    return { month: m, revenue: x.r / 100, expenses: x.e / 100, net: (x.r - x.e) / 100, partial: m === cur };
+  });
+  // leading months without a single entry are "before you started", not zero results
+  while (list.length > 1 && !rows.has(list[0].month)) list.shift();
+  const full = list.filter((x) => !x.partial && rows.size).slice(-3);
+  let lossMonths = 0;
+  for (const x of [...list].reverse().filter((y) => !y.partial)) {
+    if (x.net >= 0) break;
+    lossMonths++;
+  }
+  const fixed = (getBusiness(id)?.recurring || []).reduce((a, r) => a + (r.direction === "expense" ? r.amountEur : 0), 0);
+  return { months: list, avgNet3: full.length === 3 ? +(full.reduce((a, x) => a + x.net, 0) / 3).toFixed(2) : null, lossMonths, fixedCostsEur: +fixed.toFixed(2) };
+}
+
+/** Budgets against real spending this month, and businesses that keep losing money. */
+export function businessSignals() {
+  const out = [];
+  for (const b of listBusinesses()) {
+    for (const [c, v] of Object.entries(b.budgets)) {
+      const spent = spentThisMonth(b.id, c);
+      if (!v.monthly || spent < v.monthly * 0.8) continue;
+      out.push({ businessId: b.id, level: spent > v.monthly ? "alert" : "warn", text: `${b.name}: ${CATEGORIES[c].label} — похарчени ${spent.toFixed(2)} от ${v.monthly.toFixed(2)} € за месеца` });
+    }
+    const t = businessTrend(b.id, 6);
+    if (t.lossMonths >= 3) out.push({ businessId: b.id, level: "warn", text: `${b.name}: ${t.lossMonths} поредни месеца на загуба${t.avgNet3 != null ? ` (средно ${t.avgNet3.toFixed(2)} €)` : ""}` });
+  }
   return out;
 }
 export const spentThisMonth = (id, category) =>

@@ -19,9 +19,14 @@ const saas = await import("../../server/saas/manager.js");
 const auto = await import("../../server/automation/engine.js");
 const backup = await import("../../server/core/backup.js");
 const memory = await import("../../server/core/memory.js");
+const hub = await import("../../server/business/hub.js");
+const tenants = await import("../../server/leadpilot/tenants.js");
+const inquiries = await import("../../server/leadpilot/inquiries.js");
 const { housekeeping } = await import("../../server/core/runtime.js");
 
 const DAY = 86400e3;
+process.env.NEXORA_MAIL_TRANSPORT = "json";
+for (const k of ["ANTHROPIC_API_KEY", "GEMINI_API_KEY"]) process.env[k] = "";
 
 describe("subscription calendar", () => {
   const p = saas.createProduct({ name: "Calendar product" });
@@ -172,4 +177,50 @@ describe("memory", () => {
     assert.ok(!titles("доставките").includes("Клиент от Пловдив"));
     assert.deepEqual(titles("автомобили"), []);
   });
+});
+
+describe("business money", () => {
+  const b = hub.createBusiness({ name: "Studio Ltd", type: "other" });
+  const line = (x = {}) => ({ id: "new", label: "Хостинг", direction: "expense", category: "infrastructure", amountEur: 20, day: 5, posted: "2000-01", ...x });
+  const rows = () => db.prepare("SELECT day, amount_cents FROM biz_money WHERE business_id = ? AND note = 'Хостинг' ORDER BY day").all(b.id);
+
+  test("a monthly cost is written once a month, catches up after a break and does not come back when deleted", () => {
+    let r = hub.updateBusiness(b.id, { recurring: [line()] }).recurring[0];
+    assert.notEqual(r.posted, "2000-01", "a new line never fills in the past");
+    hub.updateBusiness(b.id, { recurring: [{ ...r, amountEur: 25, posted: "2000-01" }] });
+    assert.equal(hub.getBusiness(b.id).recurring[0].posted, r.posted, "an edit keeps what is already posted");
+    const [y, m] = r.posted.split("-").map(Number);
+    assert.equal(hub.postRecurring(new Date(y, m, 4).getTime()).posted, 0);
+    assert.equal(hub.postRecurring(new Date(y, m + 2, 6).getTime()).posted, 3);
+    assert.equal(hub.postRecurring(new Date(y, m + 2, 7).getTime()).posted, 0);
+    assert.equal(rows().length, 3);
+    assert.ok(rows().every((x) => x.amount_cents === 2500 && x.day.endsWith("-05")));
+    db.prepare("DELETE FROM biz_money WHERE business_id = ?").run(b.id);
+    assert.equal(hub.postRecurring(new Date(y, m + 2, 8).getTime()).posted, 0);
+    assert.throws(() => hub.updateBusiness(b.id, { recurring: [line({ amountEur: -5 })] }));
+  });
+
+  test("the trend uses real money only and sees a run of losing months; a budget warns before it is spent", () => {
+    const c = hub.createBusiness({ name: "Trend Ltd", type: "other", budgets: { software: { monthly: 100 } } });
+    const now = new Date(2026, 5, 15).getTime();
+    for (const [day, direction, amountEur, nature] of [["2026-02-10", "revenue", 500, "actual"], ["2026-03-10", "expense", 30, "actual"], ["2026-04-10", "expense", 60, "actual"], ["2026-05-10", "expense", 90, "actual"], ["2026-05-11", "revenue", 9000, "forecast"]]) hub.recordMoney(c.id, { direction, amountEur, nature, day });
+    const t = hub.businessTrend(c.id, 12, now);
+    assert.deepEqual(t.months.map((x) => x.net), [500, -30, -60, -90, 0]);
+    assert.deepEqual([t.avgNet3, t.lossMonths], [-60, 3]);
+    assert.equal(hub.businessSignals().filter((s) => s.businessId === c.id).length, 0);
+    hub.recordMoney(c.id, { direction: "expense", category: "software", amountEur: 85 });
+    assert.equal(hub.businessSignals().find((s) => s.businessId === c.id).level, "warn");
+    hub.recordMoney(c.id, { direction: "expense", category: "software", amountEur: 20 });
+    assert.equal(hub.businessSignals().find((s) => s.businessId === c.id).level, "alert");
+  });
+});
+
+test("LeadPilot tells the staff about a new customer even when there is no AI, once", async () => {
+  const { tenant } = tenants.createTenant({ name: "Клима ООД", ownerEmail: "owner@klima.example" });
+  const { id } = inquiries.captureInquiry(tenant.form_key ?? tenant.formKey, { name: "Мария", email: "maria@example.com", message: "Имам нужда от монтаж на климатик." }, { ip: "1.2.3.4" });
+  for (let i = 0; i < 2; i++) await assert.rejects(inquiries.processInquiry(id, tenant.id), /няма AI/);
+  const mails = db.prepare("SELECT * FROM comm_messages WHERE tenant_id = ? AND kind = 'notification'").all(tenant.id);
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].body, /монтаж на климатик/);
+  assert.equal(inquiries.getInquiry(tenant.id, id).status, "new", "it still waits for a draft");
 });

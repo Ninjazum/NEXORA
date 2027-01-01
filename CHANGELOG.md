@@ -26,6 +26,8 @@ Business, SaaS and automations
 - Automations: step outputs above 4,000 characters no longer fail the step, a cancelled run stays cancelled, and a run interrupted while resuming continues after a restart.
 - Subscriptions you run by hand follow the calendar: an ended trial or a period unpaid for 3 days becomes overdue (Stripe subscriptions are still decided by Stripe). After the update, active clients whose payments you never recorded will show as overdue and leave MRR until you record a payment. Nobody is charged, blocked or written to.
 - SaaS Manager shows what to do today (money owed, trials ending, renewals, open incidents, clients likely to leave), the real change of MRR against a daily record, and renewals expected in 30 days. The same list reaches the home screen and the assistant (`saas_overview`). New automation trigger: overdue subscription.
+- Business Hub: real money month by month, fixed monthly income and costs that are written down by themselves (also for months when the computer was off), and a warning on the home screen when a budget passes 80 % or a business loses money three months in a row.
+- LeadPilot: staff hear about a new customer also when there is no AI or the plan limit is reached. Before, nobody was told. Inquiries left without a draft get one when AI is back, and a second follow-up reminder on the same day is no longer lost.
 - Automation runs whose job was cancelled are closed with the reason, and runs whose wake-up was lost continue.
 - An approval that expired unanswered can be requested again. A rejected one stays rejected.
 
