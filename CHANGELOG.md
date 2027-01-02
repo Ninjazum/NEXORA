@@ -10,6 +10,11 @@ Windows, macOS and Linux
 - macOS: the memory gauge no longer counts reclaimable memory as used, Apple Silicon is recognised when recommending a local model, and a missing Python no longer opens Apple's developer tools window.
 - MT5 Bridge page finds the official MetaTrader 5 package for macOS and Linux and copies the bridge there. Compiling stays manual. Not tested with a real terminal on those systems.
 
+Store
+
+- Competitor tracking: in stores with more than 1,000 products, of which NEXORA reads 1,000, a launch no longer shows an unrelated product as removed, and an old product is no longer shown as new. Removals are not reported for such stores, because NEXORA cannot tell them apart.
+- A competitor store that answers with an empty catalog (password page, maintenance) keeps its last known products and shows an error, instead of reporting everything as removed.
+
 ## 1.3.0
 
 Interface

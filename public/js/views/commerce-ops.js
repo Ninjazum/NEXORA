@@ -358,7 +358,7 @@ const competitors = {
             <form id="cp-form" class="form-grid"><div class="field full"><label>Адрес на магазина</label><input id="cp-url" placeholder="https://конкурент.com" /></div>
               <div class="field full"><label>Име (по желание)</label><input id="cp-name" /></div><button class="btn primary full">ДОБАВИ И СКАНИРАЙ</button></form>
             <div class="row-flex" style="margin-top:10px"><span class="note" style="flex:none">Проверка на всеки</span><select id="cp-int" style="max-width:90px">${[3, 6, 12, 24].map((h) => `<option value="${h}">${h} ч.</option>`).join("")}</select></div>
-            <p class="note">Работи с Shopify магазини (повечето dropshipping магазини). Проверките са редки и бавни нарочно, за да не натоварват сайтовете.</p></section>
+            <p class="note">Работи с Shopify магазини (повечето dropshipping магазини). Проверките са редки и бавни нарочно, за да не натоварват сайтовете. От всеки магазин се четат до 1000 продукта; при по-големите премахнатите не се отчитат.</p></section>
           <div id="cp-list" class="list"></div>
         </div>
         <div class="stack">
@@ -416,7 +416,7 @@ const competitors = {
     const d = this.data;
     $("#cp-int", el).value = String(d.settings.intervalHours);
     $("#cp-list", el).innerHTML = d.stores.length
-      ? d.stores.map((s) => `<div class="item" data-comp="${s.id}"><div class="head"><b>${esc(s.name)}</b><span class="tag ${s.status === "ok" ? "ok" : "err"}">${s.products} продукта</span></div>
+      ? d.stores.map((s) => `<div class="item" data-comp="${s.id}"><div class="head"><b>${esc(s.name)}</b><span class="tag ${s.status === "ok" ? "ok" : "err"}">${s.products}${s.partial ? "+" : ""} продукта</span></div>
           <div class="sub">${esc(s.url)} · проверен ${s.lastCheck ? fmt.dt(s.lastCheck) : "—"}${s.lastChanges ? ` · +${s.lastChanges.added} / ${s.lastChanges.price} цени` : ""}</div>${s.error ? `<div class="sub neg">${esc(s.error)}</div>` : ""}
           <div class="row-flex" style="margin-top:6px;justify-content:flex-end"><button class="chip" data-act="cat" style="flex:none">КАТАЛОГ</button><button class="chip" data-act="check" style="flex:none">↻ ПРОВЕРИ</button><button class="chip" data-act="del" style="flex:none">✕</button></div></div>`).join("")
       : `<section class="panel"><div class="empty-big"><b>НЯМА КОНКУРЕНТИ</b>Добави 3-5 магазина от твоята ниша.</div></section>`;

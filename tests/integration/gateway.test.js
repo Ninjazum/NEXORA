@@ -78,7 +78,9 @@ test("free quota exhausted: the per-day limit is learned, no paid fallback, a cl
   for (const m of st.gemini.models) {
     assert.equal(m.ready, false);
     assert.match(m.cooldown.why, /дневната безплатна квота/);
-    assert.ok(m.cooldown.until > Date.now() + 3600e3, "until midnight Pacific, not 30 s");
+    // compared as a clock time: in the last hour before midnight the wait itself is short
+    assert.match(new Date(m.cooldown.until).toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles" }), /^00:0/, "until midnight Pacific, not 30 s");
+    assert.ok(m.cooldown.until > Date.now());
   }
   assert.equal(st.available, false);
   assert.match(st.why, /квотата на Gemini е изчерпана/);

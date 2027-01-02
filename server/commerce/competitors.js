@@ -1,5 +1,5 @@
 // Competitor tracker for Shopify stores, based on their public catalog (/products.json).
-// Polite by design: max 4 pages per store, 1.5 s between requests, checks every few hours.
+// Polite by design: max 4 pages (1,000 products) per store, 1.5 s between requests, checks every few hours.
 // Detects new products, removed products, price changes and stock changes, and finds trends across stores.
 import crypto from "node:crypto";
 import { jsonFile } from "../jsonfile.js";
@@ -7,6 +7,10 @@ import { bus, log } from "../bus.js";
 import { safeFetch, assertPublicUrl } from "../core/netguard.js";
 
 const db = jsonFile("competitors.json", { stores: [], catalogs: {}, events: [], settings: { intervalHours: 6 } });
+const PAGES = 4, PER_PAGE = 250;
+const GAP = () => Number(process.env.NEXORA_COMPETITOR_INTERVAL_MS ?? 1500);
+/** The store has (or may have) more products than NEXORA reads, so a product can leave or enter the part it sees. */
+const isPartial = (catalog) => catalog.length >= PAGES * PER_PAGE;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function normUrl(raw) {
@@ -16,7 +20,7 @@ function normUrl(raw) {
 }
 
 export const listCompetitors = () =>
-  db.get().stores.map((s) => ({ ...s, products: (db.get().catalogs[s.id] || []).length }));
+  db.get().stores.map((s) => ({ ...s, products: (db.get().catalogs[s.id] || []).length, partial: isPartial(db.get().catalogs[s.id] || []) }));
 export const competitorCatalog = (id) => db.get().catalogs[id] || [];
 export const competitorEvents = (limit = 200) => db.get().events.slice(-limit).reverse();
 export const competitorSettings = () => db.get().settings;
@@ -29,9 +33,9 @@ export function setCompetitorSettings({ intervalHours }) {
 
 async function fetchCatalog(origin) {
   const out = [];
-  for (let page = 1; page <= 4; page++) {
+  for (let page = 1; page <= PAGES; page++) {
     // safeFetch: public addresses only, every redirect re-checked (SSRF protection)
-    const res = await safeFetch(`${origin}/products.json?limit=250&page=${page}`, {
+    const res = await safeFetch(`${origin}/products.json?limit=${PER_PAGE}&page=${page}`, {
       headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; NEXORA-PriceMonitor/1.0)" },
       signal: AbortSignal.timeout(20000),
     });
@@ -41,8 +45,8 @@ async function fetchCatalog(origin) {
     const body = await res.json().catch(() => null);
     if (!body || !Array.isArray(body.products)) throw new Error("неочакван отговор — вероятно не е Shopify магазин");
     out.push(...body.products);
-    if (body.products.length < 250) break;
-    await sleep(1500);
+    if (body.products.length < PER_PAGE) break;
+    if (page < PAGES) await sleep(GAP());
   }
   return out.map((p) => {
     const prices = p.variants.map((v) => Number(v.price)).filter((x) => x > 0);
@@ -104,12 +108,19 @@ export async function checkCompetitor(id, { baseline = false } = {}) {
   try {
     const next = await fetchCatalog(store.url);
     const prev = new Map((st.catalogs[id] || []).map((p) => [p.id, p]));
+    // A password page or a maintenance app answers with an empty list. Keep what is known instead of reporting that
+    // everything was removed.
+    if (!next.length && prev.size) throw new Error("магазинът върна празен каталог — пазя последния известен");
+    const partial = isPartial(next), wasPartial = isPartial([...prev.values()]);
+    const since = store.lastOk || store.lastCheck || 0;
     const changes = { added: 0, removed: 0, price: 0, stock: 0 };
     if (!baseline && prev.size) {
       const nextIds = new Set(next.map((p) => p.id));
       for (const p of next) {
         const old = prev.get(p.id);
         if (!old) {
+          // it may only have moved into the part NEXORA reads
+          if ((partial || wasPartial) && !(Date.parse(p.publishedAt || p.createdAt) >= since)) continue;
           changes.added++;
           pushEvent({ storeId: id, store: store.name, kind: "new", title: p.title, price: p.price, image: p.image, url: `${store.url}/products/${p.handle}` });
           continue;
@@ -128,7 +139,8 @@ export async function checkCompetitor(id, { baseline = false } = {}) {
         p.seenAt = old.seenAt;
       }
       for (const [pid, old] of prev) {
-        if (!nextIds.has(pid)) {
+        // in a partly read store a missing product may only have moved out of that part
+        if (!nextIds.has(pid) && !partial) {
           changes.removed++;
           pushEvent({ storeId: id, store: store.name, kind: "removed", title: old.title, price: old.price });
         }
@@ -139,7 +151,7 @@ export async function checkCompetitor(id, { baseline = false } = {}) {
       p.priceHistory ||= [{ t: Date.now(), p: p.price }];
     }
     st.catalogs[id] = next;
-    Object.assign(store, { lastCheck: Date.now(), status: "ok", error: null, lastChanges: changes });
+    Object.assign(store, { lastCheck: Date.now(), lastOk: Date.now(), status: "ok", error: null, lastChanges: changes });
     db.save();
     const total = changes.added + changes.removed + changes.price;
     if (total > 0) {
