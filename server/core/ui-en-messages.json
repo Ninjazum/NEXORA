@@ -223,6 +223,7 @@
 "Няма такъв етап.": "This stage does not exist.",
 "Този етап се изпълнява от NEXORA или с решение.": "This stage is done by NEXORA or by a decision.",
 "Още няма достатъчно доказан интерес: {}. Може да го пропуснеш изрично.": "There is not enough proven interest yet: {}. You can skip it explicitly.",
+"магазинът върна празен каталог — пазя последния известен": "the store returned an empty catalog; keeping the last known one",
 "няма /products.json — магазинът не е Shopify или го е изключил": "no /products.json: the store is not on Shopify or has turned it off",
 "магазинът ограничава заявките (429) — опитай по-късно": "the store limits requests (429), try again later",
 "неочакван отговор — вероятно не е Shopify магазин": "unexpected answer, probably not a Shopify store",

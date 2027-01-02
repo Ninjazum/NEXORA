@@ -1053,7 +1053,7 @@
 "Име (по желание)": "Name (optional)",
 "ДОБАВИ И СКАНИРАЙ": "ADD AND SCAN",
 "Проверка на всеки": "Check every",
-"Работи с Shopify магазини (повечето dropshipping магазини). Проверките са редки и бавни нарочно, за да не натоварват сайтовете": "Works with Shopify stores (most dropshipping stores). The checks are deliberately rare and slow so they do not load the sites",
+"Работи с Shopify магазини (повечето dropshipping магазини). Проверките са редки и бавни нарочно, за да не натоварват сайтовете. От всеки магазин се четат до 1000 продукта; при по-големите премахнатите не се отчитат": "Works with Shopify stores (most dropshipping stores). The checks are deliberately rare and slow so they do not load the sites. Up to 1,000 products are read from each store; removals are not reported for larger ones",
 "14 дни": "14 days",
 "60 дни": "60 days",
 "AI АНАЛИЗ": "AI ANALYSIS",
